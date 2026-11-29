@@ -11,6 +11,7 @@ data class GroupBudgetEditUiState(
     val groupId: String = "",
     val groupName: String = "",
     val currencyCode: String = "",
+    val currencySymbol: String = "",
     val decimalDigits: Int = DomainConstants.DEFAULT_DECIMAL_PLACES,
     val budgetAmountInput: String = "",
     val budgetCycle: BudgetCycle = BudgetCycle.TOTAL_TRIP,

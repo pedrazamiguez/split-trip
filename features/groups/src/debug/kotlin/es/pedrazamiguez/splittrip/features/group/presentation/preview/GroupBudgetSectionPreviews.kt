@@ -26,7 +26,7 @@ private fun GroupBudgetSectionStatesPreview() {
                 budgetAmountInput = "",
                 budgetCycle = BudgetCycle.TOTAL_TRIP,
                 isBudgetAmountValid = true,
-                currencyCode = "EUR",
+                currencySymbol = "€",
                 onBudgetAmountChanged = {},
                 onBudgetCycleSelected = {}
             )
@@ -34,7 +34,7 @@ private fun GroupBudgetSectionStatesPreview() {
                 budgetAmountInput = "1200.00",
                 budgetCycle = BudgetCycle.MONTHLY,
                 isBudgetAmountValid = true,
-                currencyCode = "EUR",
+                currencySymbol = "€",
                 onBudgetAmountChanged = {},
                 onBudgetCycleSelected = {}
             )
@@ -42,7 +42,7 @@ private fun GroupBudgetSectionStatesPreview() {
                 budgetAmountInput = "0.001",
                 budgetCycle = BudgetCycle.MONTHLY,
                 isBudgetAmountValid = false,
-                currencyCode = "EUR",
+                currencySymbol = "€",
                 onBudgetAmountChanged = {},
                 onBudgetCycleSelected = {}
             )

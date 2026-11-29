@@ -154,6 +154,9 @@ class GroupUiMapperImpl(
         return budgetAmount.stripTrailingZeros().toPlainString().replace('.', decimalSeparator)
     }
 
+    override fun resolveCurrencySymbol(currencyCode: String): String =
+        formattingHelper.resolveCurrencySymbol(currencyCode).ifBlank { currencyCode }
+
     private fun buildGroupMemberUiModels(
         group: Group,
         memberProfiles: Map<String, User>,

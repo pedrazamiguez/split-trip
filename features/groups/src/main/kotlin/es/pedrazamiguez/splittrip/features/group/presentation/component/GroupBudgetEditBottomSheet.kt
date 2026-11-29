@@ -61,7 +61,7 @@ fun GroupBudgetEditBottomSheet(
                 budgetAmountInput = state.budgetAmountInput,
                 budgetCycle = state.budgetCycle,
                 isBudgetAmountValid = state.isBudgetAmountValid,
-                currencyCode = state.currencyCode,
+                currencySymbol = state.currencySymbol.ifBlank { state.currencyCode },
                 onBudgetAmountChanged = onAmountChanged,
                 onBudgetCycleSelected = onCycleSelected
             )

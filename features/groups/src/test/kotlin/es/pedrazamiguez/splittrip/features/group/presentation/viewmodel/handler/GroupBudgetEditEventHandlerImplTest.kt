@@ -60,6 +60,7 @@ class GroupBudgetEditEventHandlerImplTest {
             val amount = firstArg<BigDecimal?>()
             if (amount == null || amount <= BigDecimal.ZERO) "" else amount.stripTrailingZeros().toPlainString()
         }
+        every { groupUiMapper.resolveCurrencySymbol("EUR") } returns "€"
         handler = GroupBudgetEditEventHandlerImpl(
             getGroupByIdUseCase = getGroupByIdUseCase,
             updateGroupUseCase = updateGroupUseCase,
@@ -94,6 +95,7 @@ class GroupBudgetEditEventHandlerImplTest {
         assertTrue(state.showSheet)
         assertEquals("group-1", state.groupId)
         assertEquals("EUR", state.currencyCode)
+        assertEquals("€", state.currencySymbol)
         assertEquals("1200", state.budgetAmountInput)
         assertEquals(BudgetCycle.MONTHLY, state.budgetCycle)
         assertTrue(state.hasExistingBudget)

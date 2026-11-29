@@ -23,7 +23,7 @@ fun GroupBudgetSection(
     budgetAmountInput: String,
     budgetCycle: BudgetCycle,
     isBudgetAmountValid: Boolean,
-    currencyCode: String?,
+    currencySymbol: String?,
     onBudgetAmountChanged: (String) -> Unit,
     onBudgetCycleSelected: (BudgetCycle) -> Unit,
     modifier: Modifier = Modifier
@@ -49,10 +49,10 @@ fun GroupBudgetSection(
             },
             isError = !isBudgetAmountValid,
             keyboardType = KeyboardType.Decimal,
-            suffix = currencyCode?.takeIf { it.isNotBlank() }?.let { code ->
+            suffix = currencySymbol?.takeIf { it.isNotBlank() }?.let { symbol ->
                 {
                     Text(
-                        text = code,
+                        text = symbol,
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

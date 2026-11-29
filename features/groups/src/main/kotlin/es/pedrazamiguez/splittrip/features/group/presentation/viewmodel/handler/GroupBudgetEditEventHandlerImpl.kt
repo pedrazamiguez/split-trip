@@ -64,6 +64,7 @@ class GroupBudgetEditEventHandlerImpl(
                     groupId = group.id,
                     groupName = group.name,
                     currencyCode = group.currency,
+                    currencySymbol = groupUiMapper.resolveCurrencySymbol(group.currency),
                     decimalDigits = decimalDigits,
                     budgetAmountInput = groupUiMapper.formatBudgetAmountForInput(group.budgetAmount),
                     budgetCycle = group.budgetCycle,
