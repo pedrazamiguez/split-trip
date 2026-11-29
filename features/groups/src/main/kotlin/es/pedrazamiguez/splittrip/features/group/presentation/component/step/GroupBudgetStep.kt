@@ -2,9 +2,9 @@ package es.pedrazamiguez.splittrip.features.group.presentation.component.step
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.rememberLocale
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wizard.WizardStepLayout
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.resolveDisplaySymbol
-import es.pedrazamiguez.splittrip.core.designsystem.presentation.util.rememberLocale
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.event.CreateEditGroupUiEvent
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.state.CreateEditGroupUiState
 

@@ -10,6 +10,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.forma
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatForDisplay
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatShortDate
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.parseAmountToSmallestUnit
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.resolveCurrencySymbol
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.resolveDisplaySymbol
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.UserUiMapper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.CurrencyUiModel
@@ -155,7 +156,7 @@ class GroupUiMapperImpl(
     }
 
     override fun resolveCurrencySymbol(currencyCode: String): String =
-        formattingHelper.resolveCurrencySymbol(currencyCode).ifBlank { currencyCode }
+        resolveCurrencySymbol(currencyCode, localeProvider.getCurrentLocale()).ifBlank { currencyCode }
 
     private fun buildGroupMemberUiModels(
         group: Group,
