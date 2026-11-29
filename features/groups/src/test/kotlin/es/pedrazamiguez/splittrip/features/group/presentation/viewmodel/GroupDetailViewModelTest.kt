@@ -1,6 +1,7 @@
 package es.pedrazamiguez.splittrip.features.group.presentation.viewmodel
 
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
 import es.pedrazamiguez.splittrip.domain.exception.CannotLeaveGroupException
 import es.pedrazamiguez.splittrip.domain.exception.UnresolvedSettlementsException
 import es.pedrazamiguez.splittrip.domain.model.Group
@@ -26,6 +27,7 @@ import es.pedrazamiguez.splittrip.domain.usecase.user.GetMemberProfilesUseCase
 import es.pedrazamiguez.splittrip.features.group.R
 import es.pedrazamiguez.splittrip.features.group.presentation.mapper.GroupUiMapper
 import es.pedrazamiguez.splittrip.features.group.presentation.mapper.LeaveWizardUiMapper
+import es.pedrazamiguez.splittrip.features.group.presentation.model.GroupBudgetEditUiState
 import es.pedrazamiguez.splittrip.features.group.presentation.model.GroupCurrencyRateUiModel
 import es.pedrazamiguez.splittrip.features.group.presentation.model.GroupUiModel
 import es.pedrazamiguez.splittrip.features.group.presentation.model.leave.LeaveBalanceSummaryUiModel
@@ -33,6 +35,7 @@ import es.pedrazamiguez.splittrip.features.group.presentation.model.leave.LeaveS
 import es.pedrazamiguez.splittrip.features.group.presentation.model.leave.LeaveWizardStep
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.action.GroupDetailUiAction
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.event.GroupDetailUiEvent
+import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.handler.GroupBudgetEditEventHandler
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.handler.GroupLeaveWizardEventHandlerImpl
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -43,6 +46,7 @@ import java.math.BigDecimal
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -86,6 +90,7 @@ class GroupDetailViewModelTest {
     private lateinit var getExchangeRateUseCase: GetExchangeRateUseCase
     private lateinit var leaveWizardUiMapper: LeaveWizardUiMapper
     private lateinit var leaveWizardEventHandler: GroupLeaveWizardEventHandlerImpl
+    private lateinit var budgetEditEventHandler: GroupBudgetEditEventHandler
     private lateinit var viewModel: GroupDetailViewModel
 
     private val testGroupId = "group-123"
@@ -126,6 +131,9 @@ class GroupDetailViewModelTest {
         getGroupSettlementsFlowUseCase = mockk(relaxed = true)
         getExchangeRateUseCase = mockk(relaxed = true)
         leaveWizardUiMapper = mockk(relaxed = true)
+        budgetEditEventHandler = mockk(relaxed = true) {
+            every { budgetEditState } returns MutableStateFlow(GroupBudgetEditUiState())
+        }
 
         leaveWizardEventHandler = GroupLeaveWizardEventHandlerImpl(
             authenticationService = authenticationService,
@@ -178,6 +186,7 @@ class GroupDetailViewModelTest {
         deleteGroupUseCase = deleteGroupUseCase,
         getGroupSettlementsFlowUseCase = getGroupSettlementsFlowUseCase,
         leaveWizardEventHandler = leaveWizardEventHandler,
+        budgetEditEventHandler = budgetEditEventHandler,
         getExchangeRateUseCase = getExchangeRateUseCase
     )
 
@@ -779,5 +788,29 @@ class GroupDetailViewModelTest {
 
                 collectJob.cancel()
             }
+    }
+
+    @Nested
+    inner class BudgetEditEvents {
+
+        @Test
+        fun `budget edit events delegate to budgetEditEventHandler`() = runTest(testDispatcher) {
+            viewModel.setGroupId(testGroupId)
+
+            viewModel.onEvent(GroupDetailUiEvent.ConfigureBudgetClicked)
+            viewModel.onEvent(GroupDetailUiEvent.BudgetAmountChanged("500"))
+            viewModel.onEvent(GroupDetailUiEvent.BudgetCycleSelected(BudgetCycle.MONTHLY))
+            viewModel.onEvent(GroupDetailUiEvent.SaveBudgetClicked)
+            viewModel.onEvent(GroupDetailUiEvent.ClearBudgetClicked)
+            viewModel.onEvent(GroupDetailUiEvent.DismissBudgetSheet)
+            advanceUntilIdle()
+
+            verify(exactly = 1) { budgetEditEventHandler.openForGroup(testGroupId) }
+            verify(exactly = 1) { budgetEditEventHandler.onAmountChanged("500") }
+            verify(exactly = 1) { budgetEditEventHandler.onCycleSelected(BudgetCycle.MONTHLY) }
+            verify(exactly = 1) { budgetEditEventHandler.onSave() }
+            verify(exactly = 1) { budgetEditEventHandler.onClearBudget() }
+            verify(exactly = 1) { budgetEditEventHandler.onDismiss() }
+        }
     }
 }

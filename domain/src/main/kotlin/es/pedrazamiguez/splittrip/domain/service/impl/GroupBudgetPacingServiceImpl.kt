@@ -10,6 +10,7 @@ import es.pedrazamiguez.splittrip.domain.model.GroupBudgetProgress
 import es.pedrazamiguez.splittrip.domain.model.SpendingInsightsPeriod
 import es.pedrazamiguez.splittrip.domain.service.AddOnCalculationService
 import es.pedrazamiguez.splittrip.domain.service.GroupBudgetPacingService
+import es.pedrazamiguez.splittrip.domain.usecase.balance.support.convertSplitToGroupCurrency
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -56,6 +57,65 @@ class GroupBudgetPacingServiceImpl(
 
         val targetYearMonth = resolveTargetYearMonth(budgetCycle, period, today)
         val consumedAmountCents = calculateConsumedAmountCents(expenses, targetYearMonth, today)
+        return buildBudgetProgress(
+            budgetAmount = budgetAmount,
+            budgetCycle = budgetCycle,
+            currency = currency,
+            targetAmountCents = targetAmountCents,
+            consumedAmountCents = consumedAmountCents,
+            targetYearMonth = targetYearMonth
+        )
+    }
+
+    override fun calculateMemberProgress(
+        group: Group?,
+        expenses: List<Expense>,
+        memberId: String,
+        today: LocalDate
+    ): GroupBudgetProgress? {
+        if (group == null || memberId.isBlank() || group.members.isEmpty()) return null
+        if (memberId !in group.members) return null
+        val groupBudgetAmount = group.budgetAmount ?: return null
+        if (groupBudgetAmount <= BigDecimal.ZERO) return null
+
+        val decimalDigits = resolveDecimalDigits(group.currency)
+        val memberTargetAmount = groupBudgetAmount.divide(
+            BigDecimal.valueOf(group.members.size.toLong()),
+            decimalDigits,
+            RoundingMode.HALF_UP
+        )
+        val targetAmountCents = memberTargetAmount
+            .movePointRight(decimalDigits)
+            .setScale(0, RoundingMode.HALF_UP)
+            .toLong()
+        if (targetAmountCents <= 0L) return null
+
+        val targetYearMonth = resolveTargetYearMonth(group.budgetCycle, SpendingInsightsPeriod.AllTime, today)
+        val consumedAmountCents = calculateMemberConsumedAmountCents(
+            expenses = expenses,
+            memberId = memberId,
+            targetYearMonth = targetYearMonth,
+            today = today
+        )
+        return buildBudgetProgress(
+            budgetAmount = memberTargetAmount,
+            budgetCycle = group.budgetCycle,
+            currency = group.currency,
+            targetAmountCents = targetAmountCents,
+            consumedAmountCents = consumedAmountCents,
+            targetYearMonth = targetYearMonth
+        )
+    }
+
+    @Suppress("LongParameterList")
+    private fun buildBudgetProgress(
+        budgetAmount: BigDecimal,
+        budgetCycle: BudgetCycle,
+        currency: String,
+        targetAmountCents: Long,
+        consumedAmountCents: Long,
+        targetYearMonth: YearMonth?
+    ): GroupBudgetProgress {
         val remainingAmountCents = (targetAmountCents - consumedAmountCents).coerceAtLeast(0L)
         val overBudgetAmountCents = (consumedAmountCents - targetAmountCents).coerceAtLeast(0L)
         val consumedPercentage = calculateConsumedPercentage(consumedAmountCents, targetAmountCents)
@@ -99,29 +159,54 @@ class GroupBudgetPacingServiceImpl(
         }
     }
 
-    private fun calculateConsumedAmountCents(
+    private fun filterCycleExpenses(
         expenses: List<Expense>,
         targetYearMonth: YearMonth?,
         today: LocalDate
-    ): Long {
+    ): List<Expense> {
         val eligibleExpenses = expenses.filter { expense ->
             val isCancelled = expense.paymentStatus == PaymentStatus.CANCELLED
             val isFutureScheduled = expense.paymentStatus == PaymentStatus.SCHEDULED &&
                 expense.dueDate?.toLocalDate()?.isAfter(today) == true
             !isCancelled && !isFutureScheduled
         }
-        val cycleExpenses = if (targetYearMonth == null) {
+        return if (targetYearMonth == null) {
             eligibleExpenses
         } else {
             eligibleExpenses.filter { expense ->
                 expense.effectiveDate?.toLocalDate()?.let { YearMonth.from(it) == targetYearMonth } == true
             }
         }
-        return cycleExpenses.sumOf { expense ->
-            addOnCalculationService
-                .calculateEffectiveGroupAmount(expense.groupAmount, expense.addOns)
-                .coerceAtLeast(0L)
-        }
+    }
+
+    private fun calculateConsumedAmountCents(
+        expenses: List<Expense>,
+        targetYearMonth: YearMonth?,
+        today: LocalDate
+    ): Long = filterCycleExpenses(expenses, targetYearMonth, today).sumOf { expense ->
+        addOnCalculationService
+            .calculateEffectiveGroupAmount(expense.groupAmount, expense.addOns)
+            .coerceAtLeast(0L)
+    }
+
+    private fun calculateMemberConsumedAmountCents(
+        expenses: List<Expense>,
+        memberId: String,
+        targetYearMonth: YearMonth?,
+        today: LocalDate
+    ): Long = filterCycleExpenses(expenses, targetYearMonth, today).sumOf { expense ->
+        val effectiveGroupAmount = addOnCalculationService
+            .calculateEffectiveGroupAmount(expense.groupAmount, expense.addOns)
+            .coerceAtLeast(0L)
+        expense.splits
+            .filter { !it.isExcluded && it.userId == memberId }
+            .sumOf { split ->
+                convertSplitToGroupCurrency(
+                    splitAmountCents = split.amountCents,
+                    sourceAmount = expense.sourceAmount,
+                    groupAmount = effectiveGroupAmount
+                ).coerceAtLeast(0L)
+            }
     }
 
     private fun calculateConsumedPercentage(

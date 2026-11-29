@@ -6,7 +6,6 @@ import es.pedrazamiguez.splittrip.core.designsystem.navigation.NavigationProvide
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.Routes
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.TabGraphContributor
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.FormattingHelper
-import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.BudgetPacingUiMapper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.UserUiMapper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.screen.ScreenUiProvider
 import es.pedrazamiguez.splittrip.core.logging.TelemetryTracker
@@ -17,7 +16,6 @@ import es.pedrazamiguez.splittrip.domain.service.ExchangeRateCalculationService
 import es.pedrazamiguez.splittrip.domain.service.ExpenseCalculatorService
 import es.pedrazamiguez.splittrip.domain.service.ExpenseFilterService
 import es.pedrazamiguez.splittrip.domain.service.ExpenseValidationService
-import es.pedrazamiguez.splittrip.domain.service.GroupBudgetPacingService
 import es.pedrazamiguez.splittrip.domain.service.ReceiptExtractionService
 import es.pedrazamiguez.splittrip.domain.service.RemainderDistributionService
 import es.pedrazamiguez.splittrip.domain.service.featuregate.FeatureGateService
@@ -173,8 +171,7 @@ val expensesUiModule = module {
             localeProvider = get<LocaleProvider>(),
             resourceProvider = get<ResourceProvider>(),
             paymentStatusBadgeUiMapper = get<PaymentStatusBadgeUiMapper>(),
-            userUiMapper = get<UserUiMapper>(),
-            budgetPacingUiMapper = get<BudgetPacingUiMapper>()
+            userUiMapper = get<UserUiMapper>()
         )
     }
 
@@ -198,7 +195,6 @@ val expensesUiModule = module {
             authenticationService = get<AuthenticationService>(),
             observeGroupUseCase = get<ObserveGroupUseCase>(),
             expenseFilterService = get<ExpenseFilterService>(),
-            groupBudgetPacingService = get<GroupBudgetPacingService>(),
             telemetryTracker = get<TelemetryTracker>()
         )
     }

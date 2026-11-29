@@ -34,7 +34,6 @@ import es.pedrazamiguez.splittrip.core.designsystem.navigation.LocalBottomPaddin
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.LocalTopPadding
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.SharedElementKeys
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.dialog.DestructiveConfirmationDialog
-import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.layout.BudgetPacingCard
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.layout.DeferredLoadingContainer
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.layout.EmptyStateView
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.layout.ShimmerLoadingList
@@ -111,9 +110,6 @@ fun ExpensesScreen(
                             ),
                         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.Medium)
                     ) {
-                        uiState.budgetPacing?.let { budgetPacing ->
-                            BudgetPacingCard(budgetPacing = budgetPacing)
-                        }
                         EmptyStateView(
                             title = stringResource(R.string.expenses_not_found),
                             icon = TablerIcons.Outline.Receipt,
@@ -167,14 +163,6 @@ fun ExpensesScreen(
                                         ),
                                         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.Small)
                                     ) {
-                                        uiState.budgetPacing?.let { budgetPacing ->
-                                            item(
-                                                key = "budget-pacing",
-                                                contentType = "budget_pacing"
-                                            ) {
-                                                BudgetPacingCard(budgetPacing = budgetPacing)
-                                            }
-                                        }
                                         uiState.expenseGroups.forEach { dateGroup ->
                                             stickyHeader(
                                                 key = "header-${dateGroup.dateText}",

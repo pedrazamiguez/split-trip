@@ -24,4 +24,11 @@ interface GroupBudgetPacingService {
         period: SpendingInsightsPeriod = SpendingInsightsPeriod.AllTime,
         today: LocalDate = LocalDate.now()
     ): GroupBudgetProgress?
+
+    fun calculateMemberProgress(
+        group: Group?,
+        expenses: List<Expense>,
+        memberId: String,
+        today: LocalDate = LocalDate.now()
+    ): GroupBudgetProgress?
 }

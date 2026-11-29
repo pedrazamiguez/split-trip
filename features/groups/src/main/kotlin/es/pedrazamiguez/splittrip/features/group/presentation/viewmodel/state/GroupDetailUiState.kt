@@ -1,5 +1,6 @@
 package es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.state
 
+import es.pedrazamiguez.splittrip.features.group.presentation.model.GroupBudgetEditUiState
 import es.pedrazamiguez.splittrip.features.group.presentation.model.GroupCurrencyRateUiModel
 import es.pedrazamiguez.splittrip.features.group.presentation.model.GroupUiModel
 import es.pedrazamiguez.splittrip.features.group.presentation.model.leave.LeaveWizardUiState
@@ -17,5 +18,6 @@ data class GroupDetailUiState(
     val isDeleting: Boolean = false,
     val isLeaving: Boolean = false,
     val leaveWizardState: LeaveWizardUiState = LeaveWizardUiState(),
+    val budgetEditState: GroupBudgetEditUiState = GroupBudgetEditUiState(),
     val currencyRates: ImmutableList<GroupCurrencyRateUiModel> = persistentListOf()
 )

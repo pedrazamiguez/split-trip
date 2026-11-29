@@ -79,6 +79,7 @@ data class CreateEditGroupUiState(
                     CreateEditGroupStep.INFO,
                     CreateEditGroupStep.CONTEXT,
                     CreateEditGroupStep.CURRENCY,
+                    CreateEditGroupStep.BUDGET,
                     CreateEditGroupStep.MEMBERS,
                     CreateEditGroupStep.UNREGISTERED_NAMES,
                     CreateEditGroupStep.IMAGE,
@@ -89,6 +90,7 @@ data class CreateEditGroupUiState(
                     CreateEditGroupStep.INFO,
                     CreateEditGroupStep.CONTEXT,
                     CreateEditGroupStep.CURRENCY,
+                    CreateEditGroupStep.BUDGET,
                     CreateEditGroupStep.MEMBERS,
                     CreateEditGroupStep.IMAGE,
                     CreateEditGroupStep.REVIEW
@@ -115,7 +117,8 @@ data class CreateEditGroupUiState(
             return when (currentStep) {
                 CreateEditGroupStep.INFO -> groupName.isNotBlank() && isNameValid
                 CreateEditGroupStep.CONTEXT -> true
-                CreateEditGroupStep.CURRENCY -> selectedCurrency != null && isBudgetAmountValid
+                CreateEditGroupStep.CURRENCY -> selectedCurrency != null
+                CreateEditGroupStep.BUDGET -> isBudgetAmountValid
                 CreateEditGroupStep.MEMBERS -> true
                 CreateEditGroupStep.UNREGISTERED_NAMES -> true
                 CreateEditGroupStep.IMAGE -> true

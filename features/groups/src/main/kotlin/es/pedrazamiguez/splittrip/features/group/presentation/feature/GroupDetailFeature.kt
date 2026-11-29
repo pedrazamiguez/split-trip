@@ -90,6 +90,12 @@ private fun handleAction(
                 style = TopPillStyle.ERROR
             )
         }
+        is GroupDetailUiAction.ShowSuccess -> {
+            pillController.showPill(
+                message = action.message.asString(context),
+                style = TopPillStyle.SUCCESS
+            )
+        }
         is GroupDetailUiAction.ArchiveSuccess,
         is GroupDetailUiAction.DeleteSuccess,
         is GroupDetailUiAction.LeaveSuccess -> handleGroupExitAction(

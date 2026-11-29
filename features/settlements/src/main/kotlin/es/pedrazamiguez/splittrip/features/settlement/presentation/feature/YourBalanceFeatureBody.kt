@@ -20,6 +20,7 @@ internal fun YourBalanceFeatureBody(
         settlementConsensus = uiState.settlementConsensus,
         chart = uiState.spendingChart,
         isCashOnly = uiState.isChartCashOnly,
+        budgetPacing = uiState.budgetPacing,
         isOffline = uiState.isOffline,
         onEvent = onEvent,
         modifier = modifier.fillMaxSize()

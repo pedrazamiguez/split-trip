@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.pedrazamiguez.splittrip.core.common.constant.AppConstants
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
-import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.BudgetPacingUiModel
 import es.pedrazamiguez.splittrip.core.logging.TelemetryTracker
 import es.pedrazamiguez.splittrip.domain.enums.GroupStatus
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
@@ -14,7 +13,6 @@ import es.pedrazamiguez.splittrip.domain.model.Expense
 import es.pedrazamiguez.splittrip.domain.model.ExpenseFilterCriteria
 import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
 import es.pedrazamiguez.splittrip.domain.service.ExpenseFilterService
-import es.pedrazamiguez.splittrip.domain.service.GroupBudgetPacingService
 import es.pedrazamiguez.splittrip.domain.usecase.group.ObserveGroupUseCase
 import es.pedrazamiguez.splittrip.features.expense.R
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.ExpenseUiMapper
@@ -64,7 +62,6 @@ class ExpensesViewModel(
     private val authenticationService: AuthenticationService,
     private val observeGroupUseCase: ObserveGroupUseCase,
     private val expenseFilterService: ExpenseFilterService,
-    private val groupBudgetPacingService: GroupBudgetPacingService,
     private val telemetryTracker: TelemetryTracker,
     private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
@@ -163,13 +160,6 @@ class ExpensesViewModel(
                             groupMemberIds = groupMemberIds
                         )
                     )
-                    val budgetPacing = expenseUiMapper.mapBudgetPacing(
-                        groupBudgetPacingService.calculateCurrentProgress(
-                            group = group,
-                            expenses = expenses,
-                            today = today
-                        )
-                    )
                     maybeMaterializeRecurringTemplates(groupId = groupId, expenses = expenses)
                     ExpenseCalculationResult(
                         mappedGroups = mappedGroups,
@@ -178,8 +168,7 @@ class ExpensesViewModel(
                         formattedTotalSpent = formattedTotalSpent,
                         formattedTotalScheduled = formattedTotalScheduled,
                         visibleExpensesCount = visibleExpensesCount,
-                        isFiltered = isFiltered,
-                        budgetPacing = budgetPacing
+                        isFiltered = isFiltered
                     )
                 }
                     .transformLatest { result ->
@@ -192,8 +181,7 @@ class ExpensesViewModel(
                                     formattedTotalSpent = result.formattedTotalSpent,
                                     formattedTotalScheduled = result.formattedTotalScheduled,
                                     visibleExpensesCount = result.visibleExpensesCount,
-                                    isFiltered = result.isFiltered,
-                                    budgetPacing = result.budgetPacing
+                                    isFiltered = result.isFiltered
                                 )
                             )
                         } else {
@@ -205,8 +193,7 @@ class ExpensesViewModel(
                                     formattedTotalSpent = result.formattedTotalSpent,
                                     formattedTotalScheduled = result.formattedTotalScheduled,
                                     visibleExpensesCount = result.visibleExpensesCount,
-                                    isFiltered = result.isFiltered,
-                                    budgetPacing = result.budgetPacing
+                                    isFiltered = result.isFiltered
                                 )
                             )
                             delay(EMPTY_STATE_GRACE_PERIOD_MS)
@@ -218,8 +205,7 @@ class ExpensesViewModel(
                                     formattedTotalSpent = result.formattedTotalSpent,
                                     formattedTotalScheduled = result.formattedTotalScheduled,
                                     visibleExpensesCount = result.visibleExpensesCount,
-                                    isFiltered = result.isFiltered,
-                                    budgetPacing = result.budgetPacing
+                                    isFiltered = result.isFiltered
                                 )
                             )
                         }
@@ -245,8 +231,7 @@ class ExpensesViewModel(
                                 formattedTotalSpent = update.formattedTotalSpent,
                                 formattedTotalScheduled = update.formattedTotalScheduled,
                                 visibleExpensesCount = update.visibleExpensesCount,
-                                isFiltered = update.isFiltered,
-                                budgetPacing = update.budgetPacing
+                                isFiltered = update.isFiltered
                             )
 
                             is UiStateUpdate.Success -> ExpensesUiState(
@@ -258,8 +243,7 @@ class ExpensesViewModel(
                                 formattedTotalSpent = update.formattedTotalSpent,
                                 formattedTotalScheduled = update.formattedTotalScheduled,
                                 visibleExpensesCount = update.visibleExpensesCount,
-                                isFiltered = update.isFiltered,
-                                budgetPacing = update.budgetPacing
+                                isFiltered = update.isFiltered
                             )
 
                             is UiStateUpdate.Error -> ExpensesUiState(
@@ -463,8 +447,7 @@ class ExpensesViewModel(
         val formattedTotalSpent: String,
         val formattedTotalScheduled: String?,
         val visibleExpensesCount: Int,
-        val isFiltered: Boolean,
-        val budgetPacing: BudgetPacingUiModel? = null
+        val isFiltered: Boolean
     )
 
     private sealed interface UiStateUpdate {
@@ -475,8 +458,7 @@ class ExpensesViewModel(
             val formattedTotalSpent: String = "",
             val formattedTotalScheduled: String? = null,
             val visibleExpensesCount: Int = 0,
-            val isFiltered: Boolean = false,
-            val budgetPacing: BudgetPacingUiModel? = null
+            val isFiltered: Boolean = false
         ) : UiStateUpdate
 
         data class Success(
@@ -486,8 +468,7 @@ class ExpensesViewModel(
             val formattedTotalSpent: String = "",
             val formattedTotalScheduled: String? = null,
             val visibleExpensesCount: Int = 0,
-            val isFiltered: Boolean = false,
-            val budgetPacing: BudgetPacingUiModel? = null
+            val isFiltered: Boolean = false
         ) : UiStateUpdate
 
         data class Error(override val isGroupArchived: Boolean) : UiStateUpdate

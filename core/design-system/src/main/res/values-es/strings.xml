@@ -265,7 +265,7 @@
     <string name="budget_pacing_cycle_total_title">Presupuesto total</string>
     <string name="budget_pacing_cycle_monthly_title">Presupuesto mensual</string>
     <string name="budget_pacing_cycle_monthly_with_month_title">Presupuesto mensual (%1$s)</string>
-    <string name="budget_pacing_status_on_track">En buen ritmo</string>
+    <string name="budget_pacing_status_on_track">A buen ritmo</string>
     <string name="budget_pacing_status_approaching_limit">Cerca del límite</string>
     <string name="budget_pacing_status_over_budget">Presupuesto superado</string>
     <string name="budget_pacing_consumed_of_target">%1$s de %2$s</string>

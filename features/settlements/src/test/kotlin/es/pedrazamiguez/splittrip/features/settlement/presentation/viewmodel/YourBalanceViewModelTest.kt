@@ -3,11 +3,17 @@ package es.pedrazamiguez.splittrip.features.settlement.presentation.viewmodel
 import es.pedrazamiguez.splittrip.core.common.network.NetworkMonitor
 import es.pedrazamiguez.splittrip.core.common.provider.LocaleProvider
 import es.pedrazamiguez.splittrip.core.common.provider.ResourceProvider
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.BudgetPacingUiMapper
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.BudgetPacingUiModel
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
+import es.pedrazamiguez.splittrip.domain.enums.BudgetPacingStatus
 import es.pedrazamiguez.splittrip.domain.model.CashWithdrawal
 import es.pedrazamiguez.splittrip.domain.model.Group
+import es.pedrazamiguez.splittrip.domain.model.GroupBudgetProgress
 import es.pedrazamiguez.splittrip.domain.model.MemberBalance
 import es.pedrazamiguez.splittrip.domain.service.AppConfigService
 import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
+import es.pedrazamiguez.splittrip.domain.service.GroupBudgetPacingService
 import es.pedrazamiguez.splittrip.domain.usecase.balance.GetCashWithdrawalsFlowUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.balance.GetGroupContributionsFlowUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.balance.GetGroupSettlementsFlowUseCase
@@ -29,6 +35,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import java.math.BigDecimal
 import java.util.Locale
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
@@ -75,6 +82,8 @@ class YourBalanceViewModelTest {
     private val resourceProvider: ResourceProvider = mockk()
     private val settlementConsensusUiMapper: SettlementConsensusUiMapper = mockk()
     private val memberSpendingChartUiMapper: MemberSpendingChartUiMapper = mockk()
+    private val groupBudgetPacingService: GroupBudgetPacingService = mockk()
+    private val budgetPacingUiMapper: BudgetPacingUiMapper = mockk()
 
     private lateinit var useCases: YourBalanceUseCases
     private lateinit var mapper: YourBalanceUiMapper
@@ -108,6 +117,8 @@ class YourBalanceViewModelTest {
                 isCashOnly = true,
                 hasCashExpenses = true
             )
+        every { groupBudgetPacingService.calculateMemberProgress(any(), any(), any(), any()) } returns null
+        every { budgetPacingUiMapper.map(any()) } returns null
 
         mapper = YourBalanceUiMapper(localeProvider, resourceProvider)
 
@@ -131,6 +142,8 @@ class YourBalanceViewModelTest {
             yourBalanceUiMapper = mapper,
             settlementConsensusUiMapper = settlementConsensusUiMapper,
             memberSpendingChartUiMapper = memberSpendingChartUiMapper,
+            groupBudgetPacingService = groupBudgetPacingService,
+            budgetPacingUiMapper = budgetPacingUiMapper,
             appConfigService = appConfigService,
             networkMonitor = networkMonitor,
             computationDispatcher = testDispatcher
@@ -316,5 +329,46 @@ class YourBalanceViewModelTest {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { actionDelegate.handleNudgeDebtor("s1", null, false, any()) }
+    }
+
+    @Test
+    fun `uiState exposes mapped personal budgetPacing when group has budget`() = runTest(testDispatcher) {
+        val group = Group(
+            id = "g1",
+            name = "Trip",
+            currency = "EUR",
+            members = listOf("user1", "user2")
+        )
+        val progress = GroupBudgetProgress(
+            budgetCycle = BudgetCycle.TOTAL_TRIP,
+            currency = "EUR",
+            targetAmount = BigDecimal("50.00"),
+            targetAmountCents = 5000L,
+            consumedAmountCents = 2500L,
+            remainingAmountCents = 2500L,
+            overBudgetAmountCents = 0L,
+            consumedPercentage = BigDecimal("50.00"),
+            progressRatio = BigDecimal("0.5000"),
+            status = BudgetPacingStatus.ON_TRACK
+        )
+        val expectedPacing = mockk<BudgetPacingUiModel>(relaxed = true)
+        coEvery { getGroupByIdUseCase("g1") } returns group
+        every { getGroupContributionsFlowUseCase("g1") } returns flowOf(emptyList())
+        every { getCashWithdrawalsFlowUseCase("g1") } returns flowOf(emptyList())
+        every { getGroupExpensesFlowUseCase("g1") } returns flowOf(emptyList())
+        every { getGroupSubunitsFlowUseCase("g1") } returns flowOf(emptyList())
+        every { getGroupSettlementsFlowUseCase("g1") } returns flowOf(emptyList())
+        every { getMemberBalancesFlowUseCase.computeMemberBalances(any()) } returns listOf(
+            MemberBalance(userId = "user1", cashInHand = 0L)
+        )
+        every { groupBudgetPacingService.calculateMemberProgress(group, emptyList(), "user1", any()) } returns progress
+        every { budgetPacingUiMapper.map(progress) } returns expectedPacing
+
+        val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
+        viewModel.setSelectedGroup("g1")
+        advanceUntilIdle()
+
+        assertEquals(expectedPacing, viewModel.uiState.value.budgetPacing)
+        collectJob.cancel()
     }
 }

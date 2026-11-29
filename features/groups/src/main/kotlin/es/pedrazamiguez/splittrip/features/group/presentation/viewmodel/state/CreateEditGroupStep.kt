@@ -51,6 +51,13 @@ enum class CreateEditGroupStep(
         infoDescriptionRes = R.string.group_step_info_currency_description
     ),
 
+    /** Optional group budget target and cycle configuration. */
+    BUDGET(
+        infoTitleRes = R.string.group_step_info_budget_title,
+        infoDescriptionRes = R.string.group_step_info_budget_description,
+        isOptional = true
+    ),
+
     /** Invite members by email (optional, only in create mode). */
     MEMBERS(
         infoTitleRes = R.string.group_step_info_members_title,

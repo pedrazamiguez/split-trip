@@ -17,6 +17,7 @@ import es.pedrazamiguez.splittrip.features.group.R
 import es.pedrazamiguez.splittrip.features.group.presentation.mapper.GroupUiMapper
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.action.GroupDetailUiAction
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.event.GroupDetailUiEvent
+import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.handler.GroupBudgetEditEventHandler
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.handler.GroupDetailViewModelLocalState
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.handler.GroupLeaveWizardEventHandler
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.state.GroupDetailUiState
@@ -60,6 +61,7 @@ class GroupDetailViewModel(
     private val deleteGroupUseCase: DeleteGroupUseCase,
     private val getGroupSettlementsFlowUseCase: GetGroupSettlementsFlowUseCase,
     private val leaveWizardEventHandler: GroupLeaveWizardEventHandler,
+    private val budgetEditEventHandler: GroupBudgetEditEventHandler,
     private val getExchangeRateUseCase: GetExchangeRateUseCase
 ) : ViewModel() {
 
@@ -74,6 +76,11 @@ class GroupDetailViewModel(
         leaveWizardEventHandler.bind(
             scope = viewModelScope,
             onLeaveSuccess = { message -> _actions.send(GroupDetailUiAction.LeaveSuccess(message)) },
+            onError = { message -> _actions.send(GroupDetailUiAction.ShowError(message)) }
+        )
+        budgetEditEventHandler.bind(
+            scope = viewModelScope,
+            onSaveSuccess = { message -> _actions.send(GroupDetailUiAction.ShowSuccess(message)) },
             onError = { message -> _actions.send(GroupDetailUiAction.ShowError(message)) }
         )
     }
@@ -136,9 +143,11 @@ class GroupDetailViewModel(
                         getGroupSubunitsFlowUseCase(groupId).distinctUntilChanged(),
                         getUserGroupsFlowUseCase().distinctUntilChanged(),
                         getGroupSettlementsFlowUseCase(groupId).distinctUntilChanged(),
-                        _localUiState,
+                        combine(_localUiState, budgetEditEventHandler.budgetEditState) { local, budget ->
+                            local to budget
+                        },
                         leaveWizardEventHandler.wizardState
-                    ) { subunits, userGroups, _, localState, wizardState ->
+                    ) { subunits, userGroups, _, (localState, budgetEditState), wizardState ->
                         val currentUserId = authenticationService.requireUserId()
 
                         GroupDetailUiState(
@@ -151,6 +160,7 @@ class GroupDetailViewModel(
                             isDeleting = localState.isDeleting,
                             isLeaving = wizardState.isLeaving,
                             leaveWizardState = wizardState,
+                            budgetEditState = budgetEditState,
                             currencyRates = currencyRates
                         )
                     }
@@ -214,6 +224,24 @@ class GroupDetailViewModel(
             }
             is GroupDetailUiEvent.WizardJumpToStepClicked ->
                 leaveWizardEventHandler.handleJumpToStep(event.step)
+            GroupDetailUiEvent.ConfigureBudgetClicked,
+            is GroupDetailUiEvent.BudgetAmountChanged,
+            is GroupDetailUiEvent.BudgetCycleSelected,
+            GroupDetailUiEvent.SaveBudgetClicked,
+            GroupDetailUiEvent.ClearBudgetClicked,
+            GroupDetailUiEvent.DismissBudgetSheet -> handleBudgetEvent(event)
+        }
+    }
+
+    private fun handleBudgetEvent(event: GroupDetailUiEvent) {
+        when (event) {
+            GroupDetailUiEvent.ConfigureBudgetClicked -> budgetEditEventHandler.openForGroup(_groupId.value)
+            is GroupDetailUiEvent.BudgetAmountChanged -> budgetEditEventHandler.onAmountChanged(event.input)
+            is GroupDetailUiEvent.BudgetCycleSelected -> budgetEditEventHandler.onCycleSelected(event.cycle)
+            GroupDetailUiEvent.SaveBudgetClicked -> budgetEditEventHandler.onSave()
+            GroupDetailUiEvent.ClearBudgetClicked -> budgetEditEventHandler.onClearBudget()
+            GroupDetailUiEvent.DismissBudgetSheet -> budgetEditEventHandler.onDismiss()
+            else -> Unit
         }
     }
 

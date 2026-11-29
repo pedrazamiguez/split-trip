@@ -1,6 +1,5 @@
 package es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state
 
-import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.BudgetPacingUiModel
 import es.pedrazamiguez.splittrip.domain.model.ExpenseFilterCriteria
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.ExpenseDateGroupUiModel
 import kotlinx.collections.immutable.ImmutableList
@@ -17,8 +16,7 @@ data class ExpensesUiState(
     val formattedTotalSpent: String = "",
     val formattedTotalScheduled: String? = null,
     val visibleExpensesCount: Int = 0,
-    val isFiltered: Boolean = false,
-    val budgetPacing: BudgetPacingUiModel? = null
+    val isFiltered: Boolean = false
 ) {
     /** Number of active non-search filter dimensions. */
     val activeFilterCount: Int

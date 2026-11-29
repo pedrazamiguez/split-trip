@@ -7,6 +7,7 @@ import es.pedrazamiguez.splittrip.domain.enums.BudgetPacingStatus
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
 import es.pedrazamiguez.splittrip.domain.model.AddOn
 import es.pedrazamiguez.splittrip.domain.model.Expense
+import es.pedrazamiguez.splittrip.domain.model.ExpenseSplit
 import es.pedrazamiguez.splittrip.domain.model.Group
 import es.pedrazamiguez.splittrip.domain.model.SpendingInsightsPeriod
 import es.pedrazamiguez.splittrip.domain.service.GroupBudgetPacingService
@@ -276,6 +277,43 @@ class GroupBudgetPacingServiceImplTest {
                 expenses = emptyList()
             )
         )
+        assertNull(service.calculateMemberProgress(group = null, expenses = emptyList(), memberId = "u1"))
+    }
+
+    @Test
+    fun `calculateMemberProgress divides budget equally and sums member splits`() {
+        val group = Group(
+            id = "g1",
+            currency = "EUR",
+            members = listOf("u1", "u2"),
+            budgetAmount = BigDecimal("100.00"),
+            budgetCycle = BudgetCycle.TOTAL_TRIP
+        )
+        val expenses = listOf(
+            Expense(
+                id = "e1",
+                sourceAmount = 6000L,
+                groupAmount = 6000L,
+                operationDate = today.atStartOfDay(),
+                splits = listOf(
+                    ExpenseSplit(userId = "u1", amountCents = 4500L),
+                    ExpenseSplit(userId = "u2", amountCents = 1500L)
+                )
+            )
+        )
+
+        val u1Progress = service.calculateMemberProgress(group, expenses, "u1", today)
+        val u2Progress = service.calculateMemberProgress(group, expenses, "u2", today)
+
+        assertNotNull(u1Progress)
+        assertEquals(BigDecimal("50.00"), u1Progress!!.targetAmount)
+        assertEquals(5000L, u1Progress.targetAmountCents)
+        assertEquals(4500L, u1Progress.consumedAmountCents)
+        assertEquals(BudgetPacingStatus.APPROACHING_LIMIT, u1Progress.status)
+
+        assertNotNull(u2Progress)
+        assertEquals(1500L, u2Progress!!.consumedAmountCents)
+        assertEquals(BudgetPacingStatus.ON_TRACK, u2Progress.status)
     }
 
     private fun createExpense(

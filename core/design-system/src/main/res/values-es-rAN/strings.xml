@@ -209,7 +209,7 @@
     <string name="budget_pacing_cycle_total_title">Preçupuêtto totâh</string>
     <string name="budget_pacing_cycle_monthly_title">Preçupuêtto mençuâh</string>
     <string name="budget_pacing_cycle_monthly_with_month_title">Preçupuêtto mençuâh (%1$s)</string>
-    <string name="budget_pacing_status_on_track">En guen rîmmo</string>
+    <string name="budget_pacing_status_on_track">A guen rîmmo</string>
     <string name="budget_pacing_status_approaching_limit">Çerca der límite</string>
     <string name="budget_pacing_status_over_budget">Preçupuêtto çuperao</string>
     <string name="budget_pacing_consumed_of_target">%1$s de %2$s</string>

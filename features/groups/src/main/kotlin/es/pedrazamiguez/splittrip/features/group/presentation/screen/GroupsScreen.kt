@@ -8,7 +8,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.LocalBottomPadding
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
 import es.pedrazamiguez.splittrip.features.group.presentation.component.DeleteConfirmationDialog
+import es.pedrazamiguez.splittrip.features.group.presentation.component.GroupBudgetEditBottomSheet
 import es.pedrazamiguez.splittrip.features.group.presentation.component.GroupsScreenContent
 import es.pedrazamiguez.splittrip.features.group.presentation.component.GroupsScreenOverlays
 import es.pedrazamiguez.splittrip.features.group.presentation.component.RestoreScrollEffect
@@ -27,6 +29,12 @@ fun GroupsScreen(
     onSelectGroup: (groupId: String, groupName: String, currency: String) -> Unit = { _, _, _ -> },
     onScrollPositionChanged: (Int, Int) -> Unit = { _, _ -> },
     onEditGroup: (groupId: String) -> Unit = {},
+    onConfigureBudget: (groupId: String) -> Unit = {},
+    onBudgetAmountChanged: (String) -> Unit = {},
+    onBudgetCycleSelected: (BudgetCycle) -> Unit = {},
+    onSaveBudget: () -> Unit = {},
+    onClearBudget: () -> Unit = {},
+    onDismissBudgetSheet: () -> Unit = {},
     onDeleteGroup: (groupId: String) -> Unit = {},
     onManageSubunits: (groupId: String) -> Unit = {},
     onArchiveGroup: (groupId: String) -> Unit = {},
@@ -67,6 +75,7 @@ fun GroupsScreen(
         isLeaving = uiState.isLeaving,
         onSelectGroup = onSelectGroup,
         onEditGroup = onEditGroup,
+        onConfigureBudget = onConfigureBudget,
         onManageSubunits = onManageSubunits,
         onMenuDismiss = { selectedGroupForMenu = null },
         onDeleteRequested = { group ->
@@ -85,6 +94,15 @@ fun GroupsScreen(
     )
 
     DeleteConfirmationDialog(groupToDelete, onDeleteGroup) { groupToDelete = null }
+
+    GroupBudgetEditBottomSheet(
+        state = uiState.budgetEditState,
+        onAmountChanged = onBudgetAmountChanged,
+        onCycleSelected = onBudgetCycleSelected,
+        onSave = onSaveBudget,
+        onClearBudget = onClearBudget,
+        onDismiss = onDismissBudgetSheet
+    )
 
     val shouldClearGroupToLeave = !uiState.leaveWizardState.showSheet &&
         groupToLeave != null &&

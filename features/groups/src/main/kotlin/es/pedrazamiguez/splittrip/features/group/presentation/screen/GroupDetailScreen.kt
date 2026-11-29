@@ -25,6 +25,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.layou
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.layout.ShimmerLoadingList
 import es.pedrazamiguez.splittrip.domain.enums.GroupStatus
 import es.pedrazamiguez.splittrip.features.group.R
+import es.pedrazamiguez.splittrip.features.group.presentation.component.GroupBudgetEditBottomSheet
 import es.pedrazamiguez.splittrip.features.group.presentation.component.SelectedGroupCoverImage
 import es.pedrazamiguez.splittrip.features.group.presentation.component.detail.GroupDetailActionsSection
 import es.pedrazamiguez.splittrip.features.group.presentation.component.detail.GroupDetailInfoSection
@@ -90,6 +91,15 @@ fun GroupDetailScreen(
                     )
                 }
 
+                GroupBudgetEditBottomSheet(
+                    state = uiState.budgetEditState,
+                    onAmountChanged = { onEvent(GroupDetailUiEvent.BudgetAmountChanged(it)) },
+                    onCycleSelected = { onEvent(GroupDetailUiEvent.BudgetCycleSelected(it)) },
+                    onSave = { onEvent(GroupDetailUiEvent.SaveBudgetClicked) },
+                    onClearBudget = { onEvent(GroupDetailUiEvent.ClearBudgetClicked) },
+                    onDismiss = { onEvent(GroupDetailUiEvent.DismissBudgetSheet) }
+                )
+
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -114,7 +124,12 @@ fun GroupDetailScreen(
                     ) {
                         GroupDetailInfoSection(
                             group = group,
-                            currencyRates = uiState.currencyRates
+                            currencyRates = uiState.currencyRates,
+                            onConfigureBudget = if (group.status == GroupStatus.ACTIVE) {
+                                { onEvent(GroupDetailUiEvent.ConfigureBudgetClicked) }
+                            } else {
+                                null
+                            }
                         )
 
                         GroupDetailSubunitCard(
