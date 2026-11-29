@@ -3,6 +3,7 @@ package es.pedrazamiguez.splittrip.data.local.mapper
 import es.pedrazamiguez.splittrip.core.common.extensions.toEpochMillisUtc
 import es.pedrazamiguez.splittrip.core.common.extensions.toLocalDateTimeUtc
 import es.pedrazamiguez.splittrip.data.local.entity.GroupEntity
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
 import es.pedrazamiguez.splittrip.domain.enums.GroupContext
 import es.pedrazamiguez.splittrip.domain.enums.GroupStatus
 import es.pedrazamiguez.splittrip.domain.enums.SyncStatus
@@ -25,7 +26,9 @@ fun GroupEntity.toDomain(): Group = Group(
     status = GroupStatus.fromStringOrDefault(status),
     createdBy = createdBy,
     lastArchiveEventId = lastArchiveEventId,
-    context = GroupContext.fromStringOrDefault(context)
+    context = GroupContext.fromStringOrDefault(context),
+    budgetAmount = budgetAmount?.toBigDecimalOrNull(),
+    budgetCycle = BudgetCycle.fromStringOrDefault(budgetCycle)
 )
 
 /**
@@ -45,7 +48,9 @@ fun Group.toEntity(): GroupEntity = GroupEntity(
     status = status.name,
     createdBy = createdBy,
     lastArchiveEventId = lastArchiveEventId,
-    context = context.name
+    context = context.name,
+    budgetAmount = budgetAmount?.toPlainString(),
+    budgetCycle = budgetCycle.name
 )
 
 /**

@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.spacing
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.layout.BudgetPacingCard
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.text.SectionHeadingText
 import es.pedrazamiguez.splittrip.features.balance.R
 import es.pedrazamiguez.splittrip.features.balance.presentation.model.ActivityItemUiModel
@@ -57,6 +58,11 @@ internal fun BalancesListContent(
                 onWithdrawCash = onNavigateToWithdrawal,
                 onShowMetricInfo = onShowMetricInfo
             )
+        }
+        uiState.budgetPacing?.let { budgetPacing ->
+            item(key = "budget-pacing") {
+                BudgetPacingCard(budgetPacing = budgetPacing)
+            }
         }
         memberBalancesSection(uiState.memberBalances)
         activitySection(

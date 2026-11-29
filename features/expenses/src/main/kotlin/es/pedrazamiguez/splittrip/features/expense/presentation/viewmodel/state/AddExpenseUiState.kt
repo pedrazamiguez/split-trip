@@ -6,6 +6,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.SubunitOp
 import es.pedrazamiguez.splittrip.domain.converter.CurrencyConverter
 import es.pedrazamiguez.splittrip.domain.enums.GroupContext
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.model.ExtractionSource
 import es.pedrazamiguez.splittrip.domain.model.ReceiptAttachment
 import es.pedrazamiguez.splittrip.features.expense.R
@@ -20,6 +21,7 @@ import es.pedrazamiguez.splittrip.features.expense.presentation.model.SplitTypeU
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.SplitUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.SubcategoryUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.WithdrawalPoolOptionUiModel
+import java.time.LocalDateTime
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -152,6 +154,10 @@ data class AddExpenseUiState(
     val availableCategories: ImmutableList<CategoryUiModel> = persistentListOf(),
     val availableSubcategories: ImmutableList<SubcategoryUiModel> = persistentListOf(),
     val availablePaymentStatuses: ImmutableList<PaymentStatusUiModel> = persistentListOf(),
+    val availableRecurrenceFrequencies: ImmutableList<RecurrenceFrequency> = persistentListOf(),
+    val selectedRecurrenceFrequency: RecurrenceFrequency = RecurrenceFrequency.NONE,
+    val recurringSourceExpenseId: String? = null,
+    val lastMaterializedAt: LocalDateTime? = null,
 
     // Split Configuration
     val availableSplitTypes: ImmutableList<SplitTypeUiModel> = persistentListOf(),
@@ -278,7 +284,8 @@ data class AddExpenseUiState(
         displayExchangeRate = displayExchangeRate,
         expenseDateMillis = expenseDateMillis,
         contributionScope = contributionScope,
-        selectedContributionSubunitId = selectedContributionSubunitId
+        selectedContributionSubunitId = selectedContributionSubunitId,
+        selectedRecurrenceFrequency = selectedRecurrenceFrequency
     )
 
     // ── Wizard computed properties ──────────────────────────────────────
@@ -463,5 +470,6 @@ data class AddExpenseFormSnapshot(
     val displayExchangeRate: String,
     val expenseDateMillis: Long?,
     val contributionScope: PayerType,
-    val selectedContributionSubunitId: String?
+    val selectedContributionSubunitId: String?,
+    val selectedRecurrenceFrequency: RecurrenceFrequency = RecurrenceFrequency.NONE
 )

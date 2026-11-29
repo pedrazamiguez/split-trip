@@ -10,6 +10,7 @@ import es.pedrazamiguez.splittrip.domain.enums.ExpenseSubcategory
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.enums.SplitType
 import es.pedrazamiguez.splittrip.domain.enums.SyncStatus
 import es.pedrazamiguez.splittrip.domain.model.Expense
@@ -61,7 +62,10 @@ fun ExpenseEntity.toDomain(): Expense {
         createdAt = createdAtMillis?.toLocalDateTimeUtc(),
         lastUpdatedAt = lastUpdatedAtMillis?.toLocalDateTimeUtc(),
         refundedAt = refundedAtMillis?.toLocalDateTimeUtc(),
-        syncStatus = SyncStatus.fromStringOrDefault(syncStatus)
+        syncStatus = SyncStatus.fromStringOrDefault(syncStatus),
+        recurrenceFrequency = RecurrenceFrequency.fromStringOrDefault(recurrenceFrequency),
+        recurringSourceExpenseId = recurringSourceExpenseId,
+        lastMaterializedAt = lastMaterializedAtMillis?.toLocalDateTimeUtc()
     )
 }
 
@@ -100,7 +104,10 @@ fun Expense.toEntity(): ExpenseEntity {
         refundedAtMillis = refundedAt?.toEpochMillisUtc(),
         cashTranchesJson = cashTrancheConverter.fromCashTrancheList(cashTranches.ifEmpty { null }),
         addOnsJson = addOnConverter.fromAddOnList(addOns.ifEmpty { null }),
-        syncStatus = syncStatus.name
+        syncStatus = syncStatus.name,
+        recurrenceFrequency = recurrenceFrequency.name,
+        recurringSourceExpenseId = recurringSourceExpenseId,
+        lastMaterializedAtMillis = lastMaterializedAt?.toEpochMillisUtc()
     )
 }
 

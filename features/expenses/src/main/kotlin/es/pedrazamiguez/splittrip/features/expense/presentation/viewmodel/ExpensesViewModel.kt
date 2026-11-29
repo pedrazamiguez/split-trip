@@ -4,13 +4,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.pedrazamiguez.splittrip.core.common.constant.AppConstants
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.BudgetPacingUiModel
 import es.pedrazamiguez.splittrip.core.logging.TelemetryTracker
 import es.pedrazamiguez.splittrip.domain.enums.GroupStatus
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
+import es.pedrazamiguez.splittrip.domain.model.Expense
 import es.pedrazamiguez.splittrip.domain.model.ExpenseFilterCriteria
 import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
 import es.pedrazamiguez.splittrip.domain.service.ExpenseFilterService
+import es.pedrazamiguez.splittrip.domain.service.GroupBudgetPacingService
 import es.pedrazamiguez.splittrip.domain.usecase.group.ObserveGroupUseCase
 import es.pedrazamiguez.splittrip.features.expense.R
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.ExpenseUiMapper
@@ -22,6 +26,7 @@ import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.event.
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.ExpensesUiState
 import java.time.LocalDate
 import java.time.LocalDateTime
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +56,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
+@Suppress("LongParameterList")
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 class ExpensesViewModel(
     private val useCases: ExpensesUseCases,
@@ -58,14 +64,23 @@ class ExpensesViewModel(
     private val authenticationService: AuthenticationService,
     private val observeGroupUseCase: ObserveGroupUseCase,
     private val expenseFilterService: ExpenseFilterService,
+    private val groupBudgetPacingService: GroupBudgetPacingService,
     private val telemetryTracker: TelemetryTracker,
     private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
+
+    private data class RecurringTemplateKey(
+        val id: String,
+        val frequency: RecurrenceFrequency,
+        val lastMaterializedAt: LocalDateTime?
+    )
 
     internal var savedScrollPosition = ScrollPosition()
     private val _selectedGroupId = MutableStateFlow<String?>(null)
     private val _refreshTrigger = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val _filterCriteria = MutableStateFlow(ExpenseFilterCriteria())
+    private var lastMaterializedGroupId: String? = null
+    private var lastMaterializedTemplateSignature: Set<RecurringTemplateKey>? = null
 
     // Actions for one-shot events like success/error messages
     private val _actions = MutableSharedFlow<ExpensesUiAction>()
@@ -148,6 +163,14 @@ class ExpensesViewModel(
                             groupMemberIds = groupMemberIds
                         )
                     )
+                    val budgetPacing = expenseUiMapper.mapBudgetPacing(
+                        groupBudgetPacingService.calculateCurrentProgress(
+                            group = group,
+                            expenses = expenses,
+                            today = today
+                        )
+                    )
+                    maybeMaterializeRecurringTemplates(groupId = groupId, expenses = expenses)
                     ExpenseCalculationResult(
                         mappedGroups = mappedGroups,
                         isArchived = isArchived,
@@ -155,7 +178,8 @@ class ExpensesViewModel(
                         formattedTotalSpent = formattedTotalSpent,
                         formattedTotalScheduled = formattedTotalScheduled,
                         visibleExpensesCount = visibleExpensesCount,
-                        isFiltered = isFiltered
+                        isFiltered = isFiltered,
+                        budgetPacing = budgetPacing
                     )
                 }
                     .transformLatest { result ->
@@ -168,7 +192,8 @@ class ExpensesViewModel(
                                     formattedTotalSpent = result.formattedTotalSpent,
                                     formattedTotalScheduled = result.formattedTotalScheduled,
                                     visibleExpensesCount = result.visibleExpensesCount,
-                                    isFiltered = result.isFiltered
+                                    isFiltered = result.isFiltered,
+                                    budgetPacing = result.budgetPacing
                                 )
                             )
                         } else {
@@ -180,7 +205,8 @@ class ExpensesViewModel(
                                     formattedTotalSpent = result.formattedTotalSpent,
                                     formattedTotalScheduled = result.formattedTotalScheduled,
                                     visibleExpensesCount = result.visibleExpensesCount,
-                                    isFiltered = result.isFiltered
+                                    isFiltered = result.isFiltered,
+                                    budgetPacing = result.budgetPacing
                                 )
                             )
                             delay(EMPTY_STATE_GRACE_PERIOD_MS)
@@ -192,7 +218,8 @@ class ExpensesViewModel(
                                     formattedTotalSpent = result.formattedTotalSpent,
                                     formattedTotalScheduled = result.formattedTotalScheduled,
                                     visibleExpensesCount = result.visibleExpensesCount,
-                                    isFiltered = result.isFiltered
+                                    isFiltered = result.isFiltered,
+                                    budgetPacing = result.budgetPacing
                                 )
                             )
                         }
@@ -218,7 +245,8 @@ class ExpensesViewModel(
                                 formattedTotalSpent = update.formattedTotalSpent,
                                 formattedTotalScheduled = update.formattedTotalScheduled,
                                 visibleExpensesCount = update.visibleExpensesCount,
-                                isFiltered = update.isFiltered
+                                isFiltered = update.isFiltered,
+                                budgetPacing = update.budgetPacing
                             )
 
                             is UiStateUpdate.Success -> ExpensesUiState(
@@ -230,7 +258,8 @@ class ExpensesViewModel(
                                 formattedTotalSpent = update.formattedTotalSpent,
                                 formattedTotalScheduled = update.formattedTotalScheduled,
                                 visibleExpensesCount = update.visibleExpensesCount,
-                                isFiltered = update.isFiltered
+                                isFiltered = update.isFiltered,
+                                budgetPacing = update.budgetPacing
                             )
 
                             is UiStateUpdate.Error -> ExpensesUiState(
@@ -256,6 +285,7 @@ class ExpensesViewModel(
     fun onEvent(event: ExpensesUiEvent) {
         when (event) {
             ExpensesUiEvent.LoadExpenses -> {
+                lastMaterializedGroupId = null
                 viewModelScope.launch { _refreshTrigger.emit(Unit) }
             }
 
@@ -268,6 +298,7 @@ class ExpensesViewModel(
 
             is ExpensesUiEvent.DeleteExpense -> handleDeleteExpense(event.expenseId)
             is ExpensesUiEvent.CancelExpense -> handleCancelExpense(event.expenseId)
+            is ExpensesUiEvent.StopRecurrence -> handleStopRecurrence(event.expenseId)
             ExpensesUiEvent.ExpenseAdded -> {
                 viewModelScope.launch { _actions.emit(ExpensesUiAction.ScrollToTop) }
             }
@@ -289,6 +320,8 @@ class ExpensesViewModel(
     fun setSelectedGroup(groupId: String?) {
         if (groupId != _selectedGroupId.value) {
             _filterCriteria.value = ExpenseFilterCriteria()
+            lastMaterializedGroupId = null
+            lastMaterializedTemplateSignature = null
             _selectedGroupId.value = groupId
         }
     }
@@ -329,7 +362,8 @@ class ExpensesViewModel(
                 }
                 val updatedExpense = domainExpense.copy(
                     paymentStatus = PaymentStatus.CANCELLED,
-                    refundedAt = LocalDateTime.now()
+                    refundedAt = LocalDateTime.now(),
+                    recurrenceFrequency = RecurrenceFrequency.NONE
                 )
                 useCases.updateExpenseUseCase(
                     groupId = groupId,
@@ -363,6 +397,65 @@ class ExpensesViewModel(
         }
     }
 
+    private fun handleStopRecurrence(expenseId: String) {
+        val groupId = _selectedGroupId.value ?: return
+        viewModelScope.launch {
+            useCases.stopExpenseRecurrenceUseCase(groupId, expenseId)
+                .onSuccess {
+                    _actions.emit(
+                        ExpensesUiAction.ShowStopRecurrenceSuccess(
+                            UiText.StringResource(R.string.expense_stop_recurrence_success)
+                        )
+                    )
+                }
+                .onFailure { e ->
+                    Timber.e(e, "Failed to stop expense recurrence: $expenseId")
+                    _actions.emit(
+                        ExpensesUiAction.ShowStopRecurrenceError(
+                            UiText.StringResource(R.string.expense_stop_recurrence_error)
+                        )
+                    )
+                }
+        }
+    }
+
+    private fun maybeMaterializeRecurringTemplates(
+        groupId: String,
+        expenses: List<Expense>
+    ) {
+        val signature = expenses
+            .asSequence()
+            .filter {
+                it.recurrenceFrequency.isRecurring &&
+                    it.paymentStatus != PaymentStatus.CANCELLED &&
+                    it.recurringSourceExpenseId == null
+            }
+            .map { template ->
+                RecurringTemplateKey(
+                    id = template.id,
+                    frequency = template.recurrenceFrequency,
+                    lastMaterializedAt = template.lastMaterializedAt
+                )
+            }
+            .toSet()
+
+        if (groupId != lastMaterializedGroupId ||
+            (signature.isNotEmpty() && signature != lastMaterializedTemplateSignature)
+        ) {
+            lastMaterializedGroupId = groupId
+            lastMaterializedTemplateSignature = signature
+            viewModelScope.launch {
+                try {
+                    useCases.materializeRecurringExpensesUseCase(groupId)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.w(e, "Failed to materialize recurring expenses for group $groupId")
+                }
+            }
+        }
+    }
+
     private data class ExpenseCalculationResult(
         val mappedGroups: ImmutableList<ExpenseDateGroupUiModel>,
         val isArchived: Boolean,
@@ -370,7 +463,8 @@ class ExpensesViewModel(
         val formattedTotalSpent: String,
         val formattedTotalScheduled: String?,
         val visibleExpensesCount: Int,
-        val isFiltered: Boolean
+        val isFiltered: Boolean,
+        val budgetPacing: BudgetPacingUiModel? = null
     )
 
     private sealed interface UiStateUpdate {
@@ -381,7 +475,8 @@ class ExpensesViewModel(
             val formattedTotalSpent: String = "",
             val formattedTotalScheduled: String? = null,
             val visibleExpensesCount: Int = 0,
-            val isFiltered: Boolean = false
+            val isFiltered: Boolean = false,
+            val budgetPacing: BudgetPacingUiModel? = null
         ) : UiStateUpdate
 
         data class Success(
@@ -391,7 +486,8 @@ class ExpensesViewModel(
             val formattedTotalSpent: String = "",
             val formattedTotalScheduled: String? = null,
             val visibleExpensesCount: Int = 0,
-            val isFiltered: Boolean = false
+            val isFiltered: Boolean = false,
+            val budgetPacing: BudgetPacingUiModel? = null
         ) : UiStateUpdate
 
         data class Error(override val isGroupArchived: Boolean) : UiStateUpdate

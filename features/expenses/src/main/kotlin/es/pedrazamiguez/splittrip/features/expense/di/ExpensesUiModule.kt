@@ -6,6 +6,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.navigation.NavigationProvide
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.Routes
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.TabGraphContributor
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.FormattingHelper
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.BudgetPacingUiMapper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.UserUiMapper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.screen.ScreenUiProvider
 import es.pedrazamiguez.splittrip.core.logging.TelemetryTracker
@@ -16,6 +17,7 @@ import es.pedrazamiguez.splittrip.domain.service.ExchangeRateCalculationService
 import es.pedrazamiguez.splittrip.domain.service.ExpenseCalculatorService
 import es.pedrazamiguez.splittrip.domain.service.ExpenseFilterService
 import es.pedrazamiguez.splittrip.domain.service.ExpenseValidationService
+import es.pedrazamiguez.splittrip.domain.service.GroupBudgetPacingService
 import es.pedrazamiguez.splittrip.domain.service.ReceiptExtractionService
 import es.pedrazamiguez.splittrip.domain.service.RemainderDistributionService
 import es.pedrazamiguez.splittrip.domain.service.featuregate.FeatureGateService
@@ -36,7 +38,9 @@ import es.pedrazamiguez.splittrip.domain.usecase.expense.GetExpenseByIdFlowUseCa
 import es.pedrazamiguez.splittrip.domain.usecase.expense.GetExpenseByIdUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.GetGroupExpenseConfigUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.GetGroupExpensesFlowUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.expense.MaterializeRecurringExpensesUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.PreviewCashExchangeRateUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.expense.StopExpenseRecurrenceUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.SuggestExpenseCategoryUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.UpdateExpenseUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.group.GetGroupByIdLocalUseCase
@@ -169,7 +173,8 @@ val expensesUiModule = module {
             localeProvider = get<LocaleProvider>(),
             resourceProvider = get<ResourceProvider>(),
             paymentStatusBadgeUiMapper = get<PaymentStatusBadgeUiMapper>(),
-            userUiMapper = get<UserUiMapper>()
+            userUiMapper = get<UserUiMapper>(),
+            budgetPacingUiMapper = get<BudgetPacingUiMapper>()
         )
     }
 
@@ -182,7 +187,9 @@ val expensesUiModule = module {
             getGroupContributionsFlowUseCase = get<GetGroupContributionsFlowUseCase>(),
             getGroupSubunitsFlowUseCase = get<GetGroupSubunitsFlowUseCase>(),
             getExpenseByIdFlowUseCase = get<GetExpenseByIdFlowUseCase>(),
-            updateExpenseUseCase = get<UpdateExpenseUseCase>()
+            updateExpenseUseCase = get<UpdateExpenseUseCase>(),
+            materializeRecurringExpensesUseCase = get<MaterializeRecurringExpensesUseCase>(),
+            stopExpenseRecurrenceUseCase = get<StopExpenseRecurrenceUseCase>()
         )
 
         ExpensesViewModel(
@@ -191,6 +198,7 @@ val expensesUiModule = module {
             authenticationService = get<AuthenticationService>(),
             observeGroupUseCase = get<ObserveGroupUseCase>(),
             expenseFilterService = get<ExpenseFilterService>(),
+            groupBudgetPacingService = get<GroupBudgetPacingService>(),
             telemetryTracker = get<TelemetryTracker>()
         )
     }
@@ -426,6 +434,7 @@ val expensesUiModule = module {
             deleteExpenseUseCase = get<DeleteExpenseUseCase>(),
             downloadReceiptUseCase = get<DownloadReceiptUseCase>(),
             updateExpenseUseCase = get<UpdateExpenseUseCase>(),
+            stopExpenseRecurrenceUseCase = get<StopExpenseRecurrenceUseCase>(),
             authenticationService = get<AuthenticationService>(),
             expenseDetailUiMapper = get<ExpenseDetailUiMapper>(),
             getGroupByIdLocalUseCase = get<GetGroupByIdLocalUseCase>(),

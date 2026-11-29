@@ -22,7 +22,8 @@ internal data class SyncReconciliationParams<T>(
     val entityLabel: String,
     val logContext: String,
     val performanceMonitor: PerformanceMonitor,
-    val verifyParentExists: (suspend () -> Boolean)? = null
+    val verifyParentExists: (suspend () -> Boolean)? = null,
+    val onAfterReconcile: (suspend () -> Unit)? = null
 )
 
 /**
@@ -63,6 +64,7 @@ internal suspend fun <T> subscribeAndReconcile(
                         params.markSynced,
                         params.entityLabel
                     )
+                    params.onAfterReconcile?.invoke()
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -191,7 +193,8 @@ internal data class SyncCreateParams(
     val getCurrentSyncStatus: (suspend (String) -> SyncStatus)? = null,
     val entityLabel: String,
     val performanceMonitor: PerformanceMonitor,
-    val telemetryTracker: TelemetryTracker? = null
+    val telemetryTracker: TelemetryTracker? = null,
+    val onAfterCloudWrite: (suspend () -> Unit)? = null
 )
 
 /**
@@ -228,6 +231,7 @@ internal fun syncCreateToCloud(
                 },
                 entityId
             )
+            params.onAfterCloudWrite?.invoke()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

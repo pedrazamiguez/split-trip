@@ -1,22 +1,30 @@
 package es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel
 
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.BudgetPacingUiModel
 import es.pedrazamiguez.splittrip.core.logging.TelemetryTracker
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
+import es.pedrazamiguez.splittrip.domain.enums.BudgetPacingStatus
 import es.pedrazamiguez.splittrip.domain.enums.GroupStatus
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.model.Expense
 import es.pedrazamiguez.splittrip.domain.model.ExpenseFilterCriteria
 import es.pedrazamiguez.splittrip.domain.model.Group
+import es.pedrazamiguez.splittrip.domain.model.GroupBudgetProgress
 import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
 import es.pedrazamiguez.splittrip.domain.service.ExpenseFilterService
 import es.pedrazamiguez.splittrip.domain.service.ExpenseSearchService
+import es.pedrazamiguez.splittrip.domain.service.GroupBudgetPacingService
 import es.pedrazamiguez.splittrip.domain.service.impl.ExpenseFilterServiceImpl
 import es.pedrazamiguez.splittrip.domain.service.impl.ExpenseSearchServiceImpl
 import es.pedrazamiguez.splittrip.domain.usecase.balance.GetGroupContributionsFlowUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.DeleteExpenseUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.GetExpenseByIdFlowUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.GetGroupExpensesFlowUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.expense.MaterializeRecurringExpensesUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.expense.StopExpenseRecurrenceUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.UpdateExpenseUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.group.GetGroupByIdUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.group.ObserveGroupUseCase
@@ -35,6 +43,7 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import java.io.IOException
+import java.math.BigDecimal
 import java.time.LocalDateTime
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
@@ -74,6 +83,9 @@ class ExpensesViewModelTest {
     private lateinit var getGroupSubunitsFlowUseCase: GetGroupSubunitsFlowUseCase
     private lateinit var getExpenseByIdFlowUseCase: GetExpenseByIdFlowUseCase
     private lateinit var updateExpenseUseCase: UpdateExpenseUseCase
+    private lateinit var materializeRecurringExpensesUseCase: MaterializeRecurringExpensesUseCase
+    private lateinit var stopExpenseRecurrenceUseCase: StopExpenseRecurrenceUseCase
+    private lateinit var groupBudgetPacingService: GroupBudgetPacingService
     private lateinit var authenticationService: AuthenticationService
     private lateinit var observeGroupUseCase: ObserveGroupUseCase
     private lateinit var telemetryTracker: TelemetryTracker
@@ -138,6 +150,9 @@ class ExpensesViewModelTest {
         getGroupSubunitsFlowUseCase = mockk()
         getExpenseByIdFlowUseCase = mockk()
         updateExpenseUseCase = mockk()
+        materializeRecurringExpensesUseCase = mockk()
+        stopExpenseRecurrenceUseCase = mockk()
+        groupBudgetPacingService = mockk()
         authenticationService = mockk()
         observeGroupUseCase = mockk()
         telemetryTracker = mockk(relaxed = true)
@@ -147,6 +162,8 @@ class ExpensesViewModelTest {
     }
 
     private fun stubDefaultUseCases() {
+        coEvery { materializeRecurringExpensesUseCase(any(), any()) } returns Result.success(0)
+        every { groupBudgetPacingService.calculateCurrentProgress(any(), any(), any()) } returns null
         coEvery { getGroupByIdUseCase(any()) } returns Group(
             id = testGroupId,
             name = "Test Group",
@@ -200,6 +217,8 @@ class ExpensesViewModelTest {
             val currency = secondArg<String>()
             "$amount $currency"
         }
+
+        every { expenseUiMapper.mapBudgetPacing(any()) } returns null
     }
 
     @AfterEach
@@ -1428,6 +1447,108 @@ class ExpensesViewModelTest {
         }
     }
 
+    @Nested
+    @DisplayName("Budget pacing and recurring expenses")
+    inner class BudgetPacingAndRecurring {
+
+        @Test
+        fun `budgetPacing stays computed from unfiltered expenses when search filters list`() = runTest(
+            testDispatcher
+        ) {
+            val progress = GroupBudgetProgress(
+                budgetCycle = BudgetCycle.TOTAL_TRIP,
+                currency = "EUR",
+                targetAmount = BigDecimal("100.00"),
+                targetAmountCents = 10000L,
+                consumedAmountCents = 7000L,
+                remainingAmountCents = 3000L,
+                overBudgetAmountCents = 0L,
+                consumedPercentage = BigDecimal("70.00"),
+                progressRatio = BigDecimal("0.7000"),
+                status = BudgetPacingStatus.ON_TRACK
+            )
+            val expectedPacingUi = mockk<BudgetPacingUiModel>(relaxed = true)
+            every { getGroupExpensesFlowUseCase(testGroupId) } returns flowOf(listOf(testExpense1, testExpense2))
+            every {
+                groupBudgetPacingService.calculateCurrentProgress(any(), listOf(testExpense1, testExpense2), any())
+            } returns progress
+            every { expenseUiMapper.mapBudgetPacing(progress) } returns expectedPacingUi
+
+            viewModel = createViewModel()
+            val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
+            viewModel.setSelectedGroup(testGroupId)
+            advanceUntilIdle()
+
+            viewModel.onEvent(ExpensesUiEvent.SearchQueryChanged("NoSuchExpense"))
+            advanceTimeBy(400L)
+            advanceUntilIdle()
+
+            assertEquals(expectedPacingUi, viewModel.uiState.value.budgetPacing)
+            collectJob.cancel()
+        }
+
+        @Test
+        fun `setSelectedGroup and LoadExpenses trigger recurring expense materialization`() = runTest(testDispatcher) {
+            val recurringExpense = testExpense1.copy(recurrenceFrequency = RecurrenceFrequency.MONTHLY)
+            every { getGroupExpensesFlowUseCase(testGroupId) } returns flowOf(listOf(recurringExpense))
+
+            viewModel = createViewModel()
+            val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
+            viewModel.setSelectedGroup(testGroupId)
+            advanceUntilIdle()
+
+            viewModel.onEvent(ExpensesUiEvent.LoadExpenses)
+            advanceUntilIdle()
+
+            coVerify(atLeast = 2) { materializeRecurringExpensesUseCase(testGroupId, any()) }
+            collectJob.cancel()
+        }
+
+        @Test
+        fun `StopRecurrence emits success action on completion`() = runTest(testDispatcher) {
+            every { getGroupExpensesFlowUseCase(testGroupId) } returns flowOf(listOf(testExpense1))
+            coEvery { stopExpenseRecurrenceUseCase(testGroupId, "expense-1") } returns Result.success(Unit)
+            viewModel = createViewModel()
+            val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
+            val emittedActions = mutableListOf<ExpensesUiAction>()
+            val actionsJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.actions.collect { emittedActions.add(it) }
+            }
+            viewModel.setSelectedGroup(testGroupId)
+            advanceUntilIdle()
+
+            viewModel.onEvent(ExpensesUiEvent.StopRecurrence("expense-1"))
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { stopExpenseRecurrenceUseCase(testGroupId, "expense-1") }
+            assertTrue(emittedActions.any { it is ExpensesUiAction.ShowStopRecurrenceSuccess })
+            actionsJob.cancel()
+            collectJob.cancel()
+        }
+
+        @Test
+        fun `StopRecurrence emits error action on failure`() = runTest(testDispatcher) {
+            every { getGroupExpensesFlowUseCase(testGroupId) } returns flowOf(listOf(testExpense1))
+            coEvery { stopExpenseRecurrenceUseCase(testGroupId, "expense-1") } returns
+                Result.failure(IOException("Network error"))
+            viewModel = createViewModel()
+            val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
+            val emittedActions = mutableListOf<ExpensesUiAction>()
+            val actionsJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.actions.collect { emittedActions.add(it) }
+            }
+            viewModel.setSelectedGroup(testGroupId)
+            advanceUntilIdle()
+
+            viewModel.onEvent(ExpensesUiEvent.StopRecurrence("expense-1"))
+            advanceUntilIdle()
+
+            assertTrue(emittedActions.any { it is ExpensesUiAction.ShowStopRecurrenceError })
+            actionsJob.cancel()
+            collectJob.cancel()
+        }
+    }
+
     private fun createViewModel() = ExpensesViewModel(
         useCases = ExpensesUseCases(
             getGroupExpensesFlowUseCase = getGroupExpensesFlowUseCase,
@@ -1437,12 +1558,15 @@ class ExpensesViewModelTest {
             getGroupContributionsFlowUseCase = getGroupContributionsFlowUseCase,
             getGroupSubunitsFlowUseCase = getGroupSubunitsFlowUseCase,
             getExpenseByIdFlowUseCase = getExpenseByIdFlowUseCase,
-            updateExpenseUseCase = updateExpenseUseCase
+            updateExpenseUseCase = updateExpenseUseCase,
+            materializeRecurringExpensesUseCase = materializeRecurringExpensesUseCase,
+            stopExpenseRecurrenceUseCase = stopExpenseRecurrenceUseCase
         ),
         expenseUiMapper = expenseUiMapper,
         authenticationService = authenticationService,
         observeGroupUseCase = observeGroupUseCase,
         expenseFilterService = expenseFilterService,
+        groupBudgetPacingService = groupBudgetPacingService,
         telemetryTracker = telemetryTracker,
         defaultDispatcher = testDispatcher
     )

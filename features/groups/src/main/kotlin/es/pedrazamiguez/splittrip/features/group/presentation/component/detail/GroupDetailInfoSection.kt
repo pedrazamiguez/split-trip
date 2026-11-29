@@ -91,6 +91,23 @@ fun GroupDetailInfoSection(
             }
         }
 
+        if (group.formattedBudget != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SecondaryBodyText(
+                    text = stringResource(R.string.group_detail_budget_label),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                BodyText(
+                    text = group.formattedBudget,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+
         if (currencyRates.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.Small)) {
                 SecondaryBodyText(

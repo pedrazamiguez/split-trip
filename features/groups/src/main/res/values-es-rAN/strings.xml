@@ -195,4 +195,15 @@
     <string name="group_step_info_image_description">Perçonaliça tu grupo con una foto de portá dêdde tu cámara o galería pa que dêttaque en tu lîtta de grupô.\n\nÊtte paço êh ôççionâh y empieça baçío. Lâ çubidâ de portá uçan er cupo mençuâh de tu cuenta o çon ilimitâh con SplîTTrîh Pro. Puedê añadîh, cambiâh o quitâh la portá cuando quierâ mâh adelante.</string>
     <string name="group_step_info_review_title">Reçumen y confirmaçión</string>
     <string name="group_step_info_review_description">Comprueba er nombre der grupo, la dêccrîççión, er tipo de grupo, lâ monedâ, lô miembrô y la foto de portá antê de guardâh.\n\n¿Quierê cambiâh argo aora? Toca cuarquiêh paço completao en la barra çuperiôh o purça \"Atrâh\". También puedê editâh lô datô, er tipo de grupo, lâ monedâ y lô miembrô mâh adelante dêdde çu pantaya de detaye.</string>
+    <string name="group_budget_section_title">Preçupuêtto der grupo (ôççionâh)</string>
+    <string name="group_budget_amount_label">Importe ôhhetibo</string>
+    <string name="group_budget_amount_placeholder">Déhalo baçío çi no ay límite</string>
+    <string name="group_budget_amount_helper">Controla er progreço der gâtto en la moneda der grupo</string>
+    <string name="group_budget_amount_error">Introduçe un importe bálido mayôh que çero</string>
+    <string name="group_budget_cycle_total">Preçupuêtto totâh</string>
+    <string name="group_budget_cycle_monthly">Mençuâh</string>
+    <string name="group_review_budget">Preçupuêtto</string>
+    <string name="group_detail_budget_label">Preçupuêtto</string>
+    <string name="group_budget_display_total">%1$s (Totâh)</string>
+    <string name="group_budget_display_monthly">%1$s / mê</string>
 </resources>

@@ -81,5 +81,14 @@ data class ExpenseUiModel(
      * True when the expense is a refundable reservation.
      * Used to show the "Cancel & Refund" action in the long-press menu.
      */
-    val isRefundable: Boolean = false
+    val isRefundable: Boolean = false,
+    /**
+     * Localized label for recurring expenses (e.g., "Weekly", "Monthly").
+     * Null when the expense does not repeat.
+     */
+    val recurrenceBadgeText: String? = null,
+    /**
+     * True when future recurring occurrences can be stopped from the menu.
+     */
+    val canStopRecurrence: Boolean = false
 )

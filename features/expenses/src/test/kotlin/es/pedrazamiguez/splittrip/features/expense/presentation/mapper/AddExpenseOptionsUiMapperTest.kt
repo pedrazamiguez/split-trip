@@ -15,6 +15,7 @@ import es.pedrazamiguez.splittrip.domain.enums.GroupContext
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.model.CashTranchePreview
 import es.pedrazamiguez.splittrip.domain.model.Currency
 import es.pedrazamiguez.splittrip.domain.model.WithdrawalPoolOption
@@ -748,6 +749,43 @@ class AddExpenseOptionsUiMapperTest {
             assertFalse(result.showAllCategories)
             assertEquals(ExpenseCategory.FOOD.name, result.selectedCategory?.id)
             assertEquals(ExpenseSubcategory.RESTAURANT, result.selectedSubcategory?.subcategory)
+        }
+    }
+
+    @Nested
+    inner class MapRecurrenceFrequencies {
+
+        @Test
+        fun `returns NONE WEEKLY MONTHLY for card finished expense`() {
+            val result = availableRecurrenceFrequencies(
+                paymentMethod = PaymentMethod.CREDIT_CARD,
+                paymentStatus = PaymentStatus.FINISHED
+            )
+
+            assertEquals(
+                listOf(RecurrenceFrequency.NONE, RecurrenceFrequency.WEEKLY, RecurrenceFrequency.MONTHLY),
+                result
+            )
+        }
+
+        @Test
+        fun `returns only NONE for CASH payment method`() {
+            val result = availableRecurrenceFrequencies(
+                paymentMethod = PaymentMethod.CASH,
+                paymentStatus = PaymentStatus.FINISHED
+            )
+
+            assertEquals(listOf(RecurrenceFrequency.NONE), result)
+        }
+
+        @Test
+        fun `returns only NONE for CANCELLED payment status`() {
+            val result = availableRecurrenceFrequencies(
+                paymentMethod = PaymentMethod.CREDIT_CARD,
+                paymentStatus = PaymentStatus.CANCELLED
+            )
+
+            assertEquals(listOf(RecurrenceFrequency.NONE), result)
         }
     }
 }

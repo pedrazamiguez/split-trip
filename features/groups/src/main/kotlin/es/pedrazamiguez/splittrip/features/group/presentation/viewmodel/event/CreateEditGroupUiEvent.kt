@@ -1,5 +1,6 @@
 package es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.event
 
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
 import es.pedrazamiguez.splittrip.domain.enums.GroupContext
 import es.pedrazamiguez.splittrip.domain.model.User
 
@@ -9,6 +10,8 @@ sealed interface CreateEditGroupUiEvent {
     data class ContextSelected(val context: GroupContext) : CreateEditGroupUiEvent
     data class CurrencySelected(val code: String) : CreateEditGroupUiEvent
     data class ExtraCurrencyToggled(val code: String) : CreateEditGroupUiEvent
+    data class BudgetAmountChanged(val amount: String) : CreateEditGroupUiEvent
+    data class BudgetCycleSelected(val cycle: BudgetCycle) : CreateEditGroupUiEvent
     data class MemberSearchQueryChanged(val query: String) : CreateEditGroupUiEvent
     data class MemberSelected(val user: User) : CreateEditGroupUiEvent
     data class MemberRemoved(val user: User) : CreateEditGroupUiEvent

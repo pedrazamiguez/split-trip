@@ -12,20 +12,25 @@ import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CircleCheck
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Receipt
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.ReceiptRefund
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.extensions.toStringRes
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.FormattingHelper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatAmount
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatCurrencyAmount
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatShortDate
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatSourceAmount
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.BudgetPacingUiMapper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.UserUiMapper
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.BudgetPacingUiModel
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.MemberDisplay
 import es.pedrazamiguez.splittrip.domain.enums.ExpenseSubcategory
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
 import es.pedrazamiguez.splittrip.domain.model.Contribution
 import es.pedrazamiguez.splittrip.domain.model.Expense
+import es.pedrazamiguez.splittrip.domain.model.GroupBudgetProgress
 import es.pedrazamiguez.splittrip.domain.model.Subunit
 import es.pedrazamiguez.splittrip.domain.model.User
 import es.pedrazamiguez.splittrip.features.expense.R
+import es.pedrazamiguez.splittrip.features.expense.presentation.extensions.toBadgeStringRes
 import es.pedrazamiguez.splittrip.features.expense.presentation.extensions.toIconVector
 import es.pedrazamiguez.splittrip.features.expense.presentation.extensions.toStringRes
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.ExpenseDateGroupUiModel
@@ -41,8 +46,15 @@ class ExpenseUiMapper(
     private val localeProvider: LocaleProvider,
     private val resourceProvider: ResourceProvider,
     private val paymentStatusBadgeUiMapper: PaymentStatusBadgeUiMapper,
-    private val userUiMapper: UserUiMapper
+    private val userUiMapper: UserUiMapper,
+    private val budgetPacingUiMapper: BudgetPacingUiMapper = BudgetPacingUiMapper(
+        FormattingHelper(localeProvider),
+        resourceProvider
+    )
 ) {
+
+    fun mapBudgetPacing(progress: GroupBudgetProgress?): BudgetPacingUiModel? =
+        budgetPacingUiMapper.map(progress)
 
     fun map(
         expense: Expense,
@@ -57,37 +69,28 @@ class ExpenseUiMapper(
         val badgeData = paymentStatusBadgeUiMapper.buildBadge(expense)
         val badgeIcon = resolveBadgeIcon(expense.paymentStatus, badgeData)
         val outOfPocket = expense.payerType == PayerType.USER
-        val pairedContribution = pairedContributions[expense.id]
-        val effectivePayerId = expense.payerId ?: expense.createdBy.takeIf { it.isNotBlank() }
         val scopeInfo = buildScopeInfo(
             outOfPocket,
-            effectivePayerId,
+            expense.payerId ?: expense.createdBy.takeIf { it.isNotBlank() },
             currentUserId,
-            pairedContribution,
+            pairedContributions[expense.id],
             subunits,
             memberProfiles
         )
+        val resolvedName = resolveDisplayName(expense.createdBy, memberProfiles, currentUserId)
+        val creatorDisplay = resolveCreatorDisplay(expense.createdBy, resolvedName, groupMemberIds)
 
         return with(expense) {
-            val resolvedName = resolveDisplayName(createdBy, memberProfiles, currentUserId)
-            val creatorDisplay = resolveCreatorDisplay(createdBy, resolvedName, groupMemberIds)
             ExpenseUiModel(
                 id = id,
                 title = title,
                 formattedAmount = formatAmount(appLocale),
-                formattedOriginalAmount = if (sourceCurrency != groupCurrency) {
-                    formatSourceAmount(appLocale)
-                } else {
-                    null
-                },
+                formattedOriginalAmount = if (sourceCurrency != groupCurrency) formatSourceAmount(appLocale) else null,
                 category = category,
                 categoryText = resourceProvider.getString(category.toStringRes()),
                 subcategory = subcategory,
-                subcategoryText = if (subcategory != ExpenseSubcategory.UNSPECIFIED) {
-                    resourceProvider.getString(subcategory.toStringRes())
-                } else {
-                    null
-                },
+                subcategoryText = subcategory.takeIf { it != ExpenseSubcategory.UNSPECIFIED }
+                    ?.let { resourceProvider.getString(it.toStringRes()) },
                 vendorText = vendor,
                 paymentMethodText = resourceProvider.getString(paymentMethod.toStringRes()),
                 paymentMethodIcon = paymentMethod.toIconVector(),
@@ -104,8 +107,11 @@ class ExpenseUiMapper(
                 isSubunitScope = scopeInfo.isSubunit,
                 isGroupScope = scopeInfo.isGroup,
                 syncStatus = syncStatus,
-                isCancelled = expense.paymentStatus == PaymentStatus.CANCELLED,
-                isRefundable = expense.paymentStatus == PaymentStatus.REFUNDABLE && badgeData?.isPassed != true
+                isCancelled = paymentStatus == PaymentStatus.CANCELLED,
+                isRefundable = paymentStatus == PaymentStatus.REFUNDABLE && badgeData?.isPassed != true,
+                recurrenceBadgeText = recurrenceFrequency.takeIf { it.isRecurring }
+                    ?.let { resourceProvider.getString(it.toBadgeStringRes()) },
+                canStopRecurrence = recurrenceFrequency.isRecurring && paymentStatus != PaymentStatus.CANCELLED
             )
         }
     }

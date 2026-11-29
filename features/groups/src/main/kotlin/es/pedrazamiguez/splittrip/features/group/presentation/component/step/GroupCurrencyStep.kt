@@ -65,5 +65,13 @@ fun GroupCurrencyStep(
                 )
             }
         }
+        GroupBudgetSection(
+            budgetAmountInput = uiState.budgetAmountInput,
+            budgetCycle = uiState.budgetCycle,
+            isBudgetAmountValid = uiState.isBudgetAmountValid,
+            currencyCode = uiState.selectedCurrency?.code,
+            onBudgetAmountChanged = { onEvent(CreateEditGroupUiEvent.BudgetAmountChanged(it)) },
+            onBudgetCycleSelected = { onEvent(CreateEditGroupUiEvent.BudgetCycleSelected(it)) }
+        )
     }
 }

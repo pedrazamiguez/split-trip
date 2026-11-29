@@ -52,7 +52,7 @@ import es.pedrazamiguez.splittrip.data.local.entity.UserEntity
         MembershipRemovalEventEntity::class,
         GroupSyncCheckpointEntity::class
     ],
-    version = 47,
+    version = 48,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 33, to = 34),
@@ -66,7 +66,8 @@ import es.pedrazamiguez.splittrip.data.local.entity.UserEntity
         AutoMigration(from = 42, to = 43),
         AutoMigration(from = 43, to = 44),
         AutoMigration(from = 44, to = 45),
-        AutoMigration(from = 45, to = 46)
+        AutoMigration(from = 45, to = 46),
+        AutoMigration(from = 47, to = 48)
     ]
 )
 @TypeConverters(

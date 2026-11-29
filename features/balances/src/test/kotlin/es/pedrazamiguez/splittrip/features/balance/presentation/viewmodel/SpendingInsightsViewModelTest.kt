@@ -1,9 +1,14 @@
 package es.pedrazamiguez.splittrip.features.balance.presentation.viewmodel
 
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.chip.PassportTagStyle
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.BudgetPacingUiModel
 import es.pedrazamiguez.splittrip.core.logging.MonetizationTelemetry
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
+import es.pedrazamiguez.splittrip.domain.enums.BudgetPacingStatus
 import es.pedrazamiguez.splittrip.domain.enums.ExpenseCategory
 import es.pedrazamiguez.splittrip.domain.model.ExpenseFilterCriteria
+import es.pedrazamiguez.splittrip.domain.model.GroupBudgetProgress
 import es.pedrazamiguez.splittrip.domain.model.GroupSpendingInsights
 import es.pedrazamiguez.splittrip.domain.model.SpendingBurnRateInsight
 import es.pedrazamiguez.splittrip.domain.model.SpendingInsightsPeriod
@@ -21,12 +26,14 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import java.io.IOException
+import java.math.BigDecimal
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -561,6 +568,54 @@ class SpendingInsightsViewModelTest {
             verify { tripReportExportEventHandler.handleCompleteSaveExport("content://documents/export.csv") }
             verify { tripReportExportEventHandler.handleCancelSaveExport() }
         }
+
+    @Test
+    fun `propagates mapped budgetPacing into SpendingInsightsUiState`() = runTest(testDispatcher) {
+        val progress = GroupBudgetProgress(
+            budgetCycle = BudgetCycle.MONTHLY,
+            currency = "EUR",
+            targetAmount = BigDecimal("200.00"),
+            targetAmountCents = 20000L,
+            consumedAmountCents = 22000L,
+            remainingAmountCents = 0L,
+            overBudgetAmountCents = 2000L,
+            consumedPercentage = BigDecimal("110.00"),
+            progressRatio = BigDecimal("1.0000"),
+            status = BudgetPacingStatus.OVER_BUDGET
+        )
+        val expectedPacing = BudgetPacingUiModel(
+            budgetCycle = BudgetCycle.MONTHLY,
+            status = BudgetPacingStatus.OVER_BUDGET,
+            cycleTitle = "Monthly budget",
+            statusBadgeText = "Over budget",
+            statusTagStyle = PassportTagStyle.ERROR,
+            progress = 1f
+        )
+        val insightsWithBudget = createInsights(groupId = "group-1", period = SpendingInsightsPeriod.ThisMonth)
+            .copy(budgetProgress = progress)
+        every { getGroupSpendingInsightsFlowUseCase(any(), any(), any(), any()) } returns
+            flowOf(insightsWithBudget)
+        every {
+            spendingInsightsUiMapper.mapToUiState(
+                insights = insightsWithBudget,
+                selectedPreset = any(),
+                customStartDate = any(),
+                customEndDate = any(),
+                entityBreakdownMode = any(),
+                selectedDayBarId = any(),
+                referenceYear = any(),
+                activeFilterCount = any()
+            )
+        } returns SpendingInsightsUiState(isLoading = false, groupId = "group-1", budgetPacing = expectedPacing)
+
+        viewModel = createViewModel()
+        val collectJob = launch { viewModel.uiState.collect {} }
+        viewModel.setSelectedGroup("group-1")
+        advanceUntilIdle()
+
+        assertEquals(expectedPacing, viewModel.uiState.value.budgetPacing)
+        collectJob.cancel()
+    }
 
     private fun createViewModel(): SpendingInsightsViewModel = SpendingInsightsViewModel(
         getGroupSpendingInsightsFlowUseCase = getGroupSpendingInsightsFlowUseCase,

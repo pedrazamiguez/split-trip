@@ -6,6 +6,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.sheet
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.CurrencyUiModel
 import es.pedrazamiguez.splittrip.core.logging.MonetizationTelemetry
 import es.pedrazamiguez.splittrip.core.logging.TelemetryTracker
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
 import es.pedrazamiguez.splittrip.domain.enums.GroupContext
 import es.pedrazamiguez.splittrip.domain.exception.CannotRemoveCurrencyException
 import es.pedrazamiguez.splittrip.domain.exception.CannotRemoveMemberException
@@ -32,6 +33,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import java.math.BigDecimal
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -851,6 +853,76 @@ class CreateEditGroupSubmitEventHandlerImplTest {
 
             coVerify(exactly = 1) {
                 updateGroupUseCase(match { it.context == GroupContext.EVERYDAY })
+            }
+        }
+    }
+
+    @Nested
+    inner class GroupBudgetSubmission {
+
+        @Test
+        fun `handleSubmit rejects invalid budgetAmountInput before persisting`() = runTest(testDispatcher) {
+            stateFlow.value = CreateEditGroupUiState(
+                groupName = "Shared Flat",
+                selectedCurrency = CurrencyUiModel("EUR", "EUR - €", 2, "Euro", "Euro"),
+                budgetAmountInput = "0.001",
+                isEditMode = false
+            )
+
+            handler.handleSubmit {}
+            advanceUntilIdle()
+
+            assertFalse(stateFlow.value.isBudgetAmountValid)
+            coVerify(exactly = 0) { createGroupUseCase(any(), any()) }
+        }
+
+        @Test
+        fun `createGroup and updateGroup persist normalized budgetAmount and budgetCycle`() = runTest(testDispatcher) {
+            every { getUserGroupsFlowUseCase() } returns flowOf(emptyList())
+            coEvery { featureGateService.checkLimit(any(), any()) } returns flowOf(LimitResult.Allowed)
+            coEvery { createGroupUseCase(any(), any()) } returns Result.success("new-group-id")
+            stateFlow.value = CreateEditGroupUiState(
+                groupName = "Shared Flat",
+                selectedCurrency = CurrencyUiModel("EUR", "EUR - €", 2, "Euro", "Euro"),
+                budgetAmountInput = "750,5",
+                budgetCycle = BudgetCycle.MONTHLY,
+                isEditMode = false
+            )
+
+            handler.handleSubmit {}
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) {
+                createGroupUseCase(
+                    match {
+                        it.budgetAmount == BigDecimal("750.50") && it.budgetCycle == BudgetCycle.MONTHLY
+                    },
+                    any()
+                )
+            }
+
+            handler.setInitialGroup(testGroup.copy(budgetAmount = BigDecimal("500"), budgetCycle = BudgetCycle.MONTHLY))
+            stateFlow.value = CreateEditGroupUiState(
+                groupName = "Japan Trip",
+                isEditMode = true,
+                groupId = testGroup.id,
+                selectedCurrency = CurrencyUiModel("JPY", "JPY - ¥", 0, "Yen", "Yen"),
+                budgetAmountInput = "",
+                budgetCycle = BudgetCycle.TOTAL_TRIP,
+                selectedMembers = persistentListOf(
+                    User(userId = "user-1", email = "user1@test.com"),
+                    User(userId = "user-2", email = "user2@test.com")
+                )
+            )
+            coEvery { updateGroupUseCase(any()) } returns Result.success(Unit)
+
+            handler.handleSubmit {}
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) {
+                updateGroupUseCase(
+                    match { it.budgetAmount == null && it.budgetCycle == BudgetCycle.TOTAL_TRIP }
+                )
             }
         }
     }

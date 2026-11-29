@@ -15,6 +15,10 @@ internal fun formatEventForLogging(event: CreateEditGroupUiEvent): String {
             "MemberScanned(userId=${event.userId}, email=${event.email.maskEmail()})"
         is CreateEditGroupUiEvent.UnregisteredMemberDisplayNameChanged ->
             "UnregisteredMemberDisplayNameChanged(userId=${event.userId}, nameLength=${event.displayName.length})"
+        is CreateEditGroupUiEvent.BudgetAmountChanged ->
+            "BudgetAmountChanged(length=${event.amount.length})"
+        is CreateEditGroupUiEvent.BudgetCycleSelected ->
+            "BudgetCycleSelected(cycle=${event.cycle.name})"
         else -> event::class.java.simpleName
     }
 }

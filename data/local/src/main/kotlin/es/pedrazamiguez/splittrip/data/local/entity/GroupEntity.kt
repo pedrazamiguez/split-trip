@@ -26,5 +26,7 @@ data class GroupEntity(
     val createdBy: String = "",
     val lastArchiveEventId: String? = null,
     @ColumnInfo(defaultValue = "TRAVEL")
-    val context: String = "TRAVEL"
+    val context: String = "TRAVEL",
+    val budgetAmount: String? = null,
+    val budgetCycle: String? = null
 )

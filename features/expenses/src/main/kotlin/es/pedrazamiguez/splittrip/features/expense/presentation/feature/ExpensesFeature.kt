@@ -125,6 +125,9 @@ fun ExpensesFeature(
         onCancelExpense = { expenseId ->
             expensesViewModel.onEvent(ExpensesUiEvent.CancelExpense(expenseId))
         },
+        onStopRecurrence = { expenseId ->
+            expensesViewModel.onEvent(ExpensesUiEvent.StopRecurrence(expenseId))
+        },
         onSearchQueryChanged = { query ->
             expensesViewModel.onEvent(ExpensesUiEvent.SearchQueryChanged(query))
         }
@@ -146,6 +149,10 @@ private fun handleExpenseUiAction(
         is ExpensesUiAction.ShowCancelSuccess ->
             pillController.showPill(message = action.message.asString(context), style = TopPillStyle.SUCCESS)
         is ExpensesUiAction.ShowCancelError ->
+            pillController.showPill(message = action.message.asString(context), style = TopPillStyle.ERROR)
+        is ExpensesUiAction.ShowStopRecurrenceSuccess ->
+            pillController.showPill(message = action.message.asString(context), style = TopPillStyle.SUCCESS)
+        is ExpensesUiAction.ShowStopRecurrenceError ->
             pillController.showPill(message = action.message.asString(context), style = TopPillStyle.ERROR)
         is ExpensesUiAction.ScrollToTop -> Unit
     }

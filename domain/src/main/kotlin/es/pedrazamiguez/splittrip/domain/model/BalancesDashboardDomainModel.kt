@@ -9,5 +9,6 @@ data class BalancesDashboardDomainModel(
     val settlements: List<SettlementRecord>,
     val memberBalances: List<MemberBalance>,
     val settlementSuggestions: List<Settlement>,
-    val memberProfiles: Map<String, User>
+    val memberProfiles: Map<String, User>,
+    val budgetProgress: GroupBudgetProgress? = null
 )

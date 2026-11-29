@@ -221,7 +221,14 @@ class ExpenseDetailUiMapper(
                 createdAtText = formattingHelper.formatShortDate(expense.createdAt?.utcToSystemLocalDateTime(zoneId)),
                 syncStatus = expense.syncStatus,
                 isCancelled = expense.paymentStatus == PaymentStatus.CANCELLED,
-                isRefundable = expense.paymentStatus == PaymentStatus.REFUNDABLE && badgeData?.isPassed != true
+                isRefundable = expense.paymentStatus == PaymentStatus.REFUNDABLE && badgeData?.isPassed != true,
+                recurrenceDetailText = if (expense.recurrenceFrequency.isRecurring) {
+                    resourceProvider.getString(expense.recurrenceFrequency.toDetailStringRes())
+                } else {
+                    null
+                },
+                canStopRecurrence = expense.recurrenceFrequency.isRecurring &&
+                    expense.paymentStatus != PaymentStatus.CANCELLED
             )
         }
 

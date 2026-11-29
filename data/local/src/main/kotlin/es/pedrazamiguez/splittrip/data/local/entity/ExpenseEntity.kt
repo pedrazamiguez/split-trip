@@ -52,5 +52,8 @@ data class ExpenseEntity(
     val refundedAtMillis: Long? = null,
     val cashTranchesJson: String? = null,
     val addOnsJson: String? = null,
-    val syncStatus: String = "SYNCED"
+    val syncStatus: String = "SYNCED",
+    val recurrenceFrequency: String? = null,
+    val recurringSourceExpenseId: String? = null,
+    val lastMaterializedAtMillis: Long? = null
 )

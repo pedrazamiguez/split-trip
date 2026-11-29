@@ -20,6 +20,7 @@ import es.pedrazamiguez.splittrip.domain.enums.ExpenseSubcategory
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.enums.SplitType
 import es.pedrazamiguez.splittrip.domain.enums.SyncStatus
 import es.pedrazamiguez.splittrip.domain.model.AddOn
@@ -31,6 +32,7 @@ import es.pedrazamiguez.splittrip.domain.model.User
 import es.pedrazamiguez.splittrip.domain.service.impl.AddOnCalculationServiceImpl
 import es.pedrazamiguez.splittrip.domain.service.impl.ExpenseCalculatorServiceImpl
 import es.pedrazamiguez.splittrip.features.expense.R
+import es.pedrazamiguez.splittrip.features.expense.presentation.extensions.toDetailStringRes
 import io.mockk.every
 import io.mockk.mockk
 import java.math.BigDecimal
@@ -2209,6 +2211,30 @@ class ExpenseDetailUiMapperTest {
                 formattedSource.contains("951.00") ||
                     formattedSource.contains("951,00")
             )
+        }
+    }
+
+    @Nested
+    inner class RecurrenceDetailMapping {
+
+        @Test
+        fun `maps recurrenceDetailText and canStopRecurrence for active recurring expense`() {
+            every { resourceProvider.getString(RecurrenceFrequency.MONTHLY.toDetailStringRes()) } returns
+                "Repeats every month"
+            val recurringExpense = baseExpense.copy(recurrenceFrequency = RecurrenceFrequency.MONTHLY)
+
+            val result = mapper.map(recurringExpense, memberProfiles, currentUserId)
+
+            assertEquals("Repeats every month", result.recurrenceDetailText)
+            assertTrue(result.canStopRecurrence)
+        }
+
+        @Test
+        fun `sets recurrenceDetailText null and canStopRecurrence false for non-recurring expense`() {
+            val result = mapper.map(baseExpense, memberProfiles, currentUserId)
+
+            assertNull(result.recurrenceDetailText)
+            assertFalse(result.canStopRecurrence)
         }
     }
 }

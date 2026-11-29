@@ -1,5 +1,6 @@
 package es.pedrazamiguez.splittrip.domain.usecase.balance.impl
 
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
 import es.pedrazamiguez.splittrip.domain.enums.ExpenseCategory
 import es.pedrazamiguez.splittrip.domain.model.CashWithdrawal
 import es.pedrazamiguez.splittrip.domain.model.Expense
@@ -26,6 +27,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import java.math.BigDecimal
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -111,7 +113,10 @@ class GetGroupSpendingInsightsFlowUseCaseImplTest {
                 period = SpendingInsightsPeriod.AllTime,
                 memberProfiles = emptyMap(),
                 currentUserId = "u1",
-                today = fixedToday
+                today = fixedToday,
+                budgetAmount = null,
+                budgetCycle = BudgetCycle.TOTAL_TRIP,
+                budgetExpenses = expenses
             )
         } returns expected
 
@@ -144,7 +149,10 @@ class GetGroupSpendingInsightsFlowUseCaseImplTest {
                     period = SpendingInsightsPeriod.AllTime,
                     memberProfiles = emptyMap(),
                     currentUserId = "u1",
-                    today = fixedToday
+                    today = fixedToday,
+                    budgetAmount = null,
+                    budgetCycle = BudgetCycle.TOTAL_TRIP,
+                    budgetExpenses = emptyList()
                 )
             } returns expected
 
@@ -186,7 +194,10 @@ class GetGroupSpendingInsightsFlowUseCaseImplTest {
                     period = SpendingInsightsPeriod.AllTime,
                     memberProfiles = profiles,
                     currentUserId = "u1",
-                    today = fixedToday
+                    today = fixedToday,
+                    budgetAmount = null,
+                    budgetCycle = BudgetCycle.TOTAL_TRIP,
+                    budgetExpenses = expenses
                 )
             } returns emptyInsights(groupId = "g1", currency = "EUR", period = SpendingInsightsPeriod.AllTime)
 
@@ -218,7 +229,10 @@ class GetGroupSpendingInsightsFlowUseCaseImplTest {
                     period = any(),
                     memberProfiles = emptyMap(),
                     currentUserId = "u1",
-                    today = fixedToday
+                    today = fixedToday,
+                    budgetAmount = null,
+                    budgetCycle = BudgetCycle.TOTAL_TRIP,
+                    budgetExpenses = emptyList()
                 )
             } answers {
                 val period = arg<SpendingInsightsPeriod>(5)
@@ -260,7 +274,10 @@ class GetGroupSpendingInsightsFlowUseCaseImplTest {
                     period = SpendingInsightsPeriod.AllTime,
                     memberProfiles = emptyMap(),
                     currentUserId = "u1",
-                    today = fixedToday
+                    today = fixedToday,
+                    budgetAmount = null,
+                    budgetCycle = BudgetCycle.TOTAL_TRIP,
+                    budgetExpenses = any()
                 )
             } answers {
                 val list = thirdArg<List<Expense>>()
@@ -312,7 +329,10 @@ class GetGroupSpendingInsightsFlowUseCaseImplTest {
                 period = SpendingInsightsPeriod.AllTime,
                 memberProfiles = emptyMap(),
                 currentUserId = "u1",
-                today = any()
+                today = any(),
+                budgetAmount = null,
+                budgetCycle = BudgetCycle.TOTAL_TRIP,
+                budgetExpenses = emptyList()
             )
         } returns expected
 
@@ -353,7 +373,10 @@ class GetGroupSpendingInsightsFlowUseCaseImplTest {
                     currentUserId = "u1",
                     today = fixedToday,
                     withdrawals = emptyList(),
-                    isFiltered = true
+                    isFiltered = true,
+                    budgetAmount = null,
+                    budgetCycle = BudgetCycle.TOTAL_TRIP,
+                    budgetExpenses = listOf(e1, e2)
                 )
             } returns expected
 
@@ -372,6 +395,85 @@ class GetGroupSpendingInsightsFlowUseCaseImplTest {
             verify(exactly = 1) { expenseFilterService.filter(listOf(e1, e2), activeCriteria) }
             job.cancel()
         }
+
+    @Test
+    fun `passes unfiltered budgetExpenses when filterCriteria is active`() =
+        runTest(testDispatcher) {
+            val e1 = Expense(id = "e1", groupId = "g1", groupAmount = 1000L, category = ExpenseCategory.FOOD)
+            val e2 = Expense(id = "e2", groupId = "g1", groupAmount = 2000L, category = ExpenseCategory.TRANSPORT)
+            val activeCriteria = ExpenseFilterCriteria(selectedCategories = setOf(ExpenseCategory.FOOD))
+            val expected = emptyInsights(groupId = "g1", currency = "EUR", period = SpendingInsightsPeriod.ThisMonth)
+                .copy(isFiltered = true)
+            stubFilteredBudgetDependencies(e1 = e1, e2 = e2, activeCriteria = activeCriteria, expected = expected)
+
+            val emissions = mutableListOf<GroupSpendingInsights>()
+            val job = launch {
+                useCase(
+                    groupId = "g1",
+                    periodFlow = flowOf(SpendingInsightsPeriod.ThisMonth),
+                    filterCriteriaFlow = flowOf(activeCriteria)
+                ) { fixedToday }.collect { emissions.add(it) }
+            }
+            advanceUntilIdle()
+
+            assertEquals(1, emissions.size)
+            verify(exactly = 1) {
+                spendingInsightsService.calculate(
+                    groupId = "g1",
+                    currency = "EUR",
+                    expenses = listOf(e1),
+                    subunits = emptyList(),
+                    groupMemberIds = emptyList(),
+                    period = SpendingInsightsPeriod.ThisMonth,
+                    memberProfiles = emptyMap(),
+                    currentUserId = "u1",
+                    today = fixedToday,
+                    withdrawals = emptyList(),
+                    isFiltered = true,
+                    budgetAmount = BigDecimal("250.00"),
+                    budgetCycle = BudgetCycle.MONTHLY,
+                    budgetExpenses = listOf(e1, e2)
+                )
+            }
+            job.cancel()
+        }
+
+    private fun stubFilteredBudgetDependencies(
+        e1: Expense,
+        e2: Expense,
+        activeCriteria: ExpenseFilterCriteria,
+        expected: GroupSpendingInsights
+    ) {
+        val group = Group(
+            id = "g1",
+            currency = "EUR",
+            budgetAmount = BigDecimal("250.00"),
+            budgetCycle = BudgetCycle.MONTHLY
+        )
+        every { groupRepository.getGroupByIdFlow("g1") } returns flowOf(group)
+        every { expenseRepository.getGroupExpensesFlow("g1") } returns flowOf(listOf(e1, e2))
+        every { subunitRepository.getGroupSubunitsFlow("g1") } returns flowOf(emptyList())
+        every { cashWithdrawalRepository.getGroupWithdrawalsFlow("g1") } returns flowOf(emptyList())
+        every { expenseFilterService.filter(listOf(e1, e2), activeCriteria) } returns listOf(e1)
+        every {
+            spendingInsightsService.calculate(
+                groupId = "g1",
+                currency = "EUR",
+                expenses = listOf(e1),
+                subunits = emptyList(),
+                groupMemberIds = emptyList(),
+                period = SpendingInsightsPeriod.ThisMonth,
+                memberProfiles = emptyMap(),
+                currentUserId = "u1",
+                today = fixedToday,
+                withdrawals = emptyList(),
+                isFiltered = true,
+                budgetAmount = BigDecimal("250.00"),
+                budgetCycle = BudgetCycle.MONTHLY,
+                budgetExpenses = listOf(e1, e2)
+            )
+        } returns expected
+    }
 
     private fun emptyInsights(
         groupId: String,

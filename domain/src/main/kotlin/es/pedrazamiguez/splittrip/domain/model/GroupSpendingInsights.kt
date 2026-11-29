@@ -21,5 +21,6 @@ data class GroupSpendingInsights(
     val entityBreakdown: List<EntitySpendingInsight>,
     val hasSubunits: Boolean,
     val memberProfiles: Map<String, User>,
-    val currentUserId: String?
+    val currentUserId: String?,
+    val budgetProgress: GroupBudgetProgress? = null
 )

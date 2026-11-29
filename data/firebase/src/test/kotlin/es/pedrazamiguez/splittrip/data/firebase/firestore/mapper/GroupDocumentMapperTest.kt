@@ -1,8 +1,10 @@
 package es.pedrazamiguez.splittrip.data.firebase.firestore.mapper
 
 import es.pedrazamiguez.splittrip.data.firebase.firestore.document.GroupDocument
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
 import es.pedrazamiguez.splittrip.domain.enums.GroupContext
 import es.pedrazamiguez.splittrip.domain.model.Group
+import java.math.BigDecimal
 import java.time.LocalDateTime
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -112,6 +114,17 @@ class GroupDocumentMapperTest {
             val everydayGroup = fullGroup.copy(context = GroupContext.EVERYDAY)
             val document = everydayGroup.toDocument(testGroupId, testUserId)
             assertEquals("EVERYDAY", document.context)
+        }
+
+        @Test
+        fun `maps Group budgetAmount and budgetCycle to GroupDocument`() {
+            val budgetedGroup = fullGroup.copy(
+                budgetAmount = BigDecimal("1200.50"),
+                budgetCycle = BudgetCycle.MONTHLY
+            )
+            val document = budgetedGroup.toDocument(testGroupId, testUserId)
+            assertEquals("1200.50", document.budgetAmount)
+            assertEquals("MONTHLY", document.budgetCycle)
         }
     }
 
@@ -226,6 +239,19 @@ class GroupDocumentMapperTest {
 
             assertEquals(GroupContext.TRAVEL, unknownDoc.toDomain()!!.context)
             assertEquals(GroupContext.TRAVEL, emptyDoc.toDomain()!!.context)
+        }
+
+        @Test
+        fun `maps budgetAmount String and budgetCycle to domain and falls back when null or invalid`() {
+            val budgetedDoc = fullDocument.copy(budgetAmount = "350.75", budgetCycle = "MONTHLY")
+            val domain = budgetedDoc.toDomain()!!
+            assertEquals(BigDecimal("350.75"), domain.budgetAmount)
+            assertEquals(BudgetCycle.MONTHLY, domain.budgetCycle)
+
+            val invalidDoc = fullDocument.copy(budgetAmount = "invalid", budgetCycle = "UNKNOWN")
+            val fallbackDomain = invalidDoc.toDomain()!!
+            assertNull(fallbackDomain.budgetAmount)
+            assertEquals(BudgetCycle.TOTAL_TRIP, fallbackDomain.budgetCycle)
         }
     }
 

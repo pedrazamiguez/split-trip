@@ -328,6 +328,9 @@ class AddExpenseViewModel(
             is AddExpenseUiEvent.PaymentStatusSelected ->
                 formEventHandler.handlePaymentStatusSelected(event.statusId)
 
+            is AddExpenseUiEvent.RecurrenceFrequencySelected ->
+                formEventHandler.handleRecurrenceFrequencySelected(event.frequency)
+
             is AddExpenseUiEvent.DueDateSelected ->
                 formEventHandler.handleDueDateSelected(event.dateMillis)
 

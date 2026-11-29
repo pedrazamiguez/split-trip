@@ -4,6 +4,7 @@ import es.pedrazamiguez.splittrip.core.common.provider.LocaleProvider
 import es.pedrazamiguez.splittrip.core.common.provider.ResourceProvider
 import es.pedrazamiguez.splittrip.core.designsystem.R as DesignR
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.UserUiMapper
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
 import es.pedrazamiguez.splittrip.domain.enums.GroupContext
 import es.pedrazamiguez.splittrip.domain.enums.GroupStatus
 import es.pedrazamiguez.splittrip.domain.enums.SyncStatus
@@ -15,6 +16,7 @@ import es.pedrazamiguez.splittrip.features.group.presentation.model.GroupUiModel
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.Locale
@@ -729,6 +731,48 @@ class GroupUiMapperImplTest {
             val result = mapper.toGroupUiModel(group)
 
             assertEquals(GroupContext.EVERYDAY, result.context)
+        }
+    }
+
+    @Nested
+    inner class GroupBudgetMapping {
+
+        @Test
+        fun `formats formattedBudget for TOTAL_TRIP and MONTHLY cycles and formats locale-aware budget input`() {
+            every { resourceProvider.getQuantityString(R.plurals.group_members_count, 0, 0) } returns "0 members"
+            every { resourceProvider.getString(R.string.group_budget_display_total, any()) } answers {
+                val args = secondArg<Array<Any>>()
+                "${args[0]} (Total)"
+            }
+            every { resourceProvider.getString(R.string.group_budget_display_monthly, any()) } answers {
+                val args = secondArg<Array<Any>>()
+                "${args[0]} / month"
+            }
+
+            val totalGroup = createGroup().copy(
+                currency = "USD",
+                budgetAmount = BigDecimal("500.00"),
+                budgetCycle = BudgetCycle.TOTAL_TRIP
+            )
+            val monthlyGroup = createGroup().copy(
+                currency = "USD",
+                budgetAmount = BigDecimal("250.50"),
+                budgetCycle = BudgetCycle.MONTHLY
+            )
+
+            val totalResult = mapper.toGroupUiModel(totalGroup)
+            val monthlyResult = mapper.toGroupUiModel(monthlyGroup)
+
+            assertTrue(totalResult.formattedBudget!!.endsWith("(Total)"))
+            assertTrue(monthlyResult.formattedBudget!!.endsWith("/ month"))
+            assertNull(mapper.toGroupUiModel(createGroup().copy(budgetAmount = null)).formattedBudget)
+
+            assertEquals("500", mapper.formatBudgetAmountForInput(BigDecimal("500.00")))
+            assertEquals("250.5", mapper.formatBudgetAmountForInput(BigDecimal("250.50")))
+            assertEquals("", mapper.formatBudgetAmountForInput(null))
+
+            every { localeProvider.getCurrentLocale() } returns Locale.forLanguageTag("es-ES")
+            assertEquals("250,5", mapper.formatBudgetAmountForInput(BigDecimal("250.50")))
         }
     }
 }

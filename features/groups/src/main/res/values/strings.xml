@@ -227,4 +227,17 @@
     <string name="group_step_info_image_description">Personalise your group with a cover photo from your camera or gallery so it stands out in your group list.\n\nThis step is optional and starts empty. Cover uploads use your account\'s monthly upload allowance, or are unlimited with SplitTrip Pro. You can add, change, or remove the cover photo anytime later.</string>
     <string name="group_step_info_review_title">Review &amp; confirm</string>
     <string name="group_step_info_review_description">Check your group name, description, group type, currencies, members, and cover photo before saving.\n\nWant to change something now? Tap any completed step in the top bar or press \"Back\". You can also edit group details, group type, currencies, and members later from the group detail screen.</string>
+
+    <!-- Group Budget -->
+    <string name="group_budget_section_title">Group budget (optional)</string>
+    <string name="group_budget_amount_label">Target amount</string>
+    <string name="group_budget_amount_placeholder">Leave empty for no cap</string>
+    <string name="group_budget_amount_helper">Track spending progress in the group currency</string>
+    <string name="group_budget_amount_error">Enter a valid amount greater than zero</string>
+    <string name="group_budget_cycle_total">Total budget</string>
+    <string name="group_budget_cycle_monthly">Monthly</string>
+    <string name="group_review_budget">Budget</string>
+    <string name="group_detail_budget_label">Budget</string>
+    <string name="group_budget_display_total">%1$s (Total)</string>
+    <string name="group_budget_display_monthly">%1$s / month</string>
 </resources>

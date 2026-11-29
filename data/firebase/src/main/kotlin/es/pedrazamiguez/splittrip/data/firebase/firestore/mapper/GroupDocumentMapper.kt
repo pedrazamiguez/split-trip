@@ -3,6 +3,7 @@ package es.pedrazamiguez.splittrip.data.firebase.firestore.mapper
 import com.google.firebase.Timestamp
 import es.pedrazamiguez.splittrip.data.firebase.firestore.document.GroupDocument
 import es.pedrazamiguez.splittrip.data.firebase.firestore.document.GroupMemberDocument
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
 import es.pedrazamiguez.splittrip.domain.enums.GroupContext
 import es.pedrazamiguez.splittrip.domain.enums.GroupStatus
 import es.pedrazamiguez.splittrip.domain.model.Group
@@ -20,7 +21,9 @@ fun Group.toDocument(groupId: String, userId: String) = GroupDocument(
     lastUpdatedAt = lastUpdatedAt?.toTimestampUtc(),
     status = status.name,
     lastArchiveEventId = lastArchiveEventId,
-    context = context.name
+    context = context.name,
+    budgetAmount = budgetAmount?.toPlainString(),
+    budgetCycle = budgetCycle.name
 )
 
 fun GroupDocument.toDomain(): Group? {
@@ -39,7 +42,9 @@ fun GroupDocument.toDomain(): Group? {
         status = GroupStatus.fromStringOrDefault(status),
         createdBy = createdBy,
         lastArchiveEventId = lastArchiveEventId,
-        context = GroupContext.fromStringOrDefault(context)
+        context = GroupContext.fromStringOrDefault(context),
+        budgetAmount = budgetAmount?.toBigDecimalOrNull(),
+        budgetCycle = BudgetCycle.fromStringOrDefault(budgetCycle)
     )
 }
 
