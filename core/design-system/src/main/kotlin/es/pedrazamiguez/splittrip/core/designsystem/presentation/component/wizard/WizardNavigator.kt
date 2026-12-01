@@ -14,7 +14,16 @@ package es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wiza
  * private val wizardNavigator = WizardNavigator()
  *
  * private fun navigateNext() {
- *     val next = wizardNavigator.navigateNext(state.currentStep, state.applicableSteps) ?: return
+ *     val state = _uiState.value
+ *     val next = wizardNavigator.navigateNext(
+ *         currentStep = state.currentStep,
+ *         applicableSteps = state.applicableSteps,
+ *         isCurrentStepValid = state.isCurrentStepValid
+ *     )
+ *     if (next == null) {
+ *         if (!state.isCurrentStepValid) revealStepValidationErrors(state)
+ *         return
+ *     }
  *     _uiState.update { it.copy(currentStep = next) }
  * }
  * ```
@@ -34,12 +43,18 @@ class WizardNavigator {
 
     /**
      * Returns the step that follows [currentStep] in [applicableSteps],
-     * or `null` if [currentStep] is not found in the list or is already the last step.
+     * or `null` if [isCurrentStepValid] is `false`, [currentStep] is not found in the list,
+     * or [currentStep] is already the last step.
+     *
+     * **ViewModel integration note:** Always pass `state.isCurrentStepValid` and reveal inline
+     * validation errors when `null` is returned due to `!isCurrentStepValid`.
      */
     fun <S : WizardStep> navigateNext(
         currentStep: S,
-        applicableSteps: List<S>
+        applicableSteps: List<S>,
+        isCurrentStepValid: Boolean = true
     ): S? {
+        if (!isCurrentStepValid) return null
         val index = applicableSteps.indexOf(currentStep)
         if (index < 0 || index == applicableSteps.lastIndex) return null
         return applicableSteps[index + 1]

@@ -242,17 +242,34 @@ class CreateEditSubunitViewModel(
 
     private fun handleNextStep() {
         _formState.update { form ->
-            // Validate current step before advancing
-            val stepError = when (form.currentStep) {
-                CreateEditSubunitStep.SHARES -> validateSharesStep(form)
-                else -> null
+            val stepError = validateCurrentStep(form)
+            val nextStep = wizardNavigator.navigateNext(
+                currentStep = form.currentStep,
+                applicableSteps = CreateEditSubunitStep.entries,
+                isCurrentStepValid = stepError == null
+            )
+            if (nextStep == null) {
+                return@update stepError ?: form
             }
-            if (stepError != null) return@update stepError
-
-            val nextStep = wizardNavigator.navigateNext(form.currentStep, CreateEditSubunitStep.entries)
-                ?: return@update form
             form.copy(currentStep = nextStep, nameError = null, membersError = null, sharesError = null)
         }
+    }
+
+    private fun validateCurrentStep(form: FormState): FormState? = when (form.currentStep) {
+        CreateEditSubunitStep.NAME ->
+            if (form.name.isBlank()) {
+                form.copy(nameError = UiText.StringResource(R.string.subunit_error_name_empty))
+            } else {
+                null
+            }
+        CreateEditSubunitStep.MEMBERS ->
+            if (form.selectedMemberIds.isEmpty()) {
+                form.copy(membersError = UiText.StringResource(R.string.subunit_error_no_members))
+            } else {
+                null
+            }
+        CreateEditSubunitStep.SHARES -> validateSharesStep(form)
+        CreateEditSubunitStep.REVIEW -> null
     }
 
     /**

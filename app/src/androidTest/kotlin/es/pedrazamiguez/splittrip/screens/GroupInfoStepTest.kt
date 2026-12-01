@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.text.input.ImeAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import es.pedrazamiguez.splittrip.core.designsystem.R as DesignSystemR
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.SplitTripTheme
 import es.pedrazamiguez.splittrip.features.group.R
 import es.pedrazamiguez.splittrip.features.group.presentation.component.step.GroupInfoStep
@@ -39,8 +40,8 @@ class GroupInfoStepTest {
             }
         }
 
-        val nameLabel = context.getString(R.string.group_field_name)
-        val nameHelper = context.getString(R.string.group_field_name_helper)
+        val nameLabel = "${context.getString(R.string.group_field_name)} *"
+        val nameHelper = context.getString(DesignSystemR.string.field_required_helper)
         val nameRequired = context.getString(R.string.group_field_name_required)
         val descriptionLabel = context.getString(R.string.group_field_description)
 
@@ -61,7 +62,7 @@ class GroupInfoStepTest {
             }
         }
 
-        val nameHelper = context.getString(R.string.group_field_name_helper)
+        val nameHelper = context.getString(DesignSystemR.string.field_required_helper)
         val nameRequired = context.getString(R.string.group_field_name_required)
 
         composeRule.onNodeWithText(nameRequired).assertIsDisplayed()

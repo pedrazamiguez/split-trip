@@ -27,8 +27,7 @@
     <string name="group_review_extra_currencies">Other currencies</string>
     <string name="group_review_members">Members</string>
     <string name="group_review_none">—</string>
-    <string name="group_field_name">Group name *</string>
-    <string name="group_field_name_helper">Required</string>
+    <string name="group_field_name">Group name</string>
     <string name="group_field_name_required">Group name is required</string>
     <string name="group_field_currency">Main currency</string>
     <string name="group_field_extra_currencies">Other currencies</string>

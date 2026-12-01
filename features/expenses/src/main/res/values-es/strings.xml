@@ -58,10 +58,10 @@
         <item quantity="other">%1$d gastos</item>
     </plurals>
     <string name="expense_field_title">Concepto</string>
-    <string name="expense_field_title_required">¿Qué pagaste?</string>
+    <string name="expense_field_title_required">El concepto del gasto es obligatorio</string>
     <string name="expense_field_amount">Importe</string>
-    <string name="expense_field_amount_required">¿Cuánto fue?</string>
-    <string name="expense_error_title_empty">¡Ey! ¿Para qué fue este gasto?</string>
+    <string name="expense_field_amount_required">Introduce una cantidad válida mayor que cero</string>
+    <string name="expense_error_title_empty">El concepto del gasto es obligatorio</string>
     <string name="expense_error_invalid_exchange_rate">El tipo de cambio debe ser mayor que cero</string>
     <string name="expense_error_invalid_group_amount">El importe convertido debe ser mayor que cero</string>
     <string name="expense_error_insufficient_cash">No tienes suficiente efectivo\nNecesitas %1$s pero solo tienes %2$s disponible</string>

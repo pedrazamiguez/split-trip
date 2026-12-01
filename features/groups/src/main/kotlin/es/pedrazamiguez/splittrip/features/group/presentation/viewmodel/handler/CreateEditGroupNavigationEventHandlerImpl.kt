@@ -70,13 +70,20 @@ class CreateEditGroupNavigationEventHandlerImpl : CreateEditGroupNavigationEvent
 
     private fun handleNextStep(state: CreateEditGroupUiState) {
         if (state.isCreationBlocked) return
-        if (!state.isCurrentStepValid) {
-            if (state.currentStep == CreateEditGroupStep.INFO && state.groupName.isBlank()) {
+        val next = wizardNavigator.navigateNext(
+            currentStep = state.currentStep,
+            applicableSteps = state.steps,
+            isCurrentStepValid = state.isCurrentStepValid
+        )
+        if (next == null) {
+            if (!state.isCurrentStepValid &&
+                state.currentStep == CreateEditGroupStep.INFO &&
+                state.groupName.isBlank()
+            ) {
                 _uiState.update { it.copy(isNameValid = false) }
             }
             return
         }
-        val next = wizardNavigator.navigateNext(state.currentStep, state.steps) ?: return
         _uiState.update { it.copy(currentStep = next, error = null) }
     }
 }

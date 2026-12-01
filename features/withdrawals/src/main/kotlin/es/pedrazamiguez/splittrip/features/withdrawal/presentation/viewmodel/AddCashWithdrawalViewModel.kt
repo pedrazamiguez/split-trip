@@ -3,6 +3,7 @@ package es.pedrazamiguez.splittrip.features.withdrawal.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wizard.WizardNavigator
+import es.pedrazamiguez.splittrip.domain.converter.CurrencyConverter
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.features.withdrawal.presentation.mapper.AddCashWithdrawalUiMapper
 import es.pedrazamiguez.splittrip.features.withdrawal.presentation.viewmodel.action.AddCashWithdrawalUiAction
@@ -12,6 +13,7 @@ import es.pedrazamiguez.splittrip.features.withdrawal.presentation.viewmodel.han
 import es.pedrazamiguez.splittrip.features.withdrawal.presentation.viewmodel.handler.WithdrawalFeeHandler
 import es.pedrazamiguez.splittrip.features.withdrawal.presentation.viewmodel.handler.WithdrawalSubmitHandler
 import es.pedrazamiguez.splittrip.features.withdrawal.presentation.viewmodel.state.AddCashWithdrawalUiState
+import es.pedrazamiguez.splittrip.features.withdrawal.presentation.viewmodel.state.CashWithdrawalStep
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -156,8 +158,46 @@ class AddCashWithdrawalViewModel(
 
     private fun navigateNext() {
         val state = _uiState.value
-        val next = wizardNavigator.navigateNext(state.currentStep, state.applicableSteps) ?: return
+        val next = wizardNavigator.navigateNext(
+            currentStep = state.currentStep,
+            applicableSteps = state.applicableSteps,
+            isCurrentStepValid = state.isCurrentStepValid
+        )
+        if (next == null) {
+            if (!state.isCurrentStepValid) {
+                revealStepValidationErrors(state)
+            }
+            return
+        }
         _uiState.update { it.copy(currentStep = next) }
+    }
+
+    private fun revealStepValidationErrors(state: AddCashWithdrawalUiState) {
+        when (state.currentStep) {
+            CashWithdrawalStep.AMOUNT ->
+                _uiState.update { it.copy(isAmountValid = false) }
+
+            CashWithdrawalStep.EXCHANGE_RATE ->
+                _uiState.update {
+                    it.copy(
+                        isExchangeRateValid = CurrencyConverter.isPositiveAmount(it.displayExchangeRate),
+                        isDeductedAmountValid = CurrencyConverter.isPositiveAmount(it.deductedAmount)
+                    )
+                }
+
+            CashWithdrawalStep.ATM_FEE ->
+                _uiState.update { it.copy(isFeeAmountValid = false) }
+
+            CashWithdrawalStep.FEE_EXCHANGE_RATE ->
+                _uiState.update {
+                    it.copy(
+                        isFeeExchangeRateValid = CurrencyConverter.isPositiveAmount(it.feeExchangeRate),
+                        isFeeConvertedAmountValid = CurrencyConverter.isPositiveAmount(it.feeConvertedAmount)
+                    )
+                }
+
+            else -> Unit
+        }
     }
 
     /**

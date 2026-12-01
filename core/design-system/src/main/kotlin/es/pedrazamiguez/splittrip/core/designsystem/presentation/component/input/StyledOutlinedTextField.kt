@@ -28,8 +28,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import es.pedrazamiguez.splittrip.core.designsystem.R
 import es.pedrazamiguez.splittrip.core.designsystem.extension.debouncedClickable
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.spacing
 
@@ -69,6 +70,7 @@ fun StyledOutlinedTextField(
     suffix: @Composable (() -> Unit)? = null,
     supportingText: String? = null,
     isError: Boolean = false,
+    isRequired: Boolean = false,
     maxLength: Int? = null,
     enabled: Boolean = true,
     readOnly: Boolean = false,
@@ -89,6 +91,18 @@ fun StyledOutlinedTextField(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isReadOnlyClickable = readOnly && onClick != null
+    val resolvedLabel = resolveFieldLabel(label = label, isRequired = isRequired)
+    val requiredHelperText = if (isRequired && supportingText == null && !isError) {
+        stringResource(R.string.field_required_helper)
+    } else {
+        ""
+    }
+    val resolvedSupportingText = resolveSupportingText(
+        supportingText = supportingText,
+        isRequired = isRequired,
+        isError = isError,
+        requiredHelperText = requiredHelperText
+    )
     val innerModifier = buildInnerFieldModifier(
         label = if (isReadOnlyClickable) null else label,
         focusRequester = focusRequester,
@@ -100,7 +114,7 @@ fun StyledOutlinedTextField(
         trailingIcon = trailingIcon,
         prefix = prefix,
         suffix = suffix,
-        supportingText = buildSupportingText(supportingText),
+        supportingText = buildSupportingText(resolvedSupportingText),
         isError = isError,
         enabled = enabled,
         readOnly = readOnly,
@@ -121,7 +135,7 @@ fun StyledOutlinedTextField(
 
     Column(modifier = modifier) {
         FieldHeader(
-            label = label,
+            label = resolvedLabel,
             maxLength = maxLength,
             currentLength = value.length,
             enabled = enabled,
@@ -179,6 +193,7 @@ fun StyledOutlinedTextField(
     suffix: @Composable (() -> Unit)? = null,
     supportingText: String? = null,
     isError: Boolean = false,
+    isRequired: Boolean = false,
     maxLength: Int? = null,
     enabled: Boolean = true,
     readOnly: Boolean = false,
@@ -199,6 +214,18 @@ fun StyledOutlinedTextField(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isReadOnlyClickable = readOnly && onClick != null
+    val resolvedLabel = resolveFieldLabel(label = label, isRequired = isRequired)
+    val requiredHelperText = if (isRequired && supportingText == null && !isError) {
+        stringResource(R.string.field_required_helper)
+    } else {
+        ""
+    }
+    val resolvedSupportingText = resolveSupportingText(
+        supportingText = supportingText,
+        isRequired = isRequired,
+        isError = isError,
+        requiredHelperText = requiredHelperText
+    )
     val innerModifier = buildInnerFieldModifier(
         label = if (isReadOnlyClickable) null else label,
         focusRequester = focusRequester,
@@ -210,7 +237,7 @@ fun StyledOutlinedTextField(
         trailingIcon = trailingIcon,
         prefix = prefix,
         suffix = suffix,
-        supportingText = buildSupportingText(supportingText),
+        supportingText = buildSupportingText(resolvedSupportingText),
         isError = isError,
         enabled = enabled,
         readOnly = readOnly,
@@ -231,7 +258,7 @@ fun StyledOutlinedTextField(
 
     Column(modifier = modifier) {
         FieldHeader(
-            label = label,
+            label = resolvedLabel,
             maxLength = maxLength,
             currentLength = value.text.length,
             enabled = enabled,
@@ -541,55 +568,16 @@ private fun buildInnerFieldModifier(
 private fun buildSupportingText(supportingText: String?): @Composable (() -> Unit)? =
     supportingText?.let { text -> { Text(text = text, style = MaterialTheme.typography.bodySmall) } }
 
-/**
- * Returns the Horizon "Soft Field" colors for [StyledOutlinedTextField].
- *
- * Implements the §5 "Soft Field" pattern from the Horizon Narrative:
- * - **Container**: `surfaceContainerLow` in all states — fields look like soft,
- *   borderless containers that barely lift from the page background, keeping the
- *   overall UI light and bright without appearing disabled.
- * - **Border at rest**: fully transparent — no outline is visible.
- * - **Border on focus**: `outline` colour at 20 % opacity — a subtle ghost border appears
- *   on all four sides, giving the user clear focus feedback without visual noise.
- * - **Border in error**: full `error` colour — always visible regardless of focus state.
- * - **Disabled/read-only**: transparent border and same container colour for consistency
- *   with the rest of the form (used by dropdown triggers).
- */
-@Composable
-fun softFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
-    // Container — Soft Field background (surfaceContainerLow in all states)
-    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    errorContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+internal fun resolveFieldLabel(label: String?, isRequired: Boolean): String? =
+    if (label != null && isRequired && !label.endsWith(" *")) "$label *" else label
 
-    // Border — transparent at rest, ghost on focus, full error colour in error state
-    focusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.20f),
-    unfocusedBorderColor = Color.Transparent,
-    disabledBorderColor = Color.Transparent,
-    errorBorderColor = MaterialTheme.colorScheme.error,
-
-    // Text
-    focusedTextColor = MaterialTheme.colorScheme.onSurface,
-    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-    disabledTextColor = MaterialTheme.colorScheme.onSurface,
-    errorTextColor = MaterialTheme.colorScheme.onSurface,
-
-    // Placeholder (shown when field is empty, no label inside)
-    focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    errorPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-
-    // Icon colors for disabled state (e.g., read-only dropdown triggers)
-    disabledLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-
-    // Supporting text (error message etc.)
-    disabledSupportingTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    errorSupportingTextColor = MaterialTheme.colorScheme.error,
-
-    // Cursor and selection
-    cursorColor = MaterialTheme.colorScheme.primary,
-    errorCursorColor = MaterialTheme.colorScheme.error
-)
+internal fun resolveSupportingText(
+    supportingText: String?,
+    isRequired: Boolean,
+    isError: Boolean,
+    requiredHelperText: String
+): String? = when {
+    supportingText != null -> supportingText
+    isRequired && !isError -> requiredHelperText
+    else -> null
+}

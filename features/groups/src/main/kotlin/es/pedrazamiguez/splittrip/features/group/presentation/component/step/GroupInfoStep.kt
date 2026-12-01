@@ -12,6 +12,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.input.StyledOutlinedTextField
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.input.rememberAutoFocusRequester
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wizard.WizardStepLayout
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wizard.handleWizardImeDone
 import es.pedrazamiguez.splittrip.features.group.R
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.event.CreateEditGroupUiEvent
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.state.CreateEditGroupUiState
@@ -35,10 +36,11 @@ fun GroupInfoStep(
             onValueChange = { onEvent(CreateEditGroupUiEvent.NameChanged(it)) },
             label = stringResource(R.string.group_field_name),
             isError = !uiState.isNameValid,
+            isRequired = true,
             supportingText = if (!uiState.isNameValid) {
                 stringResource(R.string.group_field_name_required)
             } else {
-                stringResource(R.string.group_field_name_helper)
+                null
             },
             keyboardType = KeyboardType.Text,
             imeAction = ImeAction.Next,
@@ -77,10 +79,10 @@ internal fun handleGroupInfoImeDone(
     onImeNext: () -> Unit,
     onEvent: (CreateEditGroupUiEvent) -> Unit
 ) {
-    clearFocus()
-    if (isCurrentStepValid) {
-        onImeNext()
-    } else {
-        onEvent(CreateEditGroupUiEvent.NextStep)
-    }
+    handleWizardImeDone(
+        isCurrentStepValid = isCurrentStepValid,
+        clearFocus = clearFocus,
+        onImeNext = onImeNext,
+        onInvalidAttempt = { onEvent(CreateEditGroupUiEvent.NextStep) }
+    )
 }

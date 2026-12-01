@@ -1803,6 +1803,7 @@ class AddExpenseViewModelTest {
 
         @Test
         fun `NextStep advances to next applicable step`() = runTest {
+            viewModel.onEvent(AddExpenseUiEvent.TitleChanged("Dinner"))
             val initialStep = viewModel.uiState.value.currentStep
             val applicableSteps = viewModel.uiState.value.applicableSteps
             assertTrue(applicableSteps.size > 1, "Need at least 2 steps for navigation")
@@ -1813,6 +1814,66 @@ class AddExpenseViewModelTest {
             val expectedStep = applicableSteps[1]
             assertEquals(expectedStep, newStep)
             assertTrue(newStep != initialStep)
+        }
+
+        @Test
+        fun `NextStep stays on TITLE and sets isTitleValid false when expenseTitle is blank`() = runTest {
+            assertEquals(AddExpenseStep.TITLE, viewModel.uiState.value.currentStep)
+            assertTrue(viewModel.uiState.value.isTitleValid)
+
+            viewModel.onEvent(AddExpenseUiEvent.NextStep)
+
+            assertEquals(AddExpenseStep.TITLE, viewModel.uiState.value.currentStep)
+            assertFalse(viewModel.uiState.value.isTitleValid)
+        }
+
+        @Test
+        fun `NextStep stays on TITLE and sets isTitleValid false when expenseTitle is whitespace only`() = runTest {
+            viewModel.onEvent(AddExpenseUiEvent.TitleChanged("   "))
+
+            viewModel.onEvent(AddExpenseUiEvent.NextStep)
+
+            assertEquals(AddExpenseStep.TITLE, viewModel.uiState.value.currentStep)
+            assertFalse(viewModel.uiState.value.isTitleValid)
+        }
+
+        @Test
+        fun `NextStep stays on AMOUNT and sets isAmountValid false when sourceAmount is blank`() = runTest {
+            viewModel.onEvent(AddExpenseUiEvent.TitleChanged("Dinner"))
+            val amountIndex = viewModel.uiState.value.applicableSteps.indexOf(AddExpenseStep.AMOUNT)
+            repeat(amountIndex) { viewModel.onEvent(AddExpenseUiEvent.NextStep) }
+            assertEquals(AddExpenseStep.AMOUNT, viewModel.uiState.value.currentStep)
+
+            viewModel.onEvent(AddExpenseUiEvent.NextStep)
+
+            assertEquals(AddExpenseStep.AMOUNT, viewModel.uiState.value.currentStep)
+            assertFalse(viewModel.uiState.value.isAmountValid)
+        }
+
+        @Test
+        fun `NextStep stays on EXCHANGE_RATE and marks invalid rate or group amount`() = runTest {
+            coEvery { getGroupExpenseConfigUseCase("group-eur", any()) } returns Result.success(configEur)
+            coEvery {
+                getExchangeRateUseCase("EUR", "USD")
+            } returns ExchangeRateWithStaleness(rate = BigDecimal("1.08"), isStale = false)
+            viewModel.onEvent(AddExpenseUiEvent.LoadGroupConfig("group-eur"))
+            advanceUntilIdle()
+            viewModel.onEvent(AddExpenseUiEvent.TitleChanged("Dinner"))
+
+            val amountIndex = viewModel.uiState.value.applicableSteps.indexOf(AddExpenseStep.AMOUNT)
+            repeat(amountIndex) { viewModel.onEvent(AddExpenseUiEvent.NextStep) }
+            viewModel.onEvent(AddExpenseUiEvent.SourceAmountChanged("25.00"))
+            viewModel.onEvent(AddExpenseUiEvent.CurrencySelected("USD"))
+            advanceUntilIdle()
+            viewModel.onEvent(AddExpenseUiEvent.NextStep)
+            assertEquals(AddExpenseStep.EXCHANGE_RATE, viewModel.uiState.value.currentStep)
+
+            viewModel.onEvent(AddExpenseUiEvent.ExchangeRateChanged("0"))
+            viewModel.onEvent(AddExpenseUiEvent.NextStep)
+
+            assertEquals(AddExpenseStep.EXCHANGE_RATE, viewModel.uiState.value.currentStep)
+            assertFalse(viewModel.uiState.value.isExchangeRateValid)
+            assertFalse(viewModel.uiState.value.isGroupAmountValid)
         }
 
         @Test
@@ -1856,6 +1917,7 @@ class AddExpenseViewModelTest {
 
         @Test
         fun `PreviousStep goes back after advancing`() = runTest {
+            viewModel.onEvent(AddExpenseUiEvent.TitleChanged("Dinner"))
             val initialStep = viewModel.uiState.value.currentStep
 
             // Navigate forward
@@ -1908,6 +1970,8 @@ class AddExpenseViewModelTest {
         @Test
         fun `JumpToReview sets currentStep to REVIEW and records jumpedFromStep`() = runTest {
             // Navigate to an optional step (CATEGORY)
+            viewModel.onEvent(AddExpenseUiEvent.TitleChanged("Dinner"))
+            viewModel.onEvent(AddExpenseUiEvent.SourceAmountChanged("25.00"))
             val steps = viewModel.uiState.value.applicableSteps
             val categoryIndex = steps.indexOf(AddExpenseStep.CATEGORY)
             repeat(categoryIndex) { viewModel.onEvent(AddExpenseUiEvent.NextStep) }
@@ -1925,6 +1989,8 @@ class AddExpenseViewModelTest {
         @Test
         fun `PreviousStep from REVIEW returns to jumpedFromStep`() = runTest {
             // Navigate to an optional step and jump
+            viewModel.onEvent(AddExpenseUiEvent.TitleChanged("Dinner"))
+            viewModel.onEvent(AddExpenseUiEvent.SourceAmountChanged("25.00"))
             val steps = viewModel.uiState.value.applicableSteps
             val categoryIndex = steps.indexOf(AddExpenseStep.CATEGORY)
             repeat(categoryIndex) { viewModel.onEvent(AddExpenseUiEvent.NextStep) }
@@ -2035,6 +2101,8 @@ class AddExpenseViewModelTest {
         @Test
         fun `sequential PreviousStep after jump-back clears jumpedFromStep`() = runTest {
             // Navigate to an optional step and jump to Review
+            viewModel.onEvent(AddExpenseUiEvent.TitleChanged("Dinner"))
+            viewModel.onEvent(AddExpenseUiEvent.SourceAmountChanged("25.00"))
             val steps = viewModel.uiState.value.applicableSteps
             val categoryIndex = steps.indexOf(AddExpenseStep.CATEGORY)
             repeat(categoryIndex) { viewModel.onEvent(AddExpenseUiEvent.NextStep) }
@@ -2054,6 +2122,7 @@ class AddExpenseViewModelTest {
         @Test
         fun `JumpToStep navigates to the target step`() = runTest {
             // Given — advance to step 2
+            viewModel.onEvent(AddExpenseUiEvent.TitleChanged("Dinner"))
             viewModel.onEvent(AddExpenseUiEvent.NextStep)
             viewModel.onEvent(AddExpenseUiEvent.NextStep)
             val steps = viewModel.uiState.value.applicableSteps
@@ -2069,6 +2138,8 @@ class AddExpenseViewModelTest {
         @Test
         fun `JumpToStep clears jumpedFromStep`() = runTest {
             // Navigate to optional step and jump to REVIEW (sets jumpedFromStep)
+            viewModel.onEvent(AddExpenseUiEvent.TitleChanged("Dinner"))
+            viewModel.onEvent(AddExpenseUiEvent.SourceAmountChanged("25.00"))
             val steps = viewModel.uiState.value.applicableSteps
             val categoryIndex = steps.indexOf(AddExpenseStep.CATEGORY)
             repeat(categoryIndex) { viewModel.onEvent(AddExpenseUiEvent.NextStep) }
@@ -2087,6 +2158,7 @@ class AddExpenseViewModelTest {
         @Test
         fun `JumpToStep is a no-op for out-of-bounds index`() = runTest {
             // Given — advance one step
+            viewModel.onEvent(AddExpenseUiEvent.TitleChanged("Dinner"))
             viewModel.onEvent(AddExpenseUiEvent.NextStep)
             val stepBefore = viewModel.uiState.value.currentStep
 

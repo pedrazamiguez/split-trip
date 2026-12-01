@@ -28,8 +28,7 @@
     <string name="group_review_extra_currencies">Otras monedas</string>
     <string name="group_review_members">Miembros</string>
     <string name="group_review_none">—</string>
-    <string name="group_field_name">Nombre del grupo *</string>
-    <string name="group_field_name_helper">Obligatorio</string>
+    <string name="group_field_name">Nombre del grupo</string>
     <string name="group_field_name_required">El nombre del grupo es obligatorio</string>
     <string name="group_field_currency">Moneda principal</string>
     <string name="group_field_extra_currencies">Otras monedas</string>

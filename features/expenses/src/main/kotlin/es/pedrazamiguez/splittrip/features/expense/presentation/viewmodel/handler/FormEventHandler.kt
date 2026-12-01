@@ -132,7 +132,7 @@ class FormEventHandler(
         _uiState.update {
             it.copy(
                 expenseTitle = title,
-                isTitleValid = true,
+                isTitleValid = title.isNotBlank(),
                 error = null
             )
         }

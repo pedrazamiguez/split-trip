@@ -13,6 +13,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.input
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.input.rememberAutoFocusRequester
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.text.LargeBodyText
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wizard.WizardStepLayout
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wizard.handleWizardImeDone
 import es.pedrazamiguez.splittrip.domain.service.calculator.ExpressionCalculatorService
 import es.pedrazamiguez.splittrip.features.contribution.R
 import es.pedrazamiguez.splittrip.features.contribution.presentation.viewmodel.event.AddContributionUiEvent
@@ -44,6 +45,7 @@ fun ContributionAmountStep(
             modifier = Modifier.fillMaxWidth(),
             keyboardType = KeyboardType.Decimal,
             isError = uiState.amountError,
+            isRequired = true,
             suffix = {
                 if (uiState.groupCurrencySymbol.isNotBlank()) {
                     LargeBodyText(
@@ -60,10 +62,12 @@ fun ContributionAmountStep(
             imeAction = ImeAction.Done,
             keyboardActions = KeyboardActions(
                 onDone = {
-                    focusManager.clearFocus()
-                    if (uiState.isCurrentStepValid) {
-                        onSubmitKeyboard()
-                    }
+                    handleWizardImeDone(
+                        isCurrentStepValid = uiState.isCurrentStepValid,
+                        clearFocus = { focusManager.clearFocus() },
+                        onImeNext = onSubmitKeyboard,
+                        onInvalidAttempt = { onEvent(AddContributionUiEvent.NextStep) }
+                    )
                 }
             ),
             focusRequester = focusRequester,

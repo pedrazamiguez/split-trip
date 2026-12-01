@@ -276,4 +276,7 @@
 
     <!-- App Name -->
     <string name="app_name" translatable="false">SplitTrip</string>
+
+    <!-- Form Fields -->
+    <string name="field_required_helper">Required</string>
 </resources>

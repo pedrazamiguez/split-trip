@@ -3,6 +3,7 @@ package es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wizard.WizardNavigator
+import es.pedrazamiguez.splittrip.domain.converter.CurrencyConverter
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.action.AddExpenseUiAction
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.event.AddExpenseUiEvent
@@ -493,8 +494,40 @@ class AddExpenseViewModel(
 
     private fun navigateNext() {
         val state = _uiState.value
-        val next = wizardNavigator.navigateNext(state.currentStep, state.applicableSteps) ?: return
+        val next = wizardNavigator.navigateNext(
+            currentStep = state.currentStep,
+            applicableSteps = state.applicableSteps,
+            isCurrentStepValid = state.isCurrentStepValid
+        )
+        if (next == null) {
+            if (!state.isCurrentStepValid) {
+                revealStepValidationErrors(state)
+            }
+            return
+        }
         transitionToStep(step = next)
+    }
+
+    private fun revealStepValidationErrors(state: AddExpenseUiState) {
+        when (state.currentStep) {
+            AddExpenseStep.TITLE ->
+                if (state.expenseTitle.isBlank()) _uiState.update { it.copy(isTitleValid = false) }
+
+            AddExpenseStep.AMOUNT ->
+                if (state.sourceAmount.isBlank() || !state.isAmountValid) {
+                    _uiState.update { it.copy(isAmountValid = false) }
+                }
+
+            AddExpenseStep.EXCHANGE_RATE ->
+                _uiState.update {
+                    it.copy(
+                        isExchangeRateValid = CurrencyConverter.isPositiveAmount(it.displayExchangeRate),
+                        isGroupAmountValid = CurrencyConverter.isPositiveAmount(it.calculatedGroupAmount)
+                    )
+                }
+
+            else -> Unit
+        }
     }
 
     /**

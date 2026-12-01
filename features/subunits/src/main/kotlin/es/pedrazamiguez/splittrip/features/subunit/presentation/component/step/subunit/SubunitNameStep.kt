@@ -12,6 +12,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.extension.asString
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.input.StyledOutlinedTextField
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.input.rememberAutoFocusRequester
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wizard.WizardStepLayout
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wizard.handleWizardImeDone
 import es.pedrazamiguez.splittrip.features.subunit.R
 import es.pedrazamiguez.splittrip.features.subunit.presentation.viewmodel.event.CreateEditSubunitUiEvent
 import es.pedrazamiguez.splittrip.features.subunit.presentation.viewmodel.state.CreateEditSubunitUiState
@@ -36,13 +37,18 @@ fun SubunitNameStep(
             label = stringResource(R.string.subunit_field_name),
             placeholder = stringResource(R.string.subunit_field_name_hint),
             isError = uiState.nameError != null,
+            isRequired = true,
             supportingText = uiState.nameError?.asString(),
             capitalization = KeyboardCapitalization.Words,
             imeAction = ImeAction.Done,
             keyboardActions = KeyboardActions(
                 onDone = {
-                    focusManager.clearFocus()
-                    onImeNext()
+                    handleWizardImeDone(
+                        isCurrentStepValid = uiState.isCurrentStepValid,
+                        clearFocus = { focusManager.clearFocus() },
+                        onImeNext = onImeNext,
+                        onInvalidAttempt = { onEvent(CreateEditSubunitUiEvent.NextStep) }
+                    )
                 }
             ),
             focusRequester = nameFocusRequester,

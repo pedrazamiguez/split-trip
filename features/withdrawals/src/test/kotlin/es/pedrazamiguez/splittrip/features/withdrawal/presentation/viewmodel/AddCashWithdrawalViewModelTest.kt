@@ -18,6 +18,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -212,6 +213,10 @@ class AddCashWithdrawalViewModelTest {
     @Nested
     inner class WizardNavigation {
 
+        private fun seedValidAmount(amount: String = "100") {
+            _uiState.update { it.copy(withdrawalAmount = amount, isAmountValid = true) }
+        }
+
         @Test
         fun `initial state starts at AMOUNT step`() = runTest(testDispatcher) {
             assertEquals(CashWithdrawalStep.AMOUNT, viewModel.uiState.value.currentStep)
@@ -219,6 +224,7 @@ class AddCashWithdrawalViewModelTest {
 
         @Test
         fun `NextStep advances to the next applicable step`() = runTest(testDispatcher) {
+            seedValidAmount()
             // Default state: [AMOUNT, SCOPE, DETAILS, REVIEW] — no exchange-rate or fee steps
             viewModel.onEvent(AddCashWithdrawalUiEvent.NextStep)
             advanceUntilIdle()
@@ -226,7 +232,81 @@ class AddCashWithdrawalViewModelTest {
         }
 
         @Test
+        fun `NextStep stays on AMOUNT and sets isAmountValid false when withdrawalAmount is blank`() =
+            runTest(testDispatcher) {
+                assertEquals(CashWithdrawalStep.AMOUNT, viewModel.uiState.value.currentStep)
+                assertTrue(viewModel.uiState.value.isAmountValid)
+
+                viewModel.onEvent(AddCashWithdrawalUiEvent.NextStep)
+                advanceUntilIdle()
+
+                assertEquals(CashWithdrawalStep.AMOUNT, viewModel.uiState.value.currentStep)
+                assertFalse(viewModel.uiState.value.isAmountValid)
+            }
+
+        @Test
+        fun `NextStep stays on ATM_FEE and sets isFeeAmountValid false when feeAmount is blank`() =
+            runTest(testDispatcher) {
+                _uiState.update {
+                    it.copy(
+                        currentStep = CashWithdrawalStep.ATM_FEE,
+                        hasFee = true,
+                        feeAmount = "",
+                        isFeeAmountValid = true
+                    )
+                }
+
+                viewModel.onEvent(AddCashWithdrawalUiEvent.NextStep)
+                advanceUntilIdle()
+
+                assertEquals(CashWithdrawalStep.ATM_FEE, viewModel.uiState.value.currentStep)
+                assertFalse(viewModel.uiState.value.isFeeAmountValid)
+            }
+
+        @Test
+        fun `NextStep stays on EXCHANGE_RATE and marks invalid rate or deducted amount when non-positive`() =
+            runTest(testDispatcher) {
+                _uiState.update {
+                    it.copy(
+                        currentStep = CashWithdrawalStep.EXCHANGE_RATE,
+                        showExchangeRateSection = true,
+                        displayExchangeRate = "0",
+                        deductedAmount = "0"
+                    )
+                }
+
+                viewModel.onEvent(AddCashWithdrawalUiEvent.NextStep)
+                advanceUntilIdle()
+
+                assertEquals(CashWithdrawalStep.EXCHANGE_RATE, viewModel.uiState.value.currentStep)
+                assertFalse(viewModel.uiState.value.isExchangeRateValid)
+                assertFalse(viewModel.uiState.value.isDeductedAmountValid)
+            }
+
+        @Test
+        fun `NextStep stays on FEE_EXCHANGE_RATE and marks invalid fee rate or converted amount when non-positive`() =
+            runTest(testDispatcher) {
+                _uiState.update {
+                    it.copy(
+                        currentStep = CashWithdrawalStep.FEE_EXCHANGE_RATE,
+                        hasFee = true,
+                        showFeeExchangeRateSection = true,
+                        feeExchangeRate = "0",
+                        feeConvertedAmount = ""
+                    )
+                }
+
+                viewModel.onEvent(AddCashWithdrawalUiEvent.NextStep)
+                advanceUntilIdle()
+
+                assertEquals(CashWithdrawalStep.FEE_EXCHANGE_RATE, viewModel.uiState.value.currentStep)
+                assertFalse(viewModel.uiState.value.isFeeExchangeRateValid)
+                assertFalse(viewModel.uiState.value.isFeeConvertedAmountValid)
+            }
+
+        @Test
         fun `NextStep does not advance past the last applicable step`() = runTest(testDispatcher) {
+            seedValidAmount()
             val steps = viewModel.uiState.value.applicableSteps
             repeat(steps.lastIndex) {
                 viewModel.onEvent(AddCashWithdrawalUiEvent.NextStep)
@@ -242,6 +322,7 @@ class AddCashWithdrawalViewModelTest {
 
         @Test
         fun `PreviousStep goes back to the previous applicable step`() = runTest(testDispatcher) {
+            seedValidAmount()
             viewModel.onEvent(AddCashWithdrawalUiEvent.NextStep)
             advanceUntilIdle()
             assertEquals(CashWithdrawalStep.SCOPE, viewModel.uiState.value.currentStep)
@@ -322,6 +403,7 @@ class AddCashWithdrawalViewModelTest {
 
         @Test
         fun `NextStep then PreviousStep returns to original step`() = runTest(testDispatcher) {
+            seedValidAmount()
             viewModel.onEvent(AddCashWithdrawalUiEvent.NextStep)
             advanceUntilIdle()
             val stepAfterNext = viewModel.uiState.value.currentStep
@@ -336,6 +418,7 @@ class AddCashWithdrawalViewModelTest {
         @Test
         fun `JumpToReview sets currentStep to REVIEW and records jumpedFromStep`() =
             runTest(testDispatcher) {
+                seedValidAmount()
                 // Navigate to DETAILS (optional step): AMOUNT → SCOPE → DETAILS
                 viewModel.onEvent(AddCashWithdrawalUiEvent.NextStep) // → SCOPE
                 advanceUntilIdle()
@@ -355,6 +438,7 @@ class AddCashWithdrawalViewModelTest {
 
         @Test
         fun `PreviousStep from REVIEW returns to jumpedFromStep`() = runTest(testDispatcher) {
+            seedValidAmount()
             // Navigate to DETAILS and jump
             viewModel.onEvent(AddCashWithdrawalUiEvent.NextStep) // → SCOPE
             advanceUntilIdle()
@@ -390,6 +474,7 @@ class AddCashWithdrawalViewModelTest {
 
         @Test
         fun `JumpToStep navigates to the target step`() = runTest(testDispatcher) {
+            seedValidAmount()
             // Given — advance two steps: AMOUNT → SCOPE → DETAILS
             viewModel.onEvent(AddCashWithdrawalUiEvent.NextStep)
             advanceUntilIdle()
@@ -407,6 +492,7 @@ class AddCashWithdrawalViewModelTest {
 
         @Test
         fun `JumpToStep clears jumpedFromStep`() = runTest(testDispatcher) {
+            seedValidAmount()
             // Navigate to DETAILS and jump to REVIEW (sets jumpedFromStep)
             viewModel.onEvent(AddCashWithdrawalUiEvent.NextStep) // → SCOPE
             advanceUntilIdle()
@@ -428,6 +514,7 @@ class AddCashWithdrawalViewModelTest {
 
         @Test
         fun `JumpToStep is a no-op for out-of-bounds index`() = runTest(testDispatcher) {
+            seedValidAmount()
             // Given — advance one step
             viewModel.onEvent(AddCashWithdrawalUiEvent.NextStep)
             advanceUntilIdle()

@@ -15,6 +15,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.foundation.spacing
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.input.StyledOutlinedTextField
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.input.rememberAutoFocusRequester
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wizard.WizardStepLayout
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wizard.handleWizardImeDone
 import es.pedrazamiguez.splittrip.features.expense.R
 import es.pedrazamiguez.splittrip.features.expense.presentation.component.form.receipt.AiScanPromptCard
 import es.pedrazamiguez.splittrip.features.expense.presentation.component.form.receipt.LocalAiPackPromptBanner
@@ -64,13 +65,23 @@ fun TitleStep(
                 onValueChange = { onEvent(AddExpenseUiEvent.TitleChanged(it)) },
                 label = stringResource(R.string.add_expense_what_for),
                 modifier = Modifier.fillMaxWidth(),
+                supportingText = if (!uiState.isTitleValid) {
+                    stringResource(R.string.expense_field_title_required)
+                } else {
+                    null
+                },
                 isError = !uiState.isTitleValid,
+                isRequired = true,
                 capitalization = KeyboardCapitalization.Sentences,
                 imeAction = ImeAction.Done,
                 keyboardActions = KeyboardActions(
                     onDone = {
-                        focusManager.clearFocus()
-                        onImeNext()
+                        handleWizardImeDone(
+                            isCurrentStepValid = uiState.isCurrentStepValid,
+                            clearFocus = { focusManager.clearFocus() },
+                            onImeNext = onImeNext,
+                            onInvalidAttempt = { onEvent(AddExpenseUiEvent.NextStep) }
+                        )
                     }
                 ),
                 focusRequester = titleFocusRequester,

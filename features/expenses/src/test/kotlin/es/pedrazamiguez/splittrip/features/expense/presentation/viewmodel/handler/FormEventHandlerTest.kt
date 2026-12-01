@@ -157,6 +157,16 @@ class FormEventHandlerTest {
             assertTrue(uiState.value.isTitleValid)
             assertNull(uiState.value.error)
         }
+
+        @Test
+        fun `sets isTitleValid false when title is cleared to blank`() = runTest {
+            uiState.value = uiState.value.copy(expenseTitle = "Dinner", isTitleValid = true)
+
+            handler.handleTitleChanged("")
+
+            assertEquals("", uiState.value.expenseTitle)
+            assertFalse(uiState.value.isTitleValid)
+        }
     }
 
     @Nested
