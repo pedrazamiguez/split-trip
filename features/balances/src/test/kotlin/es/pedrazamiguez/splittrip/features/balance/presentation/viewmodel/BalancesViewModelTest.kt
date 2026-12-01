@@ -1,19 +1,27 @@
 package es.pedrazamiguez.splittrip.features.balance.presentation.viewmodel
 
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.chip.PassportTagStyle
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.BudgetPacingUiModel
 import es.pedrazamiguez.splittrip.core.logging.MonetizationTelemetry
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
+import es.pedrazamiguez.splittrip.domain.enums.BudgetPacingStatus
 import es.pedrazamiguez.splittrip.domain.enums.GroupStatus
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.model.BalancesDashboardDomainModel
 import es.pedrazamiguez.splittrip.domain.model.CashWithdrawal
 import es.pedrazamiguez.splittrip.domain.model.Contribution
+import es.pedrazamiguez.splittrip.domain.model.Expense
 import es.pedrazamiguez.splittrip.domain.model.Group
+import es.pedrazamiguez.splittrip.domain.model.GroupBudgetProgress
 import es.pedrazamiguez.splittrip.domain.model.GroupPocketBalance
 import es.pedrazamiguez.splittrip.domain.service.AppConfigService
 import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
 import es.pedrazamiguez.splittrip.domain.usecase.balance.DeleteCashWithdrawalUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.balance.DeleteContributionUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.balance.GetBalancesDashboardFlowUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.expense.MaterializeRecurringExpensesUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.group.GetGroupByIdUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.group.ObserveGroupUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.setting.GetLastSeenBalanceUseCase
@@ -40,6 +48,7 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
 import java.io.IOException
+import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import kotlinx.collections.immutable.persistentListOf
@@ -81,6 +90,7 @@ class BalancesViewModelTest {
     private lateinit var deleteCashWithdrawalUseCase: DeleteCashWithdrawalUseCase
     private lateinit var appConfigService: AppConfigService
     private lateinit var observeGroupUseCase: ObserveGroupUseCase
+    private lateinit var materializeRecurringExpensesUseCase: MaterializeRecurringExpensesUseCase
     private lateinit var tripReportExportEventHandler: TripReportExportEventHandler
     private lateinit var exportSheetStateFlow: MutableStateFlow<TripReportExportSheetState>
     private var boundExportActionEmitter: (suspend (TripReportExportAction) -> Unit)? = null
@@ -146,6 +156,8 @@ class BalancesViewModelTest {
             every { balanceComputationDebounceMs } returns MutableStateFlow(300L)
         }
         observeGroupUseCase = mockk()
+        materializeRecurringExpensesUseCase = mockk()
+        coEvery { materializeRecurringExpensesUseCase(any(), any()) } returns Result.success(0)
         exportSheetStateFlow = MutableStateFlow(TripReportExportSheetState())
         tripReportExportEventHandler = mockk(relaxed = true) {
             every { exportSheetState } returns exportSheetStateFlow
@@ -175,6 +187,7 @@ class BalancesViewModelTest {
             persistentListOf()
 
         every { balancesUiMapper.mapBalance(any(), any()) } returns testBalanceUiModel
+        every { balancesUiMapper.mapBudgetPacing(any()) } returns null
         every { balancesUiMapper.mapExtrasBreakdown(any(), any(), any(), any(), any(), any()) } returns
             persistentListOf()
         every { balancesUiMapper.mapScheduledBreakdown(any(), any(), any(), any(), any()) } returns
@@ -1124,6 +1137,64 @@ class BalancesViewModelTest {
             }
     }
 
+    @Nested
+    inner class BudgetPacingAndRecurrence {
+
+        @Test
+        fun `maps budgetProgress into BalancesUiState and triggers materialization on group open`() =
+            runTest(testDispatcher) {
+                val progress = GroupBudgetProgress(
+                    budgetCycle = BudgetCycle.TOTAL_TRIP,
+                    currency = "EUR",
+                    targetAmount = BigDecimal("100.00"),
+                    targetAmountCents = 10000L,
+                    consumedAmountCents = 8500L,
+                    remainingAmountCents = 1500L,
+                    overBudgetAmountCents = 0L,
+                    consumedPercentage = BigDecimal("85.00"),
+                    progressRatio = BigDecimal("0.8500"),
+                    status = BudgetPacingStatus.APPROACHING_LIMIT
+                )
+                val expectedPacing = BudgetPacingUiModel(
+                    budgetCycle = BudgetCycle.TOTAL_TRIP,
+                    status = BudgetPacingStatus.APPROACHING_LIMIT,
+                    cycleTitle = "Total budget",
+                    statusBadgeText = "Approaching limit",
+                    statusTagStyle = PassportTagStyle.WARNING,
+                    progress = 0.85f
+                )
+                val recurringTemplate = Expense(
+                    id = "tmpl-1",
+                    groupId = testGroupId,
+                    groupAmount = 1500L,
+                    recurrenceFrequency = RecurrenceFrequency.MONTHLY
+                )
+                val dashboard = BalancesDashboardDomainModel(
+                    balance = testBalance,
+                    contributions = emptyList(),
+                    withdrawals = emptyList(),
+                    subunits = emptyList(),
+                    expenses = listOf(recurringTemplate),
+                    settlements = emptyList(),
+                    memberBalances = emptyList(),
+                    settlementSuggestions = emptyList(),
+                    memberProfiles = emptyMap(),
+                    budgetProgress = progress
+                )
+                every { getBalancesDashboardFlowUseCase(testGroupId, any(), any()) } returns flowOf(dashboard)
+                every { balancesUiMapper.mapBudgetPacing(progress) } returns expectedPacing
+
+                viewModel = createViewModel()
+                val collectJob = launch { viewModel.uiState.collect {} }
+                viewModel.setSelectedGroup(testGroupId)
+                advanceUntilIdle()
+
+                assertEquals(expectedPacing, viewModel.uiState.value.budgetPacing)
+                coVerify(atLeast = 1) { materializeRecurringExpensesUseCase(testGroupId) }
+                collectJob.cancel()
+            }
+    }
+
     private fun createViewModel() = BalancesViewModel(
         getBalancesDashboardFlowUseCase = getBalancesDashboardFlowUseCase,
         getLastSeenBalanceUseCase = getLastSeenBalanceUseCase,
@@ -1139,6 +1210,7 @@ class BalancesViewModelTest {
         ),
         tripReportExportEventHandler = tripReportExportEventHandler,
         appConfigService = appConfigService,
+        materializeRecurringExpensesUseCase = materializeRecurringExpensesUseCase,
         computationDispatcher = testDispatcher
     )
 }

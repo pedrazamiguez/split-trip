@@ -12,6 +12,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.input.StyledOutlinedTextField
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.input.rememberAutoFocusRequester
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wizard.WizardStepLayout
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wizard.handleWizardImeDone
 import es.pedrazamiguez.splittrip.features.group.R
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.event.CreateEditGroupUiEvent
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.state.CreateEditGroupUiState
@@ -35,6 +36,7 @@ fun GroupInfoStep(
             onValueChange = { onEvent(CreateEditGroupUiEvent.NameChanged(it)) },
             label = stringResource(R.string.group_field_name),
             isError = !uiState.isNameValid,
+            isRequired = true,
             supportingText = if (!uiState.isNameValid) {
                 stringResource(R.string.group_field_name_required)
             } else {
@@ -59,10 +61,28 @@ fun GroupInfoStep(
             modifier = Modifier.fillMaxWidth(),
             keyboardActions = KeyboardActions(
                 onDone = {
-                    focusManager.clearFocus()
-                    onImeNext()
+                    handleGroupInfoImeDone(
+                        isCurrentStepValid = uiState.isCurrentStepValid,
+                        clearFocus = { focusManager.clearFocus() },
+                        onImeNext = onImeNext,
+                        onEvent = onEvent
+                    )
                 }
             )
         )
     }
+}
+
+internal fun handleGroupInfoImeDone(
+    isCurrentStepValid: Boolean,
+    clearFocus: () -> Unit,
+    onImeNext: () -> Unit,
+    onEvent: (CreateEditGroupUiEvent) -> Unit
+) {
+    handleWizardImeDone(
+        isCurrentStepValid = isCurrentStepValid,
+        clearFocus = clearFocus,
+        onImeNext = onImeNext,
+        onInvalidAttempt = { onEvent(CreateEditGroupUiEvent.NextStep) }
+    )
 }

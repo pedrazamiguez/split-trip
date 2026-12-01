@@ -59,10 +59,10 @@
         <item quantity="other">%1$d gâttô</item>
     </plurals>
     <string name="expense_field_title">Conçêtto</string>
-    <string name="expense_field_title_required">¿Qué pagâtte?</string>
+    <string name="expense_field_title_required">Er conçêtto der gâtto êh obligatorio</string>
     <string name="expense_field_amount">Importe</string>
-    <string name="expense_field_amount_required">¿Cuánto fue?</string>
-    <string name="expense_error_title_empty">¡Ey! ¿Pa qué fue êtte gâtto?</string>
+    <string name="expense_field_amount_required">Introduçe una cantidá bálida mayôh que çero</string>
+    <string name="expense_error_title_empty">Er conçêtto der gâtto êh obligatorio</string>
     <string name="expense_error_invalid_exchange_rate">Er tipo de cambio debe çêh mayôh que çero</string>
     <string name="expense_error_invalid_group_amount">El importe combertío debe çêh mayôh que çero</string>
     <string name="expense_error_insufficient_cash">No tienê çufiçiente efêttibo\nNeçeçitâ %1$s pero çolo tienê %2$s dîpponible</string>
@@ -197,6 +197,10 @@
     <string name="add_expense_more_details">Mâh detayê</string>
     <string name="add_expense_less_details">Menô detayê</string>
     <string name="add_expense_chips_more">Mâh</string>
+    <string name="add_expense_chips_more_sheet_title">Mâh ôççionê</string>
+    <string name="add_expense_payment_method_more_title">Mâh métodô de pago</string>
+    <string name="add_expense_payment_status_more_title">Mâh êttáô der pago</string>
+    <string name="add_expense_recurrence_more_title">Mâh ôççionê de frecuençia</string>
     <string name="expense_wizard_next">Çigiente</string>
     <string name="expense_wizard_back">Atrâh</string>
     <string name="expense_wizard_step_title">Título</string>
@@ -436,4 +440,18 @@
     <string name="expense_local_ai_banner_enable_description">Dêccarga er paquete de IA locâh pa âttibâh el êccaneo de reçibô çin conêççión en êtte dîppoçitibo.</string>
     <string name="expense_local_ai_banner_action">Hêttionâh paquete de IA locâh</string>
     <string name="expense_local_ai_banner_dismiss_cd">Dêccartâh abiço de paquete de IA locâh</string>
+    <string name="add_expense_recurrence_title">Frecuençia</string>
+    <string name="add_expense_recurrence_supporting">Lô nuebô cargô çe añadirán automáticamente al abrîh er grupo.</string>
+    <string name="expense_recurrence_option_none">No çe repite</string>
+    <string name="expense_recurrence_option_weekly">Çemanâh</string>
+    <string name="expense_recurrence_option_monthly">Mençuâh</string>
+    <string name="expense_recurrence_badge_weekly">Çemanâh</string>
+    <string name="expense_recurrence_badge_monthly">Mençuâh</string>
+    <string name="expense_recurrence_detail_weekly">Çe repite cá çemana</string>
+    <string name="expense_recurrence_detail_monthly">Çe repite cá mê</string>
+    <string name="expense_review_recurrence">Frecuençia</string>
+    <string name="expense_detail_recurrence_label">Gâtto recurrente</string>
+    <string name="expense_stop_recurrence_action">Detenêh repetiçión</string>
+    <string name="expense_stop_recurrence_success">Çe a detenío la repetiçión</string>
+    <string name="expense_stop_recurrence_error">No çe pudo detenêh la repetiçión</string>
 </resources>

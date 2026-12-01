@@ -6,6 +6,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.sheet
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.CurrencyUiModel
 import es.pedrazamiguez.splittrip.core.logging.MonetizationTelemetry
 import es.pedrazamiguez.splittrip.core.logging.TelemetryTracker
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
 import es.pedrazamiguez.splittrip.domain.enums.GroupContext
 import es.pedrazamiguez.splittrip.domain.exception.CannotRemoveMemberException
 import es.pedrazamiguez.splittrip.domain.model.Group
@@ -48,6 +49,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import java.math.BigDecimal
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -571,15 +573,46 @@ class CreateEditGroupViewModelTest {
             advanceUntilIdle()
             val initialStep = viewModel.uiState.value.currentStep
 
+            onEvent(CreateEditGroupUiEvent.NameChanged("Summer Trip"))
             onEvent(CreateEditGroupUiEvent.NextStep)
 
             val newStep = viewModel.uiState.value.currentStep
             assertTrue(newStep != initialStep)
+            assertEquals(CreateEditGroupStep.CONTEXT, newStep)
         }
+
+        @Test
+        fun `NextStep on INFO with blank groupName keeps step at INFO and marks isNameValid false`() =
+            runTest(testDispatcher) {
+                advanceUntilIdle()
+                assertEquals(CreateEditGroupStep.INFO, viewModel.uiState.value.currentStep)
+                assertTrue(viewModel.uiState.value.isNameValid)
+
+                onEvent(CreateEditGroupUiEvent.NextStep)
+
+                assertEquals(CreateEditGroupStep.INFO, viewModel.uiState.value.currentStep)
+                assertFalse(viewModel.uiState.value.isNameValid)
+            }
+
+        @Test
+        fun `NextStep advances to CONTEXT after entering a valid groupName following validation failure`() =
+            runTest(testDispatcher) {
+                advanceUntilIdle()
+                onEvent(CreateEditGroupUiEvent.NextStep)
+                assertEquals(CreateEditGroupStep.INFO, viewModel.uiState.value.currentStep)
+                assertFalse(viewModel.uiState.value.isNameValid)
+
+                onEvent(CreateEditGroupUiEvent.NameChanged("Summer Trip"))
+                assertTrue(viewModel.uiState.value.isNameValid)
+
+                onEvent(CreateEditGroupUiEvent.NextStep)
+                assertEquals(CreateEditGroupStep.CONTEXT, viewModel.uiState.value.currentStep)
+            }
 
         @Test
         fun `JumpToStep navigates to the target step`() = runTest(testDispatcher) {
             advanceUntilIdle()
+            onEvent(CreateEditGroupUiEvent.NameChanged("Summer Trip"))
             onEvent(CreateEditGroupUiEvent.NextStep)
             onEvent(CreateEditGroupUiEvent.NextStep)
             val steps = viewModel.uiState.value.steps
@@ -1504,6 +1537,63 @@ class CreateEditGroupViewModelTest {
             advanceUntilIdle()
 
             assertEquals(GroupContext.EVERYDAY, viewModel.uiState.value.groupContext)
+        }
+    }
+
+    @Nested
+    inner class GroupBudgetEvents {
+
+        @Test
+        fun `BudgetAmountChanged validates blank valid decimal invalid and sub-atomic values`() =
+            runTest(testDispatcher) {
+                viewModel.init(null)
+                advanceUntilIdle()
+                viewModel.onEvent(CreateEditGroupUiEvent.CurrencySelected("USD")) {}
+
+                viewModel.onEvent(CreateEditGroupUiEvent.BudgetAmountChanged("")) {}
+                assertTrue(viewModel.uiState.value.isBudgetAmountValid)
+
+                viewModel.onEvent(CreateEditGroupUiEvent.BudgetAmountChanged("250.50")) {}
+                assertTrue(viewModel.uiState.value.isBudgetAmountValid)
+
+                viewModel.onEvent(CreateEditGroupUiEvent.BudgetAmountChanged("abc")) {}
+                assertFalse(viewModel.uiState.value.isBudgetAmountValid)
+
+                viewModel.onEvent(CreateEditGroupUiEvent.BudgetAmountChanged("0.001")) {}
+                assertFalse(viewModel.uiState.value.isBudgetAmountValid)
+            }
+
+        @Test
+        fun `CurrencySelected revalidates budgetAmountInput against new currency decimalDigits`() =
+            runTest(testDispatcher) {
+                viewModel.init(null)
+                advanceUntilIdle()
+
+                viewModel.onEvent(CreateEditGroupUiEvent.CurrencySelected("USD")) {}
+                viewModel.onEvent(CreateEditGroupUiEvent.BudgetAmountChanged("0.25")) {}
+                assertTrue(viewModel.uiState.value.isBudgetAmountValid)
+
+                viewModel.onEvent(CreateEditGroupUiEvent.CurrencySelected("JPY")) {}
+                assertFalse(viewModel.uiState.value.isBudgetAmountValid)
+            }
+
+        @Test
+        fun `BudgetCycleSelected and edit pre-fill hydrate budget fields`() = runTest(testDispatcher) {
+            val budget = BigDecimal("500.00")
+            every { groupUiMapper.formatBudgetAmountForInput(budget) } returns "500"
+            coEvery { getGroupByIdUseCase(testGroupId) } returns testGroup.copy(
+                budgetAmount = budget,
+                budgetCycle = BudgetCycle.MONTHLY
+            )
+
+            viewModel.init(testGroupId)
+            advanceUntilIdle()
+
+            assertEquals("500", viewModel.uiState.value.budgetAmountInput)
+            assertEquals(BudgetCycle.MONTHLY, viewModel.uiState.value.budgetCycle)
+
+            viewModel.onEvent(CreateEditGroupUiEvent.BudgetCycleSelected(BudgetCycle.TOTAL_TRIP)) {}
+            assertEquals(BudgetCycle.TOTAL_TRIP, viewModel.uiState.value.budgetCycle)
         }
     }
 }

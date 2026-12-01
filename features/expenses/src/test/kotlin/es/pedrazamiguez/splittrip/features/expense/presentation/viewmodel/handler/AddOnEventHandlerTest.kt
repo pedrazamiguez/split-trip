@@ -1667,5 +1667,57 @@ class AddOnEventHandlerTest {
                 emittedActions
             )
         }
+
+        @Test
+        fun `calculatedGroupAmount for large foreign add-on remains canonical in Spanish locale`() = runTest {
+            val spanishLocaleProvider = mockk<LocaleProvider>()
+            every { spanishLocaleProvider.getCurrentLocale() } returns Locale.forLanguageTag("es-ES")
+            val spanishFormattingHelper = FormattingHelper(spanishLocaleProvider)
+            val spanishResourceProvider = mockk<ResourceProvider>(relaxed = true)
+            val splitPreviewService = SplitPreviewServiceImpl()
+            val exchangeRateCalculationService = ExchangeRateCalculationServiceImpl()
+            val expenseCalculatorService = ExpenseCalculatorServiceImpl()
+            val addOnExchangeRateDelegate = AddOnExchangeRateDelegate(
+                exchangeRateCalculationService = exchangeRateCalculationService,
+                expenseCalculatorService = expenseCalculatorService,
+                splitPreviewService = splitPreviewService,
+                getExchangeRateUseCase = getExchangeRateUseCase,
+                previewCashExchangeRateUseCase = previewCashExchangeRateUseCase
+            )
+            val addOnCrudDelegate = AddOnCrudDelegate(
+                addExpenseOptionsMapper = AddExpenseOptionsUiMapper(
+                    spanishResourceProvider,
+                    spanishFormattingHelper
+                ),
+                exchangeRateDelegate = addOnExchangeRateDelegate
+            )
+            val spanishHandler = AddOnEventHandler(
+                addOnCalculationService = AddOnCalculationServiceImpl(),
+                exchangeRateCalculationService = exchangeRateCalculationService,
+                expenseCalculatorService = expenseCalculatorService,
+                splitPreviewService = splitPreviewService,
+                formattingHelper = spanishFormattingHelper,
+                exchangeRateDelegate = addOnExchangeRateDelegate,
+                addOnCrudDelegate = addOnCrudDelegate
+            )
+
+            uiState.value = baseState.copy(
+                selectedPaymentMethod = cardMethod,
+                availableCurrencies = persistentListOf(eurCurrency, usdCurrency)
+            )
+            coEvery { getExchangeRateUseCase("EUR", "USD") } returns ExchangeRateWithStaleness(
+                rate = BigDecimal("1.0"),
+                isStale = false
+            )
+
+            spanishHandler.bind(uiState, actions, this)
+            spanishHandler.handleAddOnAdded(AddOnType.FEE)
+            val addOnId = uiState.value.addOns[0].id
+            spanishHandler.handleCurrencySelected(addOnId, "USD")
+            advanceUntilIdle()
+            spanishHandler.handleAmountChanged(addOnId, "1000")
+
+            assertEquals("1000.00", uiState.value.addOns[0].calculatedGroupAmount)
+        }
     }
 }

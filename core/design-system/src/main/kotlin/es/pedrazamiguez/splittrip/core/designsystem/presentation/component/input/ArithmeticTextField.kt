@@ -24,12 +24,15 @@ import androidx.compose.ui.text.input.VisualTransformation
 import es.pedrazamiguez.splittrip.core.designsystem.constant.UiConstants
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.rememberLocale
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatForDisplay
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatForEditing
 import es.pedrazamiguez.splittrip.domain.converter.CurrencyConverter
 import es.pedrazamiguez.splittrip.domain.service.calculator.ExpressionCalculatorService
 import es.pedrazamiguez.splittrip.domain.service.calculator.ExpressionResult
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.util.Locale
+
+private val SINGLE_DECIMAL_REGEX = Regex("^-?([0-9]+[.,][0-9]+|[0-9]+|[.,][0-9]+)$")
 
 @Suppress("LongMethod", "LongParameterList", "CognitiveComplexMethod", "CyclomaticComplexMethod")
 @Composable
@@ -49,6 +52,7 @@ fun ArithmeticTextField(
     suffix: @Composable (() -> Unit)? = null,
     supportingText: String? = null,
     isError: Boolean = false,
+    isRequired: Boolean = false,
     requirePositive: Boolean = false,
     enabled: Boolean = true,
     readOnly: Boolean = false,
@@ -69,22 +73,41 @@ fun ArithmeticTextField(
 ) {
     val fieldId = remember { Any() }
     var isFocused by remember { mutableStateOf(false) }
+    val locale = rememberLocale()
+    val currentLocale by rememberUpdatedState(locale)
+    val initialEditableValue = resolveEditableValue(
+        value = value,
+        locale = locale,
+        maxDecimalPlaces = maxDecimalPlaces
+    )
     var textFieldValue by remember {
-        mutableStateOf(TextFieldValue(text = value, selection = TextRange(value.length)))
+        mutableStateOf(
+            TextFieldValue(
+                text = initialEditableValue,
+                selection = TextRange(initialEditableValue.length)
+            )
+        )
     }
     var evaluationResult by remember {
-        mutableStateOf<ExpressionResult?>(evaluator.evaluate(value))
+        mutableStateOf<ExpressionResult?>(evaluator.evaluate(initialEditableValue))
     }
     var lastEmittedValue by remember { mutableStateOf(value) }
     val currentOnValueChange by rememberUpdatedState(onValueChange)
     val currentMaxDecimalPlaces by rememberUpdatedState(maxDecimalPlaces)
     val keyboardState = LocalArithmeticKeyboardState.current
-    val locale = rememberLocale()
 
-    LaunchedEffect(value, isFocused) {
+    LaunchedEffect(value, isFocused, locale, maxDecimalPlaces) {
         if (!isFocused) {
-            textFieldValue = TextFieldValue(text = value, selection = TextRange(value.length))
-            evaluationResult = evaluator.evaluate(value)
+            val editableText = resolveEditableValue(
+                value = value,
+                locale = locale,
+                maxDecimalPlaces = maxDecimalPlaces
+            )
+            textFieldValue = TextFieldValue(
+                text = editableText,
+                selection = TextRange(editableText.length)
+            )
+            evaluationResult = evaluator.evaluate(editableText)
             lastEmittedValue = value
         }
     }
@@ -110,10 +133,18 @@ fun ArithmeticTextField(
         val res = evaluator.evaluate(textFieldValue.text)
         evaluationResult = res
         if (res is ExpressionResult.Success) {
-            val rawValue = formatEvaluatedValue(res.value, currentMaxDecimalPlaces)
-            lastEmittedValue = rawValue
-            currentOnValueChange(rawValue)
-            textFieldValue = TextFieldValue(text = rawValue, selection = TextRange(rawValue.length))
+            val canonicalValue = formatEvaluatedValue(res.value, currentMaxDecimalPlaces)
+            val editableText = formatCommittedEditableValue(
+                value = res.value,
+                locale = currentLocale,
+                maxDecimalPlaces = currentMaxDecimalPlaces
+            )
+            lastEmittedValue = canonicalValue
+            currentOnValueChange(canonicalValue)
+            textFieldValue = TextFieldValue(
+                text = editableText,
+                selection = TextRange(editableText.length)
+            )
         } else {
             lastEmittedValue = textFieldValue.text
             currentOnValueChange(textFieldValue.text)
@@ -225,13 +256,18 @@ fun ArithmeticTextField(
         },
         modifier = modifier.onFocusChanged {
             if (it.isFocused && !isFocused) {
+                val editableText = resolveEditableValue(
+                    value = value,
+                    locale = currentLocale,
+                    maxDecimalPlaces = currentMaxDecimalPlaces
+                )
                 val selection = if (moveCursorToEndOnFocus) {
-                    TextRange(value.length)
+                    TextRange(editableText.length)
                 } else {
                     TextRange.Zero
                 }
-                textFieldValue = TextFieldValue(text = value, selection = selection)
-                evaluationResult = evaluator.evaluate(value)
+                textFieldValue = TextFieldValue(text = editableText, selection = selection)
+                evaluationResult = evaluator.evaluate(editableText)
                 lastEmittedValue = value
             } else if (!it.isFocused && isFocused) {
                 commitResult()
@@ -246,6 +282,7 @@ fun ArithmeticTextField(
         suffix = suffix,
         supportingText = supportingText,
         isError = effectiveIsError,
+        isRequired = isRequired,
         enabled = enabled,
         readOnly = readOnly,
         singleLine = singleLine,
@@ -265,7 +302,15 @@ fun ArithmeticTextField(
     )
 }
 
-private fun resolveDisplayValue(
+private fun parseSingleDecimalOrNull(value: String): BigDecimal? {
+    if (value.isBlank()) return null
+    val trimmed = value.trim()
+    trimmed.toBigDecimalOrNull()?.let { return it }
+    if (!SINGLE_DECIMAL_REGEX.matches(trimmed)) return null
+    return CurrencyConverter.normalizeAmountString(trimmed).toBigDecimalOrNull()
+}
+
+internal fun resolveDisplayValue(
     value: String,
     displayValue: String?,
     locale: Locale,
@@ -273,12 +318,32 @@ private fun resolveDisplayValue(
     minDecimalPlaces: Int
 ): String {
     if (displayValue != null) return displayValue
-    return value.toBigDecimalOrNull()?.stripTrailingZeros()?.formatForDisplay(
+    return parseSingleDecimalOrNull(value)?.stripTrailingZeros()?.formatForDisplay(
         locale = locale,
         maxDecimalPlaces = maxDecimalPlaces,
         minDecimalPlaces = minDecimalPlaces
     ) ?: value
 }
+
+internal fun resolveEditableValue(
+    value: String,
+    locale: Locale,
+    maxDecimalPlaces: Int
+): String = parseSingleDecimalOrNull(value)?.formatForEditing(
+    locale = locale,
+    maxDecimalPlaces = maxDecimalPlaces,
+    minDecimalPlaces = 0
+) ?: value
+
+internal fun formatCommittedEditableValue(
+    value: BigDecimal,
+    locale: Locale,
+    maxDecimalPlaces: Int
+): String = value.formatForEditing(
+    locale = locale,
+    maxDecimalPlaces = maxDecimalPlaces,
+    minDecimalPlaces = 0
+)
 
 internal fun formatEvaluatedValue(
     value: BigDecimal,

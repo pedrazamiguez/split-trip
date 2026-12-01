@@ -432,7 +432,11 @@ class SplitEventHandler(
             if (!uiModel.isExcluded && share != null) {
                 val pct = share.percentage ?: BigDecimal.ZERO
                 uiModel.copy(
-                    percentageInput = formattingHelper.formatPercentageForDisplay(pct),
+                    percentageInput = formattingHelper.formatForEditing(
+                        value = pct,
+                        maxDecimalPlaces = 2,
+                        minDecimalPlaces = 0
+                    ),
                     amountCents = share.amountCents,
                     formattedAmount = if (sourceAmountCents > 0) {
                         formattingHelper.formatCentsWithCurrency(share.amountCents, currencyCode)

@@ -54,14 +54,16 @@ fun GroupsFeature(
             when (action) {
                 is GroupsUiAction.ShowDeleteSuccess,
                 is GroupsUiAction.ShowArchiveSuccess,
-                is GroupsUiAction.ShowLeaveSuccess -> pillController.showPill(
+                is GroupsUiAction.ShowLeaveSuccess,
+                is GroupsUiAction.ShowBudgetUpdateSuccess -> pillController.showPill(
                     message = action.message.asString(context),
                     style = TopPillStyle.SUCCESS
                 )
                 is GroupsUiAction.ShowLoadError,
                 is GroupsUiAction.ShowDeleteError,
                 is GroupsUiAction.ShowArchiveError,
-                is GroupsUiAction.ShowLeaveError -> pillController.showPill(
+                is GroupsUiAction.ShowLeaveError,
+                is GroupsUiAction.ShowBudgetUpdateError -> pillController.showPill(
                     message = action.message.asString(context),
                     style = TopPillStyle.ERROR
                 )
@@ -101,6 +103,24 @@ fun GroupsFeature(
         },
         onEditGroup = { groupId ->
             navController.navigate(Routes.editGroupRoute(groupId))
+        },
+        onConfigureBudget = { groupId ->
+            groupsViewModel.onEvent(GroupsUiEvent.ConfigureBudget(groupId))
+        },
+        onBudgetAmountChanged = { input ->
+            groupsViewModel.onEvent(GroupsUiEvent.BudgetAmountChanged(input))
+        },
+        onBudgetCycleSelected = { cycle ->
+            groupsViewModel.onEvent(GroupsUiEvent.BudgetCycleSelected(cycle))
+        },
+        onSaveBudget = {
+            groupsViewModel.onEvent(GroupsUiEvent.SaveBudget)
+        },
+        onClearBudget = {
+            groupsViewModel.onEvent(GroupsUiEvent.ClearBudget)
+        },
+        onDismissBudgetSheet = {
+            groupsViewModel.onEvent(GroupsUiEvent.DismissBudgetSheet)
         },
         onManageSubunits = { groupId ->
             navController.navigate(Routes.manageSubunitsRoute(groupId))

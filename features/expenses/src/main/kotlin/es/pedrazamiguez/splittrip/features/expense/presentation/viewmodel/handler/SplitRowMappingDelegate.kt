@@ -178,7 +178,7 @@ class SplitRowMappingDelegate(
             val pct = share?.percentage ?: BigDecimal.ZERO
             val amountCents = share?.amountCents ?: 0L
             uiModel.copy(
-                percentageInput = formattingHelper.formatPercentageForDisplay(pct),
+                percentageInput = formattingHelper.formatForEditing(pct, maxDecimalPlaces = 2, minDecimalPlaces = 0),
                 amountCents = amountCents,
                 formattedAmount = formatAmountOrEmpty(amountCents, ctx.sourceAmountCents, ctx.currencyCode)
             )

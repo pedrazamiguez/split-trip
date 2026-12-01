@@ -4,7 +4,10 @@ import es.pedrazamiguez.splittrip.core.performance.PerformanceMonitor
 import es.pedrazamiguez.splittrip.core.performance.PerformanceTraces
 import es.pedrazamiguez.splittrip.data.sync.DeltaSyncParams
 import es.pedrazamiguez.splittrip.data.sync.KeyedSubscriptionTracker
+import es.pedrazamiguez.splittrip.data.sync.SyncCreateParams
 import es.pedrazamiguez.splittrip.data.sync.SyncTeardownCoordinator
+import es.pedrazamiguez.splittrip.data.sync.syncCreateToCloud
+import es.pedrazamiguez.splittrip.data.sync.syncDeletionToCloud
 import es.pedrazamiguez.splittrip.data.sync.syncGroupCollectionDelta
 import es.pedrazamiguez.splittrip.data.sync.trackSubscription
 import es.pedrazamiguez.splittrip.domain.datasource.cloud.CloudExpenseDataSource
@@ -86,24 +89,20 @@ class ExpenseRepositoryImpl(
             localExpenseDataSource.saveExpense(expenseWithMetadata)
 
             // Sync to cloud in background
-            syncScope.launch {
-                try {
-                    cloudExpenseDataSource.addExpense(groupId, expenseWithMetadata)
-                    localExpenseDataSource.updateSyncStatus(expenseWithMetadata.id, SyncStatus.SYNCED)
-                    Timber.d("Expense synced to cloud: ${expenseWithMetadata.id}")
-                    scheduleReceiptUpload(expenseWithMetadata)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    // Only downgrade to SYNC_FAILED if the snapshot listener has not already
-                    // confirmed the entity as SYNCED (guards against the ACK-loss race condition).
-                    val currentStatus = localExpenseDataSource.getExpenseById(expenseWithMetadata.id)?.syncStatus
-                    if (currentStatus == SyncStatus.PENDING_SYNC) {
-                        localExpenseDataSource.updateSyncStatus(expenseWithMetadata.id, SyncStatus.SYNC_FAILED)
-                    }
-                    Timber.w(e, "Failed to sync expense to cloud")
-                }
-            }
+            syncCreateToCloud(
+                scope = syncScope,
+                entityId = expenseWithMetadata.id,
+                params = SyncCreateParams(
+                    cloudWrite = { cloudExpenseDataSource.addExpense(groupId, expenseWithMetadata) },
+                    updateSyncStatus = { id, status -> localExpenseDataSource.updateSyncStatus(id, status) },
+                    getCurrentSyncStatus = { id ->
+                        localExpenseDataSource.getExpenseById(id)?.syncStatus ?: SyncStatus.SYNCED
+                    },
+                    entityLabel = "expense",
+                    performanceMonitor = performanceMonitor,
+                    onAfterCloudWrite = { scheduleReceiptUpload(expenseWithMetadata) }
+                )
+            )
         }
     }
 
@@ -357,7 +356,6 @@ class ExpenseRepositoryImpl(
         }
     }
 
-    @Suppress("CyclomaticComplexMethod", "CognitiveComplexMethod")
     private fun launchCloudExpenseDeletion(
         syncScope: CoroutineScope,
         cloudExpenseDataSource: CloudExpenseDataSource,
@@ -366,26 +364,19 @@ class ExpenseRepositoryImpl(
         expenseId: String,
         remoteUrl: String?
     ) {
-        syncScope.launch {
-            try {
-                cloudExpenseDataSource.deleteExpense(groupId, expenseId)
-                Timber.d("Expense deletion synced to cloud: $expenseId")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.w(e, "Failed to sync expense deletion to cloud, will retry later")
-            }
-
-            if (remoteUrl != null) {
-                try {
-                    cloudStorageDataSource.deleteReceipt(expenseId)
-                    Timber.d("Cloud receipt deletion synced to cloud: $expenseId")
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Timber.w(e, "Failed to delete remote receipt for expense $expenseId")
-                }
-            }
+        syncDeletionToCloud(
+            scope = syncScope,
+            entityId = expenseId,
+            cloudDelete = { cloudExpenseDataSource.deleteExpense(groupId, expenseId) },
+            entityLabel = "expense"
+        )
+        if (remoteUrl != null) {
+            syncDeletionToCloud(
+                scope = syncScope,
+                entityId = expenseId,
+                cloudDelete = { cloudStorageDataSource.deleteReceipt(expenseId) },
+                entityLabel = "expense receipt"
+            )
         }
     }
 
@@ -505,20 +496,18 @@ class ExpenseRepositoryImpl(
     }
 
     private fun syncReSplitExpenseToCloud(groupId: String, updatedExpense: Expense) {
-        syncScope.launch {
-            try {
-                cloudExpenseDataSource.addExpense(groupId, updatedExpense)
-                localExpenseDataSource.updateSyncStatus(updatedExpense.id, SyncStatus.SYNCED)
-                Timber.d("Re-split expense synced to cloud: ${updatedExpense.id}")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                val currentStatus = localExpenseDataSource.getExpenseById(updatedExpense.id)?.syncStatus
-                if (currentStatus == SyncStatus.PENDING_SYNC) {
-                    localExpenseDataSource.updateSyncStatus(updatedExpense.id, SyncStatus.SYNC_FAILED)
-                }
-                Timber.e(e, "Failed to sync re-split expense ${updatedExpense.id}")
-            }
-        }
+        syncCreateToCloud(
+            scope = syncScope,
+            entityId = updatedExpense.id,
+            params = SyncCreateParams(
+                cloudWrite = { cloudExpenseDataSource.addExpense(groupId, updatedExpense) },
+                updateSyncStatus = { id, status -> localExpenseDataSource.updateSyncStatus(id, status) },
+                getCurrentSyncStatus = { id ->
+                    localExpenseDataSource.getExpenseById(id)?.syncStatus ?: SyncStatus.SYNCED
+                },
+                entityLabel = "re-split expense",
+                performanceMonitor = performanceMonitor
+            )
+        )
     }
 }

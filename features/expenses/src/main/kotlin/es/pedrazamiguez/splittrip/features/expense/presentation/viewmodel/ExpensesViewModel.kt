@@ -8,6 +8,8 @@ import es.pedrazamiguez.splittrip.core.logging.TelemetryTracker
 import es.pedrazamiguez.splittrip.domain.enums.GroupStatus
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
+import es.pedrazamiguez.splittrip.domain.model.Expense
 import es.pedrazamiguez.splittrip.domain.model.ExpenseFilterCriteria
 import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
 import es.pedrazamiguez.splittrip.domain.service.ExpenseFilterService
@@ -22,6 +24,7 @@ import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.event.
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.ExpensesUiState
 import java.time.LocalDate
 import java.time.LocalDateTime
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +54,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
+@Suppress("LongParameterList")
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 class ExpensesViewModel(
     private val useCases: ExpensesUseCases,
@@ -62,10 +66,18 @@ class ExpensesViewModel(
     private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
 
+    private data class RecurringTemplateKey(
+        val id: String,
+        val frequency: RecurrenceFrequency,
+        val lastMaterializedAt: LocalDateTime?
+    )
+
     internal var savedScrollPosition = ScrollPosition()
     private val _selectedGroupId = MutableStateFlow<String?>(null)
     private val _refreshTrigger = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val _filterCriteria = MutableStateFlow(ExpenseFilterCriteria())
+    private var lastMaterializedGroupId: String? = null
+    private var lastMaterializedTemplateSignature: Set<RecurringTemplateKey>? = null
 
     // Actions for one-shot events like success/error messages
     private val _actions = MutableSharedFlow<ExpensesUiAction>()
@@ -148,6 +160,7 @@ class ExpensesViewModel(
                             groupMemberIds = groupMemberIds
                         )
                     )
+                    maybeMaterializeRecurringTemplates(groupId = groupId, expenses = expenses)
                     ExpenseCalculationResult(
                         mappedGroups = mappedGroups,
                         isArchived = isArchived,
@@ -256,6 +269,7 @@ class ExpensesViewModel(
     fun onEvent(event: ExpensesUiEvent) {
         when (event) {
             ExpensesUiEvent.LoadExpenses -> {
+                lastMaterializedGroupId = null
                 viewModelScope.launch { _refreshTrigger.emit(Unit) }
             }
 
@@ -268,6 +282,7 @@ class ExpensesViewModel(
 
             is ExpensesUiEvent.DeleteExpense -> handleDeleteExpense(event.expenseId)
             is ExpensesUiEvent.CancelExpense -> handleCancelExpense(event.expenseId)
+            is ExpensesUiEvent.StopRecurrence -> handleStopRecurrence(event.expenseId)
             ExpensesUiEvent.ExpenseAdded -> {
                 viewModelScope.launch { _actions.emit(ExpensesUiAction.ScrollToTop) }
             }
@@ -289,6 +304,8 @@ class ExpensesViewModel(
     fun setSelectedGroup(groupId: String?) {
         if (groupId != _selectedGroupId.value) {
             _filterCriteria.value = ExpenseFilterCriteria()
+            lastMaterializedGroupId = null
+            lastMaterializedTemplateSignature = null
             _selectedGroupId.value = groupId
         }
     }
@@ -329,7 +346,8 @@ class ExpensesViewModel(
                 }
                 val updatedExpense = domainExpense.copy(
                     paymentStatus = PaymentStatus.CANCELLED,
-                    refundedAt = LocalDateTime.now()
+                    refundedAt = LocalDateTime.now(),
+                    recurrenceFrequency = RecurrenceFrequency.NONE
                 )
                 useCases.updateExpenseUseCase(
                     groupId = groupId,
@@ -359,6 +377,65 @@ class ExpensesViewModel(
                         UiText.StringResource(R.string.error_cancelling_expense)
                     )
                 )
+            }
+        }
+    }
+
+    private fun handleStopRecurrence(expenseId: String) {
+        val groupId = _selectedGroupId.value ?: return
+        viewModelScope.launch {
+            useCases.stopExpenseRecurrenceUseCase(groupId, expenseId)
+                .onSuccess {
+                    _actions.emit(
+                        ExpensesUiAction.ShowStopRecurrenceSuccess(
+                            UiText.StringResource(R.string.expense_stop_recurrence_success)
+                        )
+                    )
+                }
+                .onFailure { e ->
+                    Timber.e(e, "Failed to stop expense recurrence: $expenseId")
+                    _actions.emit(
+                        ExpensesUiAction.ShowStopRecurrenceError(
+                            UiText.StringResource(R.string.expense_stop_recurrence_error)
+                        )
+                    )
+                }
+        }
+    }
+
+    private fun maybeMaterializeRecurringTemplates(
+        groupId: String,
+        expenses: List<Expense>
+    ) {
+        val signature = expenses
+            .asSequence()
+            .filter {
+                it.recurrenceFrequency.isRecurring &&
+                    it.paymentStatus != PaymentStatus.CANCELLED &&
+                    it.recurringSourceExpenseId == null
+            }
+            .map { template ->
+                RecurringTemplateKey(
+                    id = template.id,
+                    frequency = template.recurrenceFrequency,
+                    lastMaterializedAt = template.lastMaterializedAt
+                )
+            }
+            .toSet()
+
+        if (groupId != lastMaterializedGroupId ||
+            (signature.isNotEmpty() && signature != lastMaterializedTemplateSignature)
+        ) {
+            lastMaterializedGroupId = groupId
+            lastMaterializedTemplateSignature = signature
+            viewModelScope.launch {
+                try {
+                    useCases.materializeRecurringExpensesUseCase(groupId)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.w(e, "Failed to materialize recurring expenses for group $groupId")
+                }
             }
         }
     }

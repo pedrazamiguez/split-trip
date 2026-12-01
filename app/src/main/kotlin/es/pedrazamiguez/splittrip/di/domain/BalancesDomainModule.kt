@@ -18,6 +18,7 @@ import es.pedrazamiguez.splittrip.domain.service.CashDebtScalingService
 import es.pedrazamiguez.splittrip.domain.service.DebtSimplificationService
 import es.pedrazamiguez.splittrip.domain.service.ExpenseCalculatorService
 import es.pedrazamiguez.splittrip.domain.service.ExpenseFilterService
+import es.pedrazamiguez.splittrip.domain.service.GroupBudgetPacingService
 import es.pedrazamiguez.splittrip.domain.service.GroupMembershipService
 import es.pedrazamiguez.splittrip.domain.service.PocketDebtDistributionService
 import es.pedrazamiguez.splittrip.domain.service.RemainderDistributionService
@@ -25,6 +26,7 @@ import es.pedrazamiguez.splittrip.domain.service.SettlementReconciliationService
 import es.pedrazamiguez.splittrip.domain.service.SpendingInsightsService
 import es.pedrazamiguez.splittrip.domain.service.impl.CashDebtScalingServiceImpl
 import es.pedrazamiguez.splittrip.domain.service.impl.DebtSimplificationServiceImpl
+import es.pedrazamiguez.splittrip.domain.service.impl.GroupBudgetPacingServiceImpl
 import es.pedrazamiguez.splittrip.domain.service.impl.PocketDebtDistributionServiceImpl
 import es.pedrazamiguez.splittrip.domain.service.impl.SettlementReconciliationServiceImpl
 import es.pedrazamiguez.splittrip.domain.service.impl.SpendingInsightsServiceImpl
@@ -222,7 +224,8 @@ val balancesDomainModule = module {
             getMemberBalancesFlowUseCase = get<GetMemberBalancesFlowUseCase>(),
             getSettlementSuggestionsUseCase = get<GetSettlementSuggestionsUseCase>(),
             getMemberProfilesUseCase = get<GetMemberProfilesUseCase>(),
-            appConfigService = get<AppConfigService>()
+            appConfigService = get<AppConfigService>(),
+            groupBudgetPacingService = get<GroupBudgetPacingService>()
         )
     }
 
@@ -241,12 +244,21 @@ val balancesDomainModule = module {
         )
     }
 
+    factory<GroupBudgetPacingService> {
+        val addOnCalculationService = get<AddOnCalculationService>()
+        GroupBudgetPacingServiceImpl(
+            addOnCalculationService = addOnCalculationService
+        )
+    }
+
     factory<SpendingInsightsService> {
         val addOnCalculationService = get<AddOnCalculationService>()
         val remainderDistributionService = get<RemainderDistributionService>()
+        val groupBudgetPacingService = get<GroupBudgetPacingService>()
         SpendingInsightsServiceImpl(
             addOnCalculationService = addOnCalculationService,
-            remainderDistributionService = remainderDistributionService
+            remainderDistributionService = remainderDistributionService,
+            groupBudgetPacingService = groupBudgetPacingService
         )
     }
 

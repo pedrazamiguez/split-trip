@@ -30,7 +30,8 @@ data class GroupUiModel(
     val members: ImmutableList<GroupMemberUiModel> = persistentListOf(),
     val status: GroupStatus = GroupStatus.ACTIVE,
     val createdBy: String = "",
-    val context: GroupContext = GroupContext.TRAVEL
+    val context: GroupContext = GroupContext.TRAVEL,
+    val formattedBudget: String? = null
 ) {
     companion object {
         /** Maximum number of avatar circles shown in the hero card avatar stack. */

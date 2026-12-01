@@ -1,5 +1,6 @@
 package es.pedrazamiguez.splittrip.domain.service.impl
 
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
 import es.pedrazamiguez.splittrip.domain.model.CashWithdrawal
 import es.pedrazamiguez.splittrip.domain.model.DailySpendingPoint
@@ -10,6 +11,7 @@ import es.pedrazamiguez.splittrip.domain.model.SpendingInsightsPeriod
 import es.pedrazamiguez.splittrip.domain.model.Subunit
 import es.pedrazamiguez.splittrip.domain.model.User
 import es.pedrazamiguez.splittrip.domain.service.AddOnCalculationService
+import es.pedrazamiguez.splittrip.domain.service.GroupBudgetPacingService
 import es.pedrazamiguez.splittrip.domain.service.RemainderDistributionService
 import es.pedrazamiguez.splittrip.domain.service.SpendingInsightsService
 import es.pedrazamiguez.splittrip.domain.service.insights.EligibleInsightExpense
@@ -23,7 +25,9 @@ import java.time.temporal.ChronoUnit
 
 class SpendingInsightsServiceImpl(
     private val addOnCalculationService: AddOnCalculationService,
-    remainderDistributionService: RemainderDistributionService
+    remainderDistributionService: RemainderDistributionService,
+    private val groupBudgetPacingService: GroupBudgetPacingService =
+        GroupBudgetPacingServiceImpl(addOnCalculationService)
 ) : SpendingInsightsService {
 
     private val breakdownCalculator = SpendingInsightsEntityBreakdownCalculator(remainderDistributionService)
@@ -62,7 +66,10 @@ class SpendingInsightsServiceImpl(
         currentUserId: String?,
         today: LocalDate,
         withdrawals: List<CashWithdrawal>,
-        isFiltered: Boolean
+        isFiltered: Boolean,
+        budgetAmount: BigDecimal?,
+        budgetCycle: BudgetCycle,
+        budgetExpenses: List<Expense>
     ): GroupSpendingInsights {
         val eligibleExpenses = filterEligibleExpenses(expenses, today)
         val datedEligibleDates = eligibleExpenses.mapNotNull { it.date }
@@ -85,6 +92,14 @@ class SpendingInsightsServiceImpl(
             totalSpentCents = totalSpentCents
         )
         val memberAndEntity = breakdownCalculator.calculate(eligiblePeriodExpenses, subunits, groupMemberIds)
+        val budgetProgress = groupBudgetPacingService.calculateProgress(
+            budgetAmount = budgetAmount,
+            budgetCycle = budgetCycle,
+            currency = currency,
+            expenses = budgetExpenses,
+            period = period,
+            today = today
+        )
 
         return GroupSpendingInsights(
             groupId = groupId,
@@ -105,7 +120,8 @@ class SpendingInsightsServiceImpl(
             entityBreakdown = memberAndEntity.entityBreakdown,
             hasSubunits = memberAndEntity.hasSubunits,
             memberProfiles = memberProfiles,
-            currentUserId = currentUserId
+            currentUserId = currentUserId,
+            budgetProgress = budgetProgress
         )
     }
 

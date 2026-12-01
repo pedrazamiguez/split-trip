@@ -128,6 +128,7 @@ class FirebaseAppConfigRepositoryTest {
         assertEquals(180L, repository.adInterstitialMinIntervalSeconds.value)
         assertEquals(true, repository.inAppUpdatesEnabled.value)
         assertEquals(950_000L, repository.minSupportedVersionCode.value)
+        assertEquals(emptySet<String>(), repository.proAllowlistEmailHashes.value)
         assertEquals(false, repository.autoForcePatchUpdates.value)
         assertEquals(setOf(1_001_000L, 1_002_000L), repository.optionalUpdateVersionCodes.value)
         assertEquals(48L, repository.optionalUpdateCooldownHours.value)
@@ -252,6 +253,7 @@ class FirebaseAppConfigRepositoryTest {
         every { firebaseRemoteConfig.getString("auto_force_patch_updates") } returns ""
         every { firebaseRemoteConfig.getString("optional_update_version_codes") } returns ""
         every { firebaseRemoteConfig.getLong("optional_update_cooldown_hours") } returns 0L
+        every { firebaseRemoteConfig.getString("pro_allowlist_email_hashes") } returns ""
 
         val fallbackRepo = FirebaseAppConfigRepository(firebaseRemoteConfig)
 
@@ -274,6 +276,7 @@ class FirebaseAppConfigRepositoryTest {
         assertEquals(true, fallbackRepo.autoForcePatchUpdates.value)
         assertEquals(emptySet<Long>(), fallbackRepo.optionalUpdateVersionCodes.value)
         assertEquals(24L, fallbackRepo.optionalUpdateCooldownHours.value)
+        assertEquals(emptySet<String>(), fallbackRepo.proAllowlistEmailHashes.value)
     }
 
     @Test
@@ -421,15 +424,14 @@ class FirebaseAppConfigRepositoryTest {
     }
 
     @Test
-    fun `init falls back to default proAllowlistEmailHashes when config value is blank`() {
+    fun `init emits empty proAllowlistEmailHashes when config value is empty or blank`() {
+        every { firebaseRemoteConfig.getString("pro_allowlist_email_hashes") } returns ""
+        val emptyRepo = FirebaseAppConfigRepository(firebaseRemoteConfig)
+        assertEquals(emptySet<String>(), emptyRepo.proAllowlistEmailHashes.value)
+
         every { firebaseRemoteConfig.getString("pro_allowlist_email_hashes") } returns "   "
-
-        val repo = FirebaseAppConfigRepository(firebaseRemoteConfig)
-
-        assertEquals(
-            setOf("834495755dc5f3b5eaa8541a7e76fa12233135ba4911294620550994dea5ccb4"),
-            repo.proAllowlistEmailHashes.value
-        )
+        val blankRepo = FirebaseAppConfigRepository(firebaseRemoteConfig)
+        assertEquals(emptySet<String>(), blankRepo.proAllowlistEmailHashes.value)
     }
 
     @Test
@@ -459,6 +461,26 @@ class FirebaseAppConfigRepositoryTest {
     }
 
     @Test
+    fun `fetchConfiguration clears proAllowlistEmailHashes to emptySet when remote config value becomes blank`() =
+        runTest {
+            val ownerHash = "834495755dc5f3b5eaa8541a7e76fa12233135ba4911294620550994dea5ccb4"
+            every { firebaseRemoteConfig.getString("pro_allowlist_email_hashes") } returns ownerHash
+            val repo = FirebaseAppConfigRepository(firebaseRemoteConfig)
+            assertEquals(setOf(ownerHash), repo.proAllowlistEmailHashes.value)
+
+            mockkStatic("kotlinx.coroutines.tasks.TasksKt")
+            val mockTask = mockk<Task<Boolean>>()
+            every { firebaseRemoteConfig.fetchAndActivate() } returns mockTask
+            coEvery { mockTask.await() } returns true
+            every { firebaseRemoteConfig.getString("pro_allowlist_email_hashes") } returns ""
+
+            val result = repo.fetchConfiguration()
+
+            assertTrue(result)
+            assertEquals(emptySet<String>(), repo.proAllowlistEmailHashes.value)
+        }
+
+    @Test
     fun `real-time ConfigUpdateListener updates proAllowlistEmailHashes flow`() {
         val mockConfigUpdate = mockk<ConfigUpdate>(relaxed = true)
         val updateListenerSlot = slot<ConfigUpdateListener>()
@@ -476,6 +498,36 @@ class FirebaseAppConfigRepositoryTest {
         listenerSlot.captured.onComplete(mockActivateTask)
 
         assertEquals(setOf("pro_hash1", "pro_hash2"), repository.proAllowlistEmailHashes.value)
+    }
+
+    @Test
+    fun `real-time ConfigUpdateListener clears proAllowlistEmailHashes when config becomes blank`() {
+        val ownerHash = "834495755dc5f3b5eaa8541a7e76fa12233135ba4911294620550994dea5ccb4"
+        val mockConfigUpdate = mockk<ConfigUpdate>(relaxed = true)
+        val updateListenerSlot = slot<ConfigUpdateListener>()
+        verify(exactly = 1) { firebaseRemoteConfig.addOnConfigUpdateListener(capture(updateListenerSlot)) }
+
+        val mockActivateTask = mockk<Task<Boolean>>()
+        every { firebaseRemoteConfig.activate() } returns mockActivateTask
+        val listenerSlot = slot<OnCompleteListener<Boolean>>()
+        every { mockActivateTask.addOnCompleteListener(capture(listenerSlot)) } returns mockActivateTask
+        every { mockActivateTask.isSuccessful } returns true
+
+        every { firebaseRemoteConfig.getString("pro_allowlist_email_hashes") } returns ownerHash
+        updateListenerSlot.captured.onUpdate(mockConfigUpdate)
+        listenerSlot.captured.onComplete(mockActivateTask)
+        assertEquals(setOf(ownerHash), repository.proAllowlistEmailHashes.value)
+
+        every { firebaseRemoteConfig.getString("pro_allowlist_email_hashes") } returns ""
+        updateListenerSlot.captured.onUpdate(mockConfigUpdate)
+        listenerSlot.captured.onComplete(mockActivateTask)
+        assertEquals(emptySet<String>(), repository.proAllowlistEmailHashes.value)
+
+        every { firebaseRemoteConfig.getString("pro_allowlist_email_hashes") } returns "   "
+        updateListenerSlot.captured.onUpdate(mockConfigUpdate)
+        listenerSlot.captured.onComplete(mockActivateTask)
+        assertEquals(emptySet<String>(), repository.proAllowlistEmailHashes.value)
+        assertEquals(setOf(ownerHash), repository.developerAllowlistEmailHashes.value)
     }
 
     @Test

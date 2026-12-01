@@ -142,7 +142,9 @@ class FirestoreGroupDataSourceImpl(
                 "mainImagePath" to (group.mainImagePath ?: ""),
                 "lastUpdatedAt" to group.lastUpdatedAt.toTimestampUtc(),
                 "status" to group.status.name,
-                "context" to group.context.name
+                "context" to group.context.name,
+                "budgetAmount" to group.budgetAmount?.toPlainString(),
+                "budgetCycle" to group.budgetCycle.name
             )
 
             groupDocRef.update(updates).await()

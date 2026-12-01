@@ -1,5 +1,6 @@
 package es.pedrazamiguez.splittrip.features.balance.presentation.viewmodel.state
 
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.BudgetPacingUiModel
 import es.pedrazamiguez.splittrip.features.balance.presentation.model.ActivityItemUiModel
 import es.pedrazamiguez.splittrip.features.balance.presentation.model.CashWithdrawalUiModel
 import es.pedrazamiguez.splittrip.features.balance.presentation.model.ContributionUiModel
@@ -30,5 +31,6 @@ data class BalancesUiState(
     val withdrawalToDelete: CashWithdrawalUiModel? = null,
     val isGroupArchived: Boolean = false,
     val settlements: ImmutableList<SettlementUiModel> = persistentListOf(),
+    val budgetPacing: BudgetPacingUiModel? = null,
     val exportSheetState: TripReportExportSheetState = TripReportExportSheetState()
 )

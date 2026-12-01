@@ -99,5 +99,7 @@ data class ExpenseDetailUiModel(
     val createdAtText: String = "",
     val syncStatus: SyncStatus = SyncStatus.SYNCED,
     val isCancelled: Boolean = false,
-    val isRefundable: Boolean = false
+    val isRefundable: Boolean = false,
+    val recurrenceDetailText: String? = null,
+    val canStopRecurrence: Boolean = false
 )

@@ -7,6 +7,7 @@ import es.pedrazamiguez.splittrip.domain.enums.ExpenseCategory
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.enums.SplitType
 import es.pedrazamiguez.splittrip.domain.model.ExtractionCapability
 import es.pedrazamiguez.splittrip.domain.model.GroupExpenseConfig
@@ -25,6 +26,7 @@ import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AddExpens
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AddExpenseUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AiReceiptQuotaUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.ManualReceiptQuotaUiMapper
+import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.availableRecurrenceFrequencies
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.CategoryUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.FundingSourceUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.PaymentMethodUiModel
@@ -35,6 +37,7 @@ import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.action
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.AddExpenseStep
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.AddExpenseUiState
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -213,10 +216,12 @@ class ConfigEventHandler(
                 availableCategories = defaults.mappedCategories,
                 availableSubcategories = defaults.availableSubcategories,
                 availablePaymentStatuses = defaults.mappedPaymentStatuses,
+                availableRecurrenceFrequencies = defaults.mappedRecurrenceFrequencies,
                 selectedCurrency = defaults.initialCurrency,
                 selectedPaymentMethod = defaults.defaultPaymentMethod,
                 selectedCategory = defaults.defaultCategory,
                 selectedPaymentStatus = defaults.defaultPaymentStatus,
+                selectedRecurrenceFrequency = RecurrenceFrequency.NONE,
                 showExchangeRateSection = defaults.isForeign,
                 exchangeRateLabel = defaults.exchangeRateLabel,
                 groupAmountLabel = defaults.groupAmountLabel,
@@ -297,29 +302,14 @@ class ConfigEventHandler(
     ): ConfigDefaults {
         val mappedCurrencies = addExpenseOptionsMapper.mapCurrencies(config.availableCurrencies)
         val mappedGroupCurrency = addExpenseOptionsMapper.mapCurrency(config.groupCurrency)
-        val mappedPaymentMethods = addExpenseOptionsMapper.mapPaymentMethods(
-            PaymentMethod.entries
-        )
-
-        val reorderedPaymentMethods =
-            reorderByRecent(mappedPaymentMethods, recentPaymentMethodIds) { it.id }
-        val defaultPaymentMethod =
-            recentPaymentMethodIds.firstOrNull()?.let { lastId ->
-                reorderedPaymentMethods.find { it.id == lastId }
-            } ?: reorderedPaymentMethods.find { it.id == PaymentMethod.DEBIT_CARD.name }
-                ?: reorderedPaymentMethods.firstOrNull()
+        val paymentDefaults = resolvePaymentDefaults(recentPaymentMethodIds)
 
         val groupContext = config.group.context
         val mappedCategories = addExpenseOptionsMapper.mapCategoriesForContext(
             context = groupContext,
             showAll = false
         )
-        val defaultCategory =
-            recentCategoryIds.firstOrNull()?.let { lastId ->
-                mappedCategories.find { it.id == lastId }
-            } ?: mappedCategories.find { it.id == ExpenseCategory.OTHER.name }
-                ?: mappedCategories.lastOrNull()
-
+        val defaultCategory = resolveDefaultCategory(mappedCategories, recentCategoryIds)
         val defaultCategoryEnum = defaultCategory?.id?.let { catId ->
             runCatching { ExpenseCategory.fromString(catId) }.getOrNull()
         } ?: ExpenseCategory.OTHER
@@ -328,17 +318,6 @@ class ConfigEventHandler(
             context = groupContext,
             showAll = false
         )
-
-        val defaultPaymentMethodEnum = defaultPaymentMethod?.id?.let {
-            runCatching { PaymentMethod.fromString(it) }.getOrNull()
-        }
-        val mappedPaymentStatuses = addExpenseOptionsMapper.mapPaymentStatuses(
-            PaymentStatus.entries,
-            defaultPaymentMethodEnum
-        )
-        val defaultPaymentStatus =
-            mappedPaymentStatuses.find { it.id == PaymentStatus.FINISHED.name }
-                ?: mappedPaymentStatuses.firstOrNull()
 
         val initialCurrencyDomain =
             config.availableCurrencies.find { it.code == lastUsedCode }
@@ -364,15 +343,16 @@ class ConfigEventHandler(
         return ConfigDefaults(
             mappedCurrencies = mappedCurrencies,
             mappedGroupCurrency = mappedGroupCurrency,
-            reorderedPaymentMethods = reorderedPaymentMethods,
-            defaultPaymentMethod = defaultPaymentMethod,
+            reorderedPaymentMethods = paymentDefaults.reorderedPaymentMethods,
+            defaultPaymentMethod = paymentDefaults.defaultPaymentMethod,
             mappedFundingSources = mappedFundingSources,
             defaultFundingSource = defaultFundingSource,
             mappedCategories = mappedCategories,
             availableSubcategories = availableSubcategories,
             defaultCategory = defaultCategory,
-            mappedPaymentStatuses = mappedPaymentStatuses,
-            defaultPaymentStatus = defaultPaymentStatus,
+            mappedPaymentStatuses = paymentDefaults.mappedPaymentStatuses,
+            defaultPaymentStatus = paymentDefaults.defaultPaymentStatus,
+            mappedRecurrenceFrequencies = paymentDefaults.mappedRecurrenceFrequencies,
             initialCurrency = initialCurrency,
             isForeign = isForeign,
             exchangeRateLabel = exchangeRateLabel,
@@ -381,6 +361,57 @@ class ConfigEventHandler(
             defaultSplitType = defaultSplitType
         )
     }
+
+    private fun resolveDefaultCategory(
+        mappedCategories: ImmutableList<CategoryUiModel>,
+        recentCategoryIds: List<String>
+    ): CategoryUiModel? = recentCategoryIds.firstOrNull()?.let { lastId ->
+        mappedCategories.find { it.id == lastId }
+    } ?: mappedCategories.find { it.id == ExpenseCategory.OTHER.name }
+        ?: mappedCategories.lastOrNull()
+
+    private fun resolvePaymentDefaults(recentPaymentMethodIds: List<String>): PaymentDefaults {
+        val mappedPaymentMethods = addExpenseOptionsMapper.mapPaymentMethods(PaymentMethod.entries)
+        val reorderedPaymentMethods =
+            reorderByRecent(mappedPaymentMethods, recentPaymentMethodIds) { it.id }
+        val defaultPaymentMethod =
+            recentPaymentMethodIds.firstOrNull()?.let { lastId ->
+                reorderedPaymentMethods.find { it.id == lastId }
+            } ?: reorderedPaymentMethods.find { it.id == PaymentMethod.DEBIT_CARD.name }
+                ?: reorderedPaymentMethods.firstOrNull()
+        val defaultPaymentMethodEnum = defaultPaymentMethod?.id?.let {
+            runCatching { PaymentMethod.fromString(it) }.getOrNull()
+        }
+        val mappedPaymentStatuses = addExpenseOptionsMapper.mapPaymentStatuses(
+            PaymentStatus.entries,
+            defaultPaymentMethodEnum
+        )
+        val defaultPaymentStatus =
+            mappedPaymentStatuses.find { it.id == PaymentStatus.FINISHED.name }
+                ?: mappedPaymentStatuses.firstOrNull()
+        val defaultPaymentStatusEnum = defaultPaymentStatus?.id?.let {
+            runCatching { PaymentStatus.fromString(it) }.getOrNull()
+        }
+        val mappedRecurrenceFrequencies = availableRecurrenceFrequencies(
+            paymentMethod = defaultPaymentMethodEnum,
+            paymentStatus = defaultPaymentStatusEnum
+        )
+        return PaymentDefaults(
+            reorderedPaymentMethods = reorderedPaymentMethods,
+            defaultPaymentMethod = defaultPaymentMethod,
+            mappedPaymentStatuses = mappedPaymentStatuses,
+            defaultPaymentStatus = defaultPaymentStatus,
+            mappedRecurrenceFrequencies = mappedRecurrenceFrequencies
+        )
+    }
+
+    private data class PaymentDefaults(
+        val reorderedPaymentMethods: ImmutableList<PaymentMethodUiModel>,
+        val defaultPaymentMethod: PaymentMethodUiModel?,
+        val mappedPaymentStatuses: ImmutableList<PaymentStatusUiModel>,
+        val defaultPaymentStatus: PaymentStatusUiModel?,
+        val mappedRecurrenceFrequencies: ImmutableList<RecurrenceFrequency>
+    )
 
     /**
      * Emits post-config actions via [postConfigCallback] — exchange rate fetching
@@ -470,6 +501,7 @@ class ConfigEventHandler(
         val defaultCategory: CategoryUiModel?,
         val mappedPaymentStatuses: ImmutableList<PaymentStatusUiModel>,
         val defaultPaymentStatus: PaymentStatusUiModel?,
+        val mappedRecurrenceFrequencies: ImmutableList<RecurrenceFrequency> = persistentListOf(),
         val initialCurrency: CurrencyUiModel,
         val isForeign: Boolean,
         val exchangeRateLabel: String,

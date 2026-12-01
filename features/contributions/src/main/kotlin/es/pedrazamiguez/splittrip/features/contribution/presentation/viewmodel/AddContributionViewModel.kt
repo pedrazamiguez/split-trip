@@ -127,7 +127,11 @@ class AddContributionViewModel(
             }
         }
 
-        val nextStep = wizardNavigator.navigateNext(state.currentStep, steps) ?: return
+        val nextStep = wizardNavigator.navigateNext(
+            currentStep = state.currentStep,
+            applicableSteps = steps,
+            isCurrentStepValid = state.isCurrentStepValid
+        ) ?: return
         _uiState.update {
             it.copy(
                 currentStep = nextStep,

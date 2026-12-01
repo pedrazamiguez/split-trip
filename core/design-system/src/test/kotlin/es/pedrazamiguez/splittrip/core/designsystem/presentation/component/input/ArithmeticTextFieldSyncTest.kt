@@ -2,6 +2,7 @@ package es.pedrazamiguez.splittrip.core.designsystem.presentation.component.inpu
 
 import es.pedrazamiguez.splittrip.domain.service.calculator.impl.ExpressionCalculatorServiceImpl
 import java.math.BigDecimal
+import java.util.Locale
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -79,5 +80,86 @@ class ArithmeticTextFieldSyncTest {
         val result = formatEvaluatedValue(BigDecimal("10000.00"), maxDecimalPlaces = 2)
 
         assertEquals("10000", result)
+    }
+
+    @Test
+    fun resolveEditableValue_spanishLocale_formatsCanonicalDotDecimalWithCommaAndNoGrouping() {
+        val spanish = Locale.forLanguageTag("es-ES")
+        assertEquals("0,3", resolveEditableValue("0.3", spanish, maxDecimalPlaces = 2))
+        assertEquals("1234,5", resolveEditableValue("1234.5", spanish, maxDecimalPlaces = 2))
+        assertEquals("10000", resolveEditableValue("10000", spanish, maxDecimalPlaces = 2))
+    }
+
+    @Test
+    fun resolveEditableValue_usLocale_preservesDotDecimalWithNoGrouping() {
+        assertEquals("0.3", resolveEditableValue("0.3", Locale.US, maxDecimalPlaces = 2))
+        assertEquals("1234.5", resolveEditableValue("1234.5", Locale.US, maxDecimalPlaces = 2))
+    }
+
+    @Test
+    fun resolveEditableValue_blankOrExpressionOrPlaceholder_returnsOriginalString() {
+        val spanish = Locale.forLanguageTag("es-ES")
+        assertEquals("", resolveEditableValue("", spanish, maxDecimalPlaces = 2))
+        assertEquals("10,5+2,5", resolveEditableValue("10,5+2,5", spanish, maxDecimalPlaces = 2))
+        assertEquals("—", resolveEditableValue("—", spanish, maxDecimalPlaces = 2))
+    }
+
+    @Test
+    fun resolveEditableValue_localeFormattedInput_normalizesAndFormatsForTargetLocale() {
+        val spanish = Locale.forLanguageTag("es-ES")
+        assertEquals("12,5", resolveEditableValue("12,50", spanish, maxDecimalPlaces = 2))
+        assertEquals("12.5", resolveEditableValue("12,50", Locale.US, maxDecimalPlaces = 2))
+    }
+
+    @Test
+    fun formatCommittedEditableValue_spanishLocale_formatsWithCommaAndNoGrouping() {
+        val spanish = Locale.forLanguageTag("es-ES")
+        assertEquals("13,3", formatCommittedEditableValue(BigDecimal("13.30"), spanish, maxDecimalPlaces = 2))
+        assertEquals("10450,5", formatCommittedEditableValue(BigDecimal("10450.5"), spanish, maxDecimalPlaces = 2))
+    }
+
+    @Test
+    fun formatCommittedEditableValue_usLocale_formatsWithDotAndNoGrouping() {
+        assertEquals("13.3", formatCommittedEditableValue(BigDecimal("13.30"), Locale.US, maxDecimalPlaces = 2))
+    }
+
+    @Test
+    fun resolveDisplayValue_spanishLocale_formatsCanonicalAndCommaInputWithGrouping() {
+        val spanish = Locale.forLanguageTag("es-ES")
+        assertEquals(
+            "1.234,50",
+            resolveDisplayValue(
+                value = "1234.5",
+                displayValue = null,
+                locale = spanish,
+                maxDecimalPlaces = 2,
+                minDecimalPlaces = 2
+            )
+        )
+        assertEquals(
+            "12,50",
+            resolveDisplayValue(
+                value = "12,50",
+                displayValue = null,
+                locale = spanish,
+                maxDecimalPlaces = 2,
+                minDecimalPlaces = 2
+            )
+        )
+        assertEquals(
+            "0,3",
+            resolveDisplayValue(
+                value = "0.3",
+                displayValue = null,
+                locale = spanish,
+                maxDecimalPlaces = 2,
+                minDecimalPlaces = 0
+            )
+        )
+    }
+
+    @Test
+    fun resolveFocusedSyncValue_leadingCommaDecimal_returnsCanonicalZeroPointDecimal() {
+        assertEquals("0.3", resolveFocusedSyncValue(evaluator.evaluate(",3"), maxDecimalPlaces = 2))
     }
 }

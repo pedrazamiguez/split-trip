@@ -31,7 +31,10 @@ fun PaymentStatusChips(
                 label = status.displayText,
                 selected = isSelected,
                 onClick = { onPaymentStatusSelected(status.id) },
-                leadingIcon = filterChipLeadingIcon(isSelected = isSelected)
+                leadingIcon = filterChipLeadingIcon(
+                    isSelected = isSelected,
+                    unselectedIcon = status.icon
+                )
             )
         }
     }

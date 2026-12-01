@@ -25,6 +25,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.extension.sharedTextAnimatio
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.spacing
 import es.pedrazamiguez.splittrip.core.designsystem.icon.TablerIcons
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.ReceiptRefund
+import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Refresh
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.SharedElementKeys
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.chip.FormerMemberTag
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.chip.PassportTag
@@ -80,6 +81,13 @@ internal fun HeroSection(
                     icon = expense.paymentMethodIcon,
                     style = PassportTagStyle.INFO
                 )
+                if (expense.recurrenceDetailText != null) {
+                    PassportTag(
+                        text = expense.recurrenceDetailText,
+                        icon = TablerIcons.Outline.Refresh,
+                        style = PassportTagStyle.INFO
+                    )
+                }
             }
 
             Column(

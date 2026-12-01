@@ -1,9 +1,12 @@
 package es.pedrazamiguez.splittrip.domain.usecase.balance.impl
 
 import es.pedrazamiguez.splittrip.domain.datasource.GroupDashboardDataSource
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
+import es.pedrazamiguez.splittrip.domain.enums.BudgetPacingStatus
 import es.pedrazamiguez.splittrip.domain.enums.GroupStatus
 import es.pedrazamiguez.splittrip.domain.model.Contribution
 import es.pedrazamiguez.splittrip.domain.model.Group
+import es.pedrazamiguez.splittrip.domain.model.GroupBudgetProgress
 import es.pedrazamiguez.splittrip.domain.model.GroupDashboardReadModel
 import es.pedrazamiguez.splittrip.domain.model.GroupPocketBalance
 import es.pedrazamiguez.splittrip.domain.model.MemberBalance
@@ -11,6 +14,7 @@ import es.pedrazamiguez.splittrip.domain.model.Settlement
 import es.pedrazamiguez.splittrip.domain.model.SettlementRecord
 import es.pedrazamiguez.splittrip.domain.model.User
 import es.pedrazamiguez.splittrip.domain.service.AppConfigService
+import es.pedrazamiguez.splittrip.domain.service.GroupBudgetPacingService
 import es.pedrazamiguez.splittrip.domain.usecase.balance.GetGroupPocketBalanceFlowUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.balance.GetMemberBalancesFlowUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.balance.GetSettlementSuggestionsUseCase
@@ -20,6 +24,8 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import java.math.BigDecimal
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -38,18 +44,23 @@ class GetBalancesDashboardFlowUseCaseImplTest {
     private val getSettlementSuggestionsUseCase: GetSettlementSuggestionsUseCase = mockk()
     private val getMemberProfilesUseCase: GetMemberProfilesUseCase = mockk()
     private val appConfigService: AppConfigService = mockk()
+    private val groupBudgetPacingService: GroupBudgetPacingService = mockk()
+    private val fixedToday = LocalDate.of(2026, 11, 20)
 
     @BeforeEach
     fun setup() {
         every { appConfigService.balanceComputationDebounceMs } returns MutableStateFlow(0L)
+        every { groupBudgetPacingService.calculateCurrentProgress(any(), any(), any()) } returns null
 
         useCase = GetBalancesDashboardFlowUseCaseImpl(
-            groupDashboardDataSource,
-            getGroupPocketBalanceFlowUseCase,
-            getMemberBalancesFlowUseCase,
-            getSettlementSuggestionsUseCase,
-            getMemberProfilesUseCase,
-            appConfigService
+            groupDashboardDataSource = groupDashboardDataSource,
+            getGroupPocketBalanceFlowUseCase = getGroupPocketBalanceFlowUseCase,
+            getMemberBalancesFlowUseCase = getMemberBalancesFlowUseCase,
+            getSettlementSuggestionsUseCase = getSettlementSuggestionsUseCase,
+            getMemberProfilesUseCase = getMemberProfilesUseCase,
+            appConfigService = appConfigService,
+            groupBudgetPacingService = groupBudgetPacingService,
+            todayProvider = { fixedToday }
         )
     }
 
@@ -211,5 +222,49 @@ class GetBalancesDashboardFlowUseCaseImplTest {
             )
         }
         verify(exactly = 0) { getGroupPocketBalanceFlowUseCase(any(), any()) }
+    }
+
+    @Test
+    fun `invoke populates budgetProgress from groupBudgetPacingService`() = runTest {
+        val group = Group(
+            id = "1",
+            name = "Test",
+            currency = "EUR",
+            status = GroupStatus.ACTIVE,
+            budgetAmount = BigDecimal("100.00")
+        )
+        val snapshot = GroupDashboardReadModel(
+            group = group,
+            contributions = emptyList(),
+            withdrawals = emptyList(),
+            subunits = emptyList(),
+            expenses = emptyList(),
+            settlements = emptyList()
+        )
+        val expectedProgress = GroupBudgetProgress(
+            budgetCycle = BudgetCycle.TOTAL_TRIP,
+            currency = "EUR",
+            targetAmount = BigDecimal("100.00"),
+            targetAmountCents = 10000L,
+            consumedAmountCents = 2500L,
+            remainingAmountCents = 7500L,
+            overBudgetAmountCents = 0L,
+            consumedPercentage = BigDecimal("25.00"),
+            progressRatio = BigDecimal("0.2500"),
+            status = BudgetPacingStatus.ON_TRACK
+        )
+
+        every { groupDashboardDataSource.getDashboardSnapshotFlow("1") } returns flowOf(snapshot)
+        every { getGroupPocketBalanceFlowUseCase.calculate(any(), any(), any(), "EUR") } returns
+            GroupPocketBalance(0L, 0L, 0L, "EUR", emptyMap(), emptyMap(), 0L, 0L, 0L, 0L)
+        every { getMemberBalancesFlowUseCase.computeMemberBalances(any()) } returns emptyList()
+        coEvery { getMemberProfilesUseCase(any()) } returns emptyMap()
+        every { getSettlementSuggestionsUseCase(any()) } returns emptyList()
+        every { groupBudgetPacingService.calculateCurrentProgress(group, snapshot.expenses, fixedToday) } returns
+            expectedProgress
+
+        val result = useCase("1", "EUR", emptyList()).first()
+
+        assertEquals(expectedProgress, result.budgetProgress)
     }
 }

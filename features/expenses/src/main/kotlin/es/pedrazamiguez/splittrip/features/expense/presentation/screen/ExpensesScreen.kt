@@ -4,6 +4,7 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -26,6 +27,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.icon.TablerIcons
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Edit
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Receipt
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.ReceiptRefund
+import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Refresh
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Search
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Trash
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.LocalBottomPadding
@@ -62,6 +64,7 @@ fun ExpensesScreen(
     onScrollPositionChanged: (Int, Int) -> Unit = { _, _ -> },
     onDeleteExpense: (expenseId: String) -> Unit = {},
     onCancelExpense: (expenseId: String) -> Unit = {},
+    onStopRecurrence: (expenseId: String) -> Unit = {},
     onSearchQueryChanged: (String) -> Unit = {}
 ) {
     val bottomPadding = LocalBottomPadding.current
@@ -96,14 +99,23 @@ fun ExpensesScreen(
         ) {
             when {
                 uiState.isGroupEmpty -> {
-                    EmptyStateView(
-                        title = stringResource(R.string.expenses_not_found),
-                        icon = TablerIcons.Outline.Receipt,
-                        modifier = Modifier.padding(
-                            top = topPadding,
-                            bottom = bottomPadding
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(
+                                start = MaterialTheme.spacing.Default,
+                                top = topPadding + MaterialTheme.spacing.Small,
+                                end = MaterialTheme.spacing.Default,
+                                bottom = bottomPadding
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.Medium)
+                    ) {
+                        EmptyStateView(
+                            title = stringResource(R.string.expenses_not_found),
+                            icon = TablerIcons.Outline.Receipt,
+                            modifier = Modifier.weight(1f)
                         )
-                    )
+                    }
                 }
 
                 else -> {
@@ -214,6 +226,18 @@ fun ExpensesScreen(
                         icon = TablerIcons.Outline.ReceiptRefund,
                         onClick = {
                             expenseToCancel = expense
+                            selectedExpenseForMenu = null
+                        }
+                    )
+                )
+            }
+            if (expense.canStopRecurrence) {
+                add(
+                    SheetAction(
+                        text = stringResource(R.string.expense_stop_recurrence_action),
+                        icon = TablerIcons.Outline.Refresh,
+                        onClick = {
+                            onStopRecurrence(expense.id)
                             selectedExpenseForMenu = null
                         }
                     )

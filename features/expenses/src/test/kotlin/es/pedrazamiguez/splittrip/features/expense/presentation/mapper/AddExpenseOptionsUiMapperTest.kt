@@ -15,12 +15,14 @@ import es.pedrazamiguez.splittrip.domain.enums.GroupContext
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.model.CashTranchePreview
 import es.pedrazamiguez.splittrip.domain.model.Currency
 import es.pedrazamiguez.splittrip.domain.model.WithdrawalPoolOption
 import es.pedrazamiguez.splittrip.features.expense.R
 import es.pedrazamiguez.splittrip.features.expense.presentation.extensions.toFundingSourceDescriptionRes
 import es.pedrazamiguez.splittrip.features.expense.presentation.extensions.toFundingSourceStringRes
+import es.pedrazamiguez.splittrip.features.expense.presentation.extensions.toIconVector
 import es.pedrazamiguez.splittrip.features.expense.presentation.extensions.toStringRes
 import io.mockk.every
 import io.mockk.mockk
@@ -339,6 +341,23 @@ class AddExpenseOptionsUiMapperTest {
             assertEquals(1, result.size)
             assertEquals("SCHEDULED", result[0].id)
             assertEquals("Scheduled", result[0].displayText)
+            assertEquals(PaymentStatus.SCHEDULED.toIconVector(), result[0].icon)
+        }
+
+        @Test
+        fun `maps icon vector for every selectable payment status`() {
+            val result = mapper.mapPaymentStatuses(
+                statuses = PaymentStatus.entries,
+                paymentMethod = PaymentMethod.CREDIT_CARD,
+                isEditMode = true
+            )
+
+            assertEquals(4, result.size)
+            val byId = result.associateBy { it.id }
+            assertEquals(PaymentStatus.FINISHED.toIconVector(), byId[PaymentStatus.FINISHED.name]?.icon)
+            assertEquals(PaymentStatus.SCHEDULED.toIconVector(), byId[PaymentStatus.SCHEDULED.name]?.icon)
+            assertEquals(PaymentStatus.REFUNDABLE.toIconVector(), byId[PaymentStatus.REFUNDABLE.name]?.icon)
+            assertEquals(PaymentStatus.CANCELLED.toIconVector(), byId[PaymentStatus.CANCELLED.name]?.icon)
         }
 
         @Test
@@ -748,6 +767,43 @@ class AddExpenseOptionsUiMapperTest {
             assertFalse(result.showAllCategories)
             assertEquals(ExpenseCategory.FOOD.name, result.selectedCategory?.id)
             assertEquals(ExpenseSubcategory.RESTAURANT, result.selectedSubcategory?.subcategory)
+        }
+    }
+
+    @Nested
+    inner class MapRecurrenceFrequencies {
+
+        @Test
+        fun `returns NONE WEEKLY MONTHLY for card finished expense`() {
+            val result = availableRecurrenceFrequencies(
+                paymentMethod = PaymentMethod.CREDIT_CARD,
+                paymentStatus = PaymentStatus.FINISHED
+            )
+
+            assertEquals(
+                listOf(RecurrenceFrequency.NONE, RecurrenceFrequency.WEEKLY, RecurrenceFrequency.MONTHLY),
+                result
+            )
+        }
+
+        @Test
+        fun `returns only NONE for CASH payment method`() {
+            val result = availableRecurrenceFrequencies(
+                paymentMethod = PaymentMethod.CASH,
+                paymentStatus = PaymentStatus.FINISHED
+            )
+
+            assertEquals(listOf(RecurrenceFrequency.NONE), result)
+        }
+
+        @Test
+        fun `returns only NONE for CANCELLED payment status`() {
+            val result = availableRecurrenceFrequencies(
+                paymentMethod = PaymentMethod.CREDIT_CARD,
+                paymentStatus = PaymentStatus.CANCELLED
+            )
+
+            assertEquals(listOf(RecurrenceFrequency.NONE), result)
         }
     }
 }

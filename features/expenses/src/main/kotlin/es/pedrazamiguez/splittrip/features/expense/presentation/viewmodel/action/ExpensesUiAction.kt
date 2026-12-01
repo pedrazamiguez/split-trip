@@ -8,5 +8,7 @@ sealed interface ExpensesUiAction {
     data class ShowDeleteError(val message: UiText) : ExpensesUiAction
     data class ShowCancelSuccess(val message: UiText) : ExpensesUiAction
     data class ShowCancelError(val message: UiText) : ExpensesUiAction
+    data class ShowStopRecurrenceSuccess(val message: UiText) : ExpensesUiAction
+    data class ShowStopRecurrenceError(val message: UiText) : ExpensesUiAction
     data object ScrollToTop : ExpensesUiAction
 }

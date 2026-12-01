@@ -7,6 +7,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.sheet
 import es.pedrazamiguez.splittrip.core.designsystem.telemetry.trackLimitGateBlocked
 import es.pedrazamiguez.splittrip.core.logging.MonetizationTelemetry
 import es.pedrazamiguez.splittrip.core.logging.TelemetryTracker
+import es.pedrazamiguez.splittrip.domain.constant.DomainConstants
 import es.pedrazamiguez.splittrip.domain.exception.CannotRemoveCurrencyException
 import es.pedrazamiguez.splittrip.domain.exception.CannotRemoveMemberException
 import es.pedrazamiguez.splittrip.domain.exception.GroupArchivedException
@@ -28,6 +29,8 @@ import es.pedrazamiguez.splittrip.domain.usecase.setting.SetSelectedGroupUseCase
 import es.pedrazamiguez.splittrip.features.group.R
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.action.CreateEditGroupUiAction
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.state.CreateEditGroupUiState
+import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.support.isValidOptionalBudgetAmount
+import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.support.parseOptionalBudgetAmount
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.support.toUiText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -73,14 +76,28 @@ class CreateEditGroupSubmitEventHandlerImpl(
     }
 
     override fun handleSubmit(onSuccess: () -> Unit) {
-        if (_uiState.value.groupName.isBlank()) {
+        val state = _uiState.value
+        if (state.groupName.isBlank()) {
             _uiState.update {
                 it.copy(isNameValid = false, error = UiText.StringResource(R.string.group_error_name_empty))
             }
             return
         }
 
-        if (_uiState.value.isEditMode) {
+        val decimalDigits = state.selectedCurrency?.decimalDigits ?: DomainConstants.DEFAULT_DECIMAL_PLACES
+        if (state.budgetAmountInput.isNotBlank() &&
+            !isValidOptionalBudgetAmount(state.budgetAmountInput, decimalDigits)
+        ) {
+            _uiState.update {
+                it.copy(
+                    isBudgetAmountValid = false,
+                    error = UiText.StringResource(R.string.group_budget_amount_error)
+                )
+            }
+            return
+        }
+
+        if (state.isEditMode) {
             updateGroup(onSuccess)
         } else {
             checkLimitsAndCreateGroup(onSuccess)
@@ -105,13 +122,18 @@ class CreateEditGroupSubmitEventHandlerImpl(
                 return@launch
             }
 
+            val decimalDigits = state.selectedCurrency?.decimalDigits ?: DomainConstants.DEFAULT_DECIMAL_PLACES
+            val parsedBudgetAmount = parseOptionalBudgetAmount(state.budgetAmountInput, decimalDigits)
+
             val updatedGroup = group.copy(
                 name = state.groupName.trim(),
                 description = state.groupDescription.trim(),
                 currency = state.selectedCurrency?.code ?: "EUR",
                 extraCurrencies = state.extraCurrencies.map { it.code },
                 mainImagePath = state.localGroupImagePath,
-                context = state.groupContext
+                context = state.groupContext,
+                budgetAmount = parsedBudgetAmount,
+                budgetCycle = state.budgetCycle
             )
 
             updateGroupUseCase(updatedGroup)
@@ -364,6 +386,8 @@ class CreateEditGroupSubmitEventHandlerImpl(
 
             val state = _uiState.value
             val groupName = state.groupName.trim()
+            val decimalDigits = state.selectedCurrency?.decimalDigits ?: DomainConstants.DEFAULT_DECIMAL_PLACES
+            val parsedBudgetAmount = parseOptionalBudgetAmount(state.budgetAmountInput, decimalDigits)
 
             createGroupUseCase(
                 Group(
@@ -373,7 +397,9 @@ class CreateEditGroupSubmitEventHandlerImpl(
                     extraCurrencies = state.extraCurrencies.map { it.code },
                     members = state.selectedMembers.map { it.userId },
                     mainImagePath = state.localGroupImagePath,
-                    context = state.groupContext
+                    context = state.groupContext,
+                    budgetAmount = parsedBudgetAmount,
+                    budgetCycle = state.budgetCycle
                 ),
                 state.selectedMembers
             ).onSuccess { groupId ->

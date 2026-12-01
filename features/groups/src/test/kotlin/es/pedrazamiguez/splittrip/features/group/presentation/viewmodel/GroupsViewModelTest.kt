@@ -12,10 +12,12 @@ import es.pedrazamiguez.splittrip.domain.usecase.group.GetUserGroupsFlowUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.user.GetMemberProfilesUseCase
 import es.pedrazamiguez.splittrip.features.group.R
 import es.pedrazamiguez.splittrip.features.group.presentation.mapper.GroupUiMapper
+import es.pedrazamiguez.splittrip.features.group.presentation.model.GroupBudgetEditUiState
 import es.pedrazamiguez.splittrip.features.group.presentation.model.GroupUiModel
 import es.pedrazamiguez.splittrip.features.group.presentation.model.leave.LeaveWizardUiState
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.action.GroupsUiAction
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.event.GroupsUiEvent
+import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.handler.GroupBudgetEditEventHandler
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.handler.GroupLeaveWizardEventHandler
 import io.mockk.Runs
 import io.mockk.coEvery
@@ -63,6 +65,7 @@ class GroupsViewModelTest {
     private lateinit var authenticationService: AuthenticationService
     private lateinit var archiveGroupUseCase: ArchiveGroupUseCase
     private lateinit var leaveWizardEventHandler: GroupLeaveWizardEventHandler
+    private lateinit var budgetEditEventHandler: GroupBudgetEditEventHandler
     private lateinit var telemetryTracker: TelemetryTracker
     private lateinit var viewModel: GroupsViewModel
 
@@ -129,6 +132,9 @@ class GroupsViewModelTest {
         leaveWizardEventHandler = mockk(relaxed = true)
         every { leaveWizardEventHandler.wizardState } returns MutableStateFlow(LeaveWizardUiState())
 
+        budgetEditEventHandler = mockk(relaxed = true)
+        every { budgetEditEventHandler.budgetEditState } returns MutableStateFlow(GroupBudgetEditUiState())
+
         telemetryTracker = mockk(relaxed = true)
 
         viewModel = createViewModel()
@@ -143,6 +149,7 @@ class GroupsViewModelTest {
         authenticationService: AuthenticationService = this.authenticationService,
         archiveGroupUseCase: ArchiveGroupUseCase = this.archiveGroupUseCase,
         leaveWizardEventHandler: GroupLeaveWizardEventHandler = this.leaveWizardEventHandler,
+        budgetEditEventHandler: GroupBudgetEditEventHandler = this.budgetEditEventHandler,
         telemetryTracker: TelemetryTracker = this.telemetryTracker
     ): GroupsViewModel {
         return GroupsViewModel(
@@ -154,6 +161,7 @@ class GroupsViewModelTest {
             authenticationService = authenticationService,
             archiveGroupUseCase = archiveGroupUseCase,
             leaveWizardEventHandler = leaveWizardEventHandler,
+            budgetEditEventHandler = budgetEditEventHandler,
             telemetryTracker = telemetryTracker
         )
     }

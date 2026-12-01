@@ -1,10 +1,15 @@
 package es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel
 
+import es.pedrazamiguez.splittrip.core.designsystem.extension.getNameRes
+import es.pedrazamiguez.splittrip.domain.enums.Currency
 import es.pedrazamiguez.splittrip.domain.usecase.setting.GetUserDefaultCurrencyUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.setting.SetUserDefaultCurrencyUseCase
+import es.pedrazamiguez.splittrip.features.settings.presentation.mapper.SettingsCurrencyUiMapper
+import es.pedrazamiguez.splittrip.features.settings.presentation.model.SettingsCurrencyUiModel
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -29,17 +34,36 @@ class DefaultCurrencyViewModelTest {
 
     private lateinit var getUserDefaultCurrencyUseCase: GetUserDefaultCurrencyUseCase
     private lateinit var setUserDefaultCurrencyUseCase: SetUserDefaultCurrencyUseCase
+    private lateinit var settingsCurrencyUiMapper: SettingsCurrencyUiMapper
     private lateinit var viewModel: DefaultCurrencyViewModel
+
+    private val mappedCurrencies = persistentListOf(
+        SettingsCurrencyUiModel(
+            code = "EUR",
+            nameRes = Currency.EUR.getNameRes(),
+            symbol = "€",
+            codeWithSymbol = "EUR (€)"
+        ),
+        SettingsCurrencyUiModel(
+            code = "ARS",
+            nameRes = Currency.ARS.getNameRes(),
+            symbol = "AR$",
+            codeWithSymbol = "ARS (AR$)"
+        )
+    )
 
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         getUserDefaultCurrencyUseCase = mockk()
         setUserDefaultCurrencyUseCase = mockk(relaxed = true)
+        settingsCurrencyUiMapper = mockk()
         every { getUserDefaultCurrencyUseCase() } returns flowOf("EUR")
+        every { settingsCurrencyUiMapper.toUiModels(Currency.entries) } returns mappedCurrencies
         viewModel = DefaultCurrencyViewModel(
             getUserDefaultCurrencyUseCase = getUserDefaultCurrencyUseCase,
-            setUserDefaultCurrencyUseCase = setUserDefaultCurrencyUseCase
+            setUserDefaultCurrencyUseCase = setUserDefaultCurrencyUseCase,
+            settingsCurrencyUiMapper = settingsCurrencyUiMapper
         )
     }
 
@@ -70,8 +94,9 @@ class DefaultCurrencyViewModelTest {
     inner class AvailableCurrencies {
 
         @Test
-        fun `exposes all Currency entries`() {
+        fun `exposes mapped SettingsCurrencyUiModel entries`() {
             assertTrue(viewModel.availableCurrencies.isNotEmpty())
+            assertEquals(mappedCurrencies, viewModel.availableCurrencies)
         }
     }
 

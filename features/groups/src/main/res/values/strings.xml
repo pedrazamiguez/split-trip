@@ -12,6 +12,7 @@
     <string name="group_wizard_step_info">Info</string>
     <string name="group_wizard_step_context">Type</string>
     <string name="group_wizard_step_currency">Currency</string>
+    <string name="group_wizard_step_budget">Budget</string>
     <string name="group_wizard_step_members">Members</string>
     <string name="group_wizard_step_review">Review</string>
     <string name="group_wizard_back">Back</string>
@@ -27,7 +28,7 @@
     <string name="group_review_members">Members</string>
     <string name="group_review_none">—</string>
     <string name="group_field_name">Group name</string>
-    <string name="group_field_name_required">Hey! Give your group a name</string>
+    <string name="group_field_name_required">Group name is required</string>
     <string name="group_field_currency">Main currency</string>
     <string name="group_field_extra_currencies">Other currencies</string>
     <string name="group_field_extra_currencies_hint">Add any extra currencies your group will use</string>
@@ -39,11 +40,11 @@
     <string name="group_remove_currency_error_in_use">%1$s is used in existing transactions and cannot be removed</string>
     <string name="group_extra_currency_clear">Clear</string>
     <string name="group_extra_currencies_overflow">+%d</string>
-    <string name="group_field_description">Description</string>
+    <string name="group_field_description">Description (optional)</string>
     <string name="group_context_step_title">Group type</string>
     <string name="group_context_step_subtitle">Choose what this group is for so SplitTrip highlights the most relevant categories.</string>
     <string name="group_field_created_at">Created at</string>
-    <string name="group_error_name_empty">Hey! Your group needs a name</string>
+    <string name="group_error_name_empty">Group name is required</string>
     <string name="group_error_creation_failed">Oops! Something went wrong. Try again</string>
     <string name="group_error_load_currencies">Couldn\'t load currencies. Are you online?</string>
     <string name="group_created_success">Done! \"%1$s\" is ready to go</string>
@@ -219,6 +220,8 @@
     <string name="group_step_info_context_item_everyday_description">Best for shared flats, couples, families, and recurring household expenses. Highlights everyday categories such as home, bills, groceries, and health.</string>
     <string name="group_step_info_currency_title">Currencies</string>
     <string name="group_step_info_currency_description">Choose the main currency used for group totals and balances (pre-filled with your default currency).\n\nYou can also add optional extra currencies if the group will log expenses or withdrawals in more than one currency. When editing a group, currencies already used in existing transactions stay locked so past records remain accurate.</string>
+    <string name="group_step_info_budget_title">Group budget</string>
+    <string name="group_step_info_budget_description">Set an optional spending target in the group\'s base currency so everyone can track pacing and see early warnings when approaching or exceeding the limit.\n\nChoose Total budget for a single overall cap, or Monthly budget for ongoing groups such as shared flats or households.</string>
     <string name="group_step_info_members_title">Group members</string>
     <string name="group_step_info_members_description">Invite people to your group by searching their email address or scanning their SplitTrip QR code. You can also add someone who doesn\'t have an account yet by typing their email.\n\nThis step is optional: you can start alone and add members later. Free groups support up to 4 members, while SplitTrip Pro supports up to 20. When editing, the group creator and members with unsettled balances can\'t be removed.</string>
     <string name="group_step_info_unregistered_names_title">Unregistered member names</string>
@@ -227,4 +230,24 @@
     <string name="group_step_info_image_description">Personalise your group with a cover photo from your camera or gallery so it stands out in your group list.\n\nThis step is optional and starts empty. Cover uploads use your account\'s monthly upload allowance, or are unlimited with SplitTrip Pro. You can add, change, or remove the cover photo anytime later.</string>
     <string name="group_step_info_review_title">Review &amp; confirm</string>
     <string name="group_step_info_review_description">Check your group name, description, group type, currencies, members, and cover photo before saving.\n\nWant to change something now? Tap any completed step in the top bar or press \"Back\". You can also edit group details, group type, currencies, and members later from the group detail screen.</string>
+
+    <!-- Group Budget -->
+    <string name="group_budget_section_title">Group budget (optional)</string>
+    <string name="group_budget_amount_label">Target amount</string>
+    <string name="group_budget_amount_placeholder">Leave empty for no cap</string>
+    <string name="group_budget_amount_helper">Track spending progress in the group currency</string>
+    <string name="group_budget_amount_error">Enter a valid amount greater than zero</string>
+    <string name="group_budget_cycle_total">Total budget</string>
+    <string name="group_budget_cycle_monthly">Monthly</string>
+    <string name="group_review_budget">Budget</string>
+    <string name="group_detail_budget_label">Budget</string>
+    <string name="group_budget_display_total">%1$s (Total)</string>
+    <string name="group_budget_display_monthly">%1$s / month</string>
+    <string name="action_configure_budget">Configure budget</string>
+    <string name="group_detail_budget_not_set">Not set</string>
+    <string name="group_budget_edit_title">Group budget</string>
+    <string name="group_budget_edit_save">Save budget</string>
+    <string name="group_budget_edit_clear">Remove budget</string>
+    <string name="group_budget_updated_successfully">Group budget updated</string>
+    <string name="error_updating_group_budget">Could not update group budget</string>
 </resources>

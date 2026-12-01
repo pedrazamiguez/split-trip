@@ -261,6 +261,22 @@
     <string name="preview_wizard_step_info_item_two_title">Segunda opción</string>
     <string name="preview_wizard_step_info_item_two_description">Explica la segunda opción de la pantalla en lenguaje claro.</string>
 
+    <!-- Budget Pacing -->
+    <string name="budget_pacing_cycle_total_title">Presupuesto total</string>
+    <string name="budget_pacing_cycle_monthly_title">Presupuesto mensual</string>
+    <string name="budget_pacing_cycle_monthly_with_month_title">Presupuesto mensual (%1$s)</string>
+    <string name="budget_pacing_status_on_track">A buen ritmo</string>
+    <string name="budget_pacing_status_approaching_limit">Cerca del límite</string>
+    <string name="budget_pacing_status_over_budget">Presupuesto superado</string>
+    <string name="budget_pacing_consumed_of_target">%1$s de %2$s</string>
+    <string name="budget_pacing_percentage">%1$s%%</string>
+    <string name="budget_pacing_remaining">%1$s disponibles</string>
+    <string name="budget_pacing_over_by">Superado por %1$s</string>
+    <string name="budget_pacing_limit_reached">Límite de presupuesto alcanzado</string>
+
     <!-- App Name -->
     <string name="app_name" translatable="false">SplitTrip</string>
+
+    <!-- Form Fields -->
+    <string name="field_required_helper">Obligatorio</string>
 </resources>

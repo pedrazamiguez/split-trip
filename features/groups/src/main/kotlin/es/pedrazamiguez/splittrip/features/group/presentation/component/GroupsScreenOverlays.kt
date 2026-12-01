@@ -5,6 +5,7 @@ import androidx.compose.ui.res.stringResource
 import es.pedrazamiguez.splittrip.core.designsystem.R as DesignSystemR
 import es.pedrazamiguez.splittrip.core.designsystem.icon.TablerIcons
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CircleCheck
+import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Coin
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Edit
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Lock
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Sitemap
@@ -26,6 +27,7 @@ internal fun GroupsScreenOverlays(
     currentUserId: String?,
     onSelectGroup: (groupId: String, groupName: String, currency: String) -> Unit,
     onEditGroup: (String) -> Unit,
+    onConfigureBudget: (String) -> Unit,
     onManageSubunits: (String) -> Unit,
     onMenuDismiss: () -> Unit,
     onDeleteRequested: (GroupUiModel) -> Unit,
@@ -44,6 +46,7 @@ internal fun GroupsScreenOverlays(
         val deleteGroupText = stringResource(R.string.action_delete_group)
         val leaveGroupText = stringResource(R.string.action_leave_group)
         val editGroupText = stringResource(R.string.action_edit_group)
+        val configureBudgetText = stringResource(R.string.action_configure_budget)
         val manageSubunitsText = stringResource(R.string.action_manage_subunits)
 
         val selectAction = selectActionForGroup(
@@ -80,8 +83,10 @@ internal fun GroupsScreenOverlays(
                 ownerActions = ownerActions,
                 leaveAction = leaveAction,
                 editGroupText = editGroupText,
+                configureBudgetText = configureBudgetText,
                 manageSubunitsText = manageSubunitsText,
                 onEditGroup = onEditGroup,
+                onConfigureBudget = onConfigureBudget,
                 onManageSubunits = onManageSubunits,
                 onMenuDismiss = onMenuDismiss
             ),
@@ -169,8 +174,10 @@ private fun sheetActionsForGroup(
     ownerActions: List<SheetAction>,
     leaveAction: SheetAction?,
     editGroupText: String,
+    configureBudgetText: String,
     manageSubunitsText: String,
     onEditGroup: (String) -> Unit,
+    onConfigureBudget: (String) -> Unit,
     onManageSubunits: (String) -> Unit,
     onMenuDismiss: () -> Unit
 ): List<SheetAction> = listOfNotNull(
@@ -180,6 +187,14 @@ private fun sheetActionsForGroup(
         icon = TablerIcons.Outline.Edit,
         onClick = {
             onEditGroup(group.id)
+            onMenuDismiss()
+        }
+    ).takeIf { group.status == GroupStatus.ACTIVE },
+    SheetAction(
+        text = configureBudgetText,
+        icon = TablerIcons.Outline.Coin,
+        onClick = {
+            onConfigureBudget(group.id)
             onMenuDismiss()
         }
     ).takeIf { group.status == GroupStatus.ACTIVE },

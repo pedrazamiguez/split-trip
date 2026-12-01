@@ -6,6 +6,7 @@ import es.pedrazamiguez.splittrip.domain.enums.ExpenseSubcategory
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.enums.SplitType
 import es.pedrazamiguez.splittrip.domain.enums.SyncStatus
 import es.pedrazamiguez.splittrip.domain.model.Expense
@@ -301,6 +302,33 @@ class ExpenseEntityMapperTest {
 
             assertNull(entity.toDomain().refundedAt)
         }
+
+        @Test
+        fun `maps recurrenceFrequency recurringSourceExpenseId and lastMaterializedAtMillis to domain`() {
+            val entity = fullEntity.copy(
+                recurrenceFrequency = "MONTHLY",
+                recurringSourceExpenseId = "tmpl-1",
+                lastMaterializedAtMillis = testTimestampMillis
+            )
+
+            val expense = entity.toDomain()
+
+            assertEquals(RecurrenceFrequency.MONTHLY, expense.recurrenceFrequency)
+            assertEquals("tmpl-1", expense.recurringSourceExpenseId)
+            assertEquals(testTimestamp, expense.lastMaterializedAt)
+        }
+
+        @Test
+        fun `defaults recurrenceFrequency to NONE when null or unrecognized`() {
+            assertEquals(
+                RecurrenceFrequency.NONE,
+                fullEntity.copy(recurrenceFrequency = null).toDomain().recurrenceFrequency
+            )
+            assertEquals(
+                RecurrenceFrequency.NONE,
+                fullEntity.copy(recurrenceFrequency = "YEARLY").toDomain().recurrenceFrequency
+            )
+        }
     }
 
     @Nested
@@ -420,6 +448,21 @@ class ExpenseEntityMapperTest {
             val expense = fullExpense.copy(refundedAt = null)
 
             assertNull(expense.toEntity().refundedAtMillis)
+        }
+
+        @Test
+        fun `maps recurrenceFrequency recurringSourceExpenseId and lastMaterializedAt to entity`() {
+            val expense = fullExpense.copy(
+                recurrenceFrequency = RecurrenceFrequency.WEEKLY,
+                recurringSourceExpenseId = "tmpl-1",
+                lastMaterializedAt = testTimestamp
+            )
+
+            val entity = expense.toEntity()
+
+            assertEquals("WEEKLY", entity.recurrenceFrequency)
+            assertEquals("tmpl-1", entity.recurringSourceExpenseId)
+            assertEquals(testTimestampMillis, entity.lastMaterializedAtMillis)
         }
     }
 

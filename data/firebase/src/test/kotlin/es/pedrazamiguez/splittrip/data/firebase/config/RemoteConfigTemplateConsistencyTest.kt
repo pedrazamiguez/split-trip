@@ -154,6 +154,13 @@ class RemoteConfigTemplateConsistencyTest {
     }
 
     @Test
+    fun `pro_allowlist_email_hashes defaults to empty string in template and XML`() {
+        assertEquals("STRING", templateParameters["pro_allowlist_email_hashes"]?.valueType)
+        assertEquals("", templateParameters["pro_allowlist_email_hashes"]?.defaultValue)
+        assertEquals("", xmlDefaults["pro_allowlist_email_hashes"])
+    }
+
+    @Test
     fun `every parameter specifies a valid valueType and non-empty description`() {
         val validTypes = setOf("STRING", "BOOLEAN", "NUMBER", "JSON")
         templateParameters.forEach { (key, param) ->

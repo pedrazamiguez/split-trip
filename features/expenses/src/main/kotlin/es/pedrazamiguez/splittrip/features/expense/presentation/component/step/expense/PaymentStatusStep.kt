@@ -10,6 +10,7 @@ import es.pedrazamiguez.splittrip.features.expense.R
 import es.pedrazamiguez.splittrip.features.expense.presentation.component.form.DueDateSection
 import es.pedrazamiguez.splittrip.features.expense.presentation.component.form.RefundDateSection
 import es.pedrazamiguez.splittrip.features.expense.presentation.component.form.payment.PaymentStatusSection
+import es.pedrazamiguez.splittrip.features.expense.presentation.component.form.payment.RecurrenceSection
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.event.AddExpenseUiEvent
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.AddExpenseUiState
 
@@ -29,6 +30,14 @@ fun PaymentStatusStep(
             selectedPaymentStatus = uiState.selectedPaymentStatus,
             onPaymentStatusSelected = { onEvent(AddExpenseUiEvent.PaymentStatusSelected(it)) }
         )
+
+        AnimatedVisibility(visible = uiState.availableRecurrenceFrequencies.size > 1) {
+            RecurrenceSection(
+                availableFrequencies = uiState.availableRecurrenceFrequencies,
+                selectedFrequency = uiState.selectedRecurrenceFrequency,
+                onFrequencySelected = { onEvent(AddExpenseUiEvent.RecurrenceFrequencySelected(it)) }
+            )
+        }
 
         AnimatedVisibility(visible = uiState.showDueDateSection) {
             DueDateSection(

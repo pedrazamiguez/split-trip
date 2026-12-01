@@ -11,6 +11,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wizar
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatAmountWithCurrency
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.features.expense.R
+import es.pedrazamiguez.splittrip.features.expense.presentation.extensions.toOptionStringRes
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.AddExpenseUiState
 
 /**
@@ -69,6 +70,7 @@ fun ReviewStep(
                 uiState.vendor.isNotBlank() ||
                 uiState.notes.isNotBlank() ||
                 uiState.selectedPaymentStatus != null ||
+                uiState.selectedRecurrenceFrequency.isRecurring ||
                 uiState.formattedDueDate.isNotBlank() ||
                 uiState.receiptUri != null
 
@@ -127,6 +129,12 @@ fun ReviewStep(
                     WizardReviewRow(
                         label = stringResource(R.string.expense_review_payment_status),
                         value = it.displayText
+                    )
+                }
+                if (uiState.selectedRecurrenceFrequency.isRecurring) {
+                    WizardReviewRow(
+                        label = stringResource(R.string.expense_review_recurrence),
+                        value = stringResource(uiState.selectedRecurrenceFrequency.toOptionStringRes())
                     )
                 }
                 if (uiState.formattedDueDate.isNotBlank()) {

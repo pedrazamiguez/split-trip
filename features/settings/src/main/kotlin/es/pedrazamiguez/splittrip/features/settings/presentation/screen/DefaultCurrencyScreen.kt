@@ -12,12 +12,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.spacing
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.layout.FlatCard
-import es.pedrazamiguez.splittrip.domain.enums.Currency
 import es.pedrazamiguez.splittrip.features.settings.presentation.component.DefaultCurrencyItemRow
+import es.pedrazamiguez.splittrip.features.settings.presentation.model.SettingsCurrencyUiModel
+import kotlinx.collections.immutable.ImmutableList
 
 @Composable
 fun DefaultCurrencyScreen(
-    availableCurrencies: List<Currency>,
+    availableCurrencies: ImmutableList<SettingsCurrencyUiModel>,
     selectedCurrencyCode: String?,
     onCurrencySelected: (String) -> Unit
 ) {
@@ -34,7 +35,7 @@ fun DefaultCurrencyScreen(
                     availableCurrencies.forEach { currency ->
                         DefaultCurrencyItemRow(
                             currency = currency,
-                            isSelected = currency.name == selectedCurrencyCode,
+                            isSelected = currency.code == selectedCurrencyCode,
                             onCurrencySelected = onCurrencySelected
                         )
                     }

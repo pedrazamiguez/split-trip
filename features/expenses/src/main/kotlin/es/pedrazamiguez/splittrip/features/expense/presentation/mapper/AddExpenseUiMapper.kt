@@ -3,20 +3,16 @@ package es.pedrazamiguez.splittrip.features.expense.presentation.mapper
 import es.pedrazamiguez.splittrip.core.common.provider.LocaleProvider
 import es.pedrazamiguez.splittrip.core.common.provider.ResourceProvider
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.FormattingHelper
-import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.CurrencyUiModel
 import es.pedrazamiguez.splittrip.domain.constant.DomainConstants
 import es.pedrazamiguez.splittrip.domain.converter.CurrencyConverter
-import es.pedrazamiguez.splittrip.domain.enums.AddOnMode
-import es.pedrazamiguez.splittrip.domain.enums.AddOnType
-import es.pedrazamiguez.splittrip.domain.enums.AddOnValueType
 import es.pedrazamiguez.splittrip.domain.enums.ExpenseCategory
 import es.pedrazamiguez.splittrip.domain.enums.ExpenseSubcategory
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.enums.SplitType
 import es.pedrazamiguez.splittrip.domain.exception.ValidationException
-import es.pedrazamiguez.splittrip.domain.model.AddOn
 import es.pedrazamiguez.splittrip.domain.model.Contribution
 import es.pedrazamiguez.splittrip.domain.model.Expense
 import es.pedrazamiguez.splittrip.domain.model.ExpenseSplit
@@ -24,9 +20,7 @@ import es.pedrazamiguez.splittrip.domain.model.Subunit
 import es.pedrazamiguez.splittrip.domain.model.User
 import es.pedrazamiguez.splittrip.domain.service.RemainderDistributionService
 import es.pedrazamiguez.splittrip.domain.service.split.SplitPreviewService
-import es.pedrazamiguez.splittrip.features.expense.presentation.model.AddOnUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.CategorizedExpenseSplits
-import es.pedrazamiguez.splittrip.features.expense.presentation.model.PaymentMethodUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.AddExpenseUiState
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -167,6 +161,13 @@ class AddExpenseUiMapper(
         } else {
             null
         }
+        val recurrenceFrequency = if (
+            paymentMethod == PaymentMethod.CASH || paymentStatus == PaymentStatus.CANCELLED
+        ) {
+            RecurrenceFrequency.NONE
+        } else {
+            state.selectedRecurrenceFrequency
+        }
 
         val expense = Expense(
             groupId = groupId,
@@ -191,7 +192,10 @@ class AddExpenseUiMapper(
             payerType = payerType,
             payerId = payerId,
             operationDate = operationDate,
-            refundedAt = refundedAt
+            refundedAt = refundedAt,
+            recurrenceFrequency = recurrenceFrequency,
+            recurringSourceExpenseId = state.recurringSourceExpenseId,
+            lastMaterializedAt = state.lastMaterializedAt
         )
         Result.success(expense)
     } catch (e: Exception) {
@@ -298,6 +302,15 @@ class AddExpenseUiMapper(
             isEditMode = true
         )
         val selectedPaymentStatus = availablePaymentStatuses.find { it.id == expense.paymentStatus.name }
+        val availableRecurrenceFrequencies = availableRecurrenceFrequencies(
+            paymentMethod = expense.paymentMethod,
+            paymentStatus = expense.paymentStatus
+        )
+        val selectedRecurrenceFrequency = if (expense.recurrenceFrequency in availableRecurrenceFrequencies) {
+            expense.recurrenceFrequency
+        } else {
+            RecurrenceFrequency.NONE
+        }
 
         val isForeign = expense.sourceCurrency != expense.groupCurrency
         val displayRate = if (expense.exchangeRate.compareTo(BigDecimal.ZERO) != 0) {
@@ -320,14 +333,18 @@ class AddExpenseUiMapper(
         } ?: ""
         val isCancelled = expense.paymentStatus == PaymentStatus.CANCELLED
 
-        val addOnsMapped = mapAddOnsToState(
+        val addOnsMapped = addOnMapper.mapAddOnsToState(
             addOns = expense.addOns,
-            availableCurrencies = currentState.availableCurrencies,
-            paymentMethods = currentState.paymentMethods,
-            groupCurrency = expense.groupCurrency,
-            groupDecimalDigits = groupDecimalDigits,
-            baseSourceAmount = preDiscountAmounts.sourceAmount,
-            enteredSourceAmount = enteredAmounts.sourceAmount
+            context = AddExpenseAddOnUiMapper.AddOnStateMappingContext(
+                availableCurrencies = currentState.availableCurrencies,
+                paymentMethods = currentState.paymentMethods,
+                groupCurrency = expense.groupCurrency,
+                groupDecimalDigits = groupDecimalDigits,
+                baseSourceAmount = preDiscountAmounts.sourceAmount,
+                enteredSourceAmount = enteredAmounts.sourceAmount,
+                addExpenseOptionsUiMapper = addExpenseOptionsUiMapper,
+                formattingHelper = formattingHelper
+            )
         )
 
         val enteredSplits = rescaleSplitsToEnteredAmount(
@@ -369,6 +386,10 @@ class AddExpenseUiMapper(
             availableSubcategories = categorySelection.availableSubcategories,
             availablePaymentStatuses = availablePaymentStatuses,
             selectedPaymentStatus = selectedPaymentStatus,
+            availableRecurrenceFrequencies = availableRecurrenceFrequencies,
+            selectedRecurrenceFrequency = selectedRecurrenceFrequency,
+            recurringSourceExpenseId = expense.recurringSourceExpenseId,
+            lastMaterializedAt = expense.lastMaterializedAt,
             displayExchangeRate = displayRate,
             calculatedGroupAmount = calculatedGroupAmountString,
             expectedGroupAmount = expense.expectedGroupAmount,
@@ -394,111 +415,6 @@ class AddExpenseUiMapper(
             selectedSplitType = selectedSplitType,
             isAiModeActive = false
         )
-    }
-
-    private fun mapAddOnsToState(
-        addOns: List<AddOn>,
-        availableCurrencies: List<CurrencyUiModel>,
-        paymentMethods: List<PaymentMethodUiModel>,
-        groupCurrency: String?,
-        groupDecimalDigits: Int,
-        baseSourceAmount: Long,
-        enteredSourceAmount: Long
-    ): List<AddOnUiModel> {
-        return addOns.map { addOn ->
-            val currencyUiModel = availableCurrencies.find { it.code == addOn.currency }
-            val paymentMethodUiModel = paymentMethods.find { it.id == addOn.paymentMethod.name }
-            val isAddOnForeign = addOn.currency != groupCurrency
-
-            val addOnDisplayRate = getAddOnDisplayRate(addOn.exchangeRate)
-            val addOnDecimalDigits = currencyUiModel?.decimalDigits ?: 2
-            val amountInput = getAddOnAmountInput(
-                addOn = addOn,
-                baseSourceAmount = baseSourceAmount,
-                enteredSourceAmount = enteredSourceAmount,
-                decimalDigits = addOnDecimalDigits
-            )
-            val resolvedGroupCents = resolveAddOnGroupAmountCents(addOn)
-            val groupCurrencyUiModel = availableCurrencies.find { it.code == groupCurrency }
-            val exchangeRateLabel = if (isAddOnForeign && groupCurrencyUiModel != null && currencyUiModel != null) {
-                addExpenseOptionsUiMapper.buildExchangeRateLabel(groupCurrencyUiModel, currencyUiModel)
-            } else {
-                ""
-            }
-            val groupAmountLabel = if (isAddOnForeign && groupCurrencyUiModel != null) {
-                addExpenseOptionsUiMapper.buildGroupAmountLabel(groupCurrencyUiModel)
-            } else {
-                ""
-            }
-            val formattedAmount = if (resolvedGroupCents > 0L && groupCurrency != null) {
-                formattingHelper.formatCentsWithCurrency(resolvedGroupCents, groupCurrency)
-            } else {
-                ""
-            }
-
-            AddOnUiModel(
-                id = addOn.id,
-                type = addOn.type,
-                mode = addOn.mode,
-                valueType = addOn.valueType,
-                amountInput = amountInput,
-                resolvedAmountCents = addOn.amountCents,
-                currency = currencyUiModel,
-                displayExchangeRate = addOnDisplayRate,
-                showExchangeRateSection = isAddOnForeign,
-                isExchangeRateLocked = addOn.paymentMethod == PaymentMethod.CASH && isAddOnForeign,
-                exchangeRateLabel = exchangeRateLabel,
-                groupAmountLabel = groupAmountLabel,
-                calculatedGroupAmount = BigDecimal(
-                    resolvedGroupCents
-                ).movePointLeft(groupDecimalDigits).toPlainString(),
-                groupAmountCents = resolvedGroupCents,
-                paymentMethod = paymentMethodUiModel,
-                description = addOn.description ?: "",
-                isExpanded = false,
-                formattedAmount = formattedAmount
-            )
-        }
-    }
-
-    private fun getAddOnDisplayRate(exchangeRate: BigDecimal): String {
-        return if (exchangeRate.compareTo(BigDecimal.ZERO) != 0) {
-            BigDecimal.ONE.divide(exchangeRate, DomainConstants.RATE_PRECISION, RoundingMode.HALF_UP)
-                .stripTrailingZeros().toPlainString()
-        } else {
-            "1.0"
-        }
-    }
-
-    private fun getAddOnAmountInput(
-        addOn: AddOn,
-        baseSourceAmount: Long,
-        enteredSourceAmount: Long,
-        decimalDigits: Int
-    ): String {
-        if (addOn.valueType != AddOnValueType.PERCENTAGE) {
-            return BigDecimal(addOn.amountCents).movePointLeft(decimalDigits).stripTrailingZeros().toPlainString()
-        }
-
-        val baseCents = resolvePercentageBaseCents(addOn, baseSourceAmount, enteredSourceAmount)
-        return if (baseCents > 0) {
-            val pct = BigDecimal(addOn.amountCents * 100).divide(BigDecimal(baseCents), 2, RoundingMode.HALF_UP)
-            pct.stripTrailingZeros().toPlainString()
-        } else {
-            ""
-        }
-    }
-
-    private fun resolvePercentageBaseCents(
-        addOn: AddOn,
-        baseSourceAmount: Long,
-        enteredSourceAmount: Long
-    ): Long = when {
-        addOn.mode == AddOnMode.INCLUDED && addOn.type == AddOnType.DISCOUNT -> {
-            enteredSourceAmount + addOn.amountCents
-        }
-        addOn.mode == AddOnMode.INCLUDED || addOn.type == AddOnType.DISCOUNT -> baseSourceAmount
-        else -> enteredSourceAmount
     }
 
     private fun mapSplitsToState(

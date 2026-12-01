@@ -86,3 +86,23 @@ private fun CreateGroupScreenNarrowPreview() {
         )
     }
 }
+
+@PreviewComplete
+@Composable
+private fun CreateGroupScreenNameErrorPreview() {
+    PreviewThemeWrapper {
+        CreateEditGroupScreen(
+            uiState = CreateEditGroupUiState(
+                isEditMode = false,
+                groupName = "",
+                isNameValid = false,
+                availableCurrencies = persistentListOf(
+                    CURRENCY_UI_EUR,
+                    CURRENCY_UI_USD,
+                    CURRENCY_UI_MXN
+                )
+            ),
+            onScannerClick = {}
+        )
+    }
+}

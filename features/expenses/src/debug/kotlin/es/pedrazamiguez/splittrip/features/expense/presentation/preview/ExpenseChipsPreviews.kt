@@ -8,14 +8,18 @@ import es.pedrazamiguez.splittrip.core.designsystem.presentation.extensions.toSt
 import es.pedrazamiguez.splittrip.core.designsystem.preview.PreviewComplete
 import es.pedrazamiguez.splittrip.core.designsystem.preview.PreviewNarrowThemes
 import es.pedrazamiguez.splittrip.core.designsystem.preview.PreviewThemeWrapper
+import es.pedrazamiguez.splittrip.core.designsystem.preview.PreviewThemes
 import es.pedrazamiguez.splittrip.domain.enums.ExpenseCategory
 import es.pedrazamiguez.splittrip.domain.enums.ExpenseSubcategory
+import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
 import es.pedrazamiguez.splittrip.domain.model.ExpenseFilterCriteria
 import es.pedrazamiguez.splittrip.features.expense.presentation.component.filter.CategoryFilterSection
 import es.pedrazamiguez.splittrip.features.expense.presentation.component.form.CategorySection
 import es.pedrazamiguez.splittrip.features.expense.presentation.component.form.chips.CondensedChips
 import es.pedrazamiguez.splittrip.features.expense.presentation.component.form.chips.PaymentMethodChips
 import es.pedrazamiguez.splittrip.features.expense.presentation.component.form.chips.PaymentStatusChips
+import es.pedrazamiguez.splittrip.features.expense.presentation.component.form.payment.PaymentStatusSection
+import es.pedrazamiguez.splittrip.features.expense.presentation.extensions.toIconVector
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.CategoryUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.PaymentMethodUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.PaymentStatusUiModel
@@ -35,12 +39,20 @@ private val PREVIEW_PAYMENT_CASH = PaymentMethodUiModel(
 
 private val PREVIEW_STATUS_FINISHED = PaymentStatusUiModel(
     id = "FINISHED",
-    displayText = "Finished"
+    displayText = "Finished",
+    icon = PaymentStatus.FINISHED.toIconVector()
 )
 
 private val PREVIEW_STATUS_SCHEDULED = PaymentStatusUiModel(
     id = "SCHEDULED",
-    displayText = "Scheduled"
+    displayText = "Scheduled",
+    icon = PaymentStatus.SCHEDULED.toIconVector()
+)
+
+private val PREVIEW_STATUS_REFUNDABLE = PaymentStatusUiModel(
+    id = "REFUNDABLE",
+    displayText = "Refundable",
+    icon = PaymentStatus.REFUNDABLE.toIconVector()
 )
 
 @PreviewComplete
@@ -60,7 +72,27 @@ private fun PaymentMethodChipsPreview() {
 private fun PaymentStatusChipsPreview() {
     PreviewThemeWrapper {
         PaymentStatusChips(
-            paymentStatuses = listOf(PREVIEW_STATUS_FINISHED, PREVIEW_STATUS_SCHEDULED),
+            paymentStatuses = listOf(
+                PREVIEW_STATUS_FINISHED,
+                PREVIEW_STATUS_SCHEDULED,
+                PREVIEW_STATUS_REFUNDABLE
+            ),
+            selectedPaymentStatus = PREVIEW_STATUS_FINISHED,
+            onPaymentStatusSelected = {}
+        )
+    }
+}
+
+@PreviewComplete
+@Composable
+private fun PaymentStatusSectionPreview() {
+    PreviewThemeWrapper {
+        PaymentStatusSection(
+            availablePaymentStatuses = persistentListOf(
+                PREVIEW_STATUS_FINISHED,
+                PREVIEW_STATUS_SCHEDULED,
+                PREVIEW_STATUS_REFUNDABLE
+            ),
             selectedPaymentStatus = PREVIEW_STATUS_FINISHED,
             onPaymentStatusSelected = {}
         )
@@ -74,6 +106,20 @@ private fun CondensedChipsPreview() {
         CondensedChips(
             items = listOf("Flights", "Hotels", "Car Rental", "Activities", "Food"),
             selectedId = "Hotels",
+            onItemSelected = {},
+            itemId = { it },
+            itemLabel = { it }
+        )
+    }
+}
+
+@PreviewThemes
+@Composable
+private fun CondensedChipsPromotedOverflowPreview() {
+    PreviewThemeWrapper {
+        CondensedChips(
+            items = listOf("Flights", "Hotels", "Car Rental", "Activities", "Food"),
+            selectedId = "Activities",
             onItemSelected = {},
             itemId = { it },
             itemLabel = { it }

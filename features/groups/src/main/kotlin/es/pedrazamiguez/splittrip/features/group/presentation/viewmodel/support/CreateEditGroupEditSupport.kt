@@ -1,10 +1,13 @@
 package es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.support
 
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.CurrencyUiModel
+import es.pedrazamiguez.splittrip.domain.converter.CurrencyConverter
 import es.pedrazamiguez.splittrip.domain.exception.CannotRemoveMemberException
 import es.pedrazamiguez.splittrip.domain.model.Group
 import es.pedrazamiguez.splittrip.domain.model.User
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.state.CreateEditGroupUiState
+import java.math.BigDecimal
+import java.math.RoundingMode
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet
@@ -121,7 +124,8 @@ internal fun CreateEditGroupUiState.withInitialEditState(
     mappedCurrencies: ImmutableList<CurrencyUiModel>,
     memberUsers: List<User>,
     currenciesInUse: ImmutableSet<String>,
-    nonRemovableMembers: ImmutableMap<String, CannotRemoveMemberException.Reason>
+    nonRemovableMembers: ImmutableMap<String, CannotRemoveMemberException.Reason>,
+    initialBudgetAmountInput: String = ""
 ): CreateEditGroupUiState = copy(
     isLoading = false,
     isEditMode = true,
@@ -133,12 +137,32 @@ internal fun CreateEditGroupUiState.withInitialEditState(
     selectedCurrency = mappedCurrencies.find { it.code == group.currency },
     extraCurrencies = mappedCurrencies.filter { it.code in group.extraCurrencies }.toImmutableList(),
     currenciesInUse = currenciesInUse,
+    budgetAmountInput = initialBudgetAmountInput,
+    budgetCycle = group.budgetCycle,
+    isBudgetAmountValid = true,
     selectedMembers = memberUsers.toImmutableList(),
     nonRemovableMembers = nonRemovableMembers,
     imageUrl = group.mainImagePath,
     localGroupImagePath = group.mainImagePath,
     isLoadingCurrencies = false
 ).let { it.copy(initialFormSnapshot = it.toFormSnapshot()) }
+
+internal fun isValidOptionalBudgetAmount(amountInput: String, decimalDigits: Int): Boolean {
+    val trimmed = amountInput.trim()
+    if (trimmed.isBlank()) return true
+    if (!CurrencyConverter.isPositiveAmount(trimmed)) return false
+    val parsed = CurrencyConverter.normalizeAmountString(trimmed).toBigDecimalOrNull() ?: return false
+    val atomicUnits = parsed.movePointRight(decimalDigits).setScale(0, RoundingMode.HALF_UP)
+    return atomicUnits >= BigDecimal.ONE
+}
+
+internal fun parseOptionalBudgetAmount(amountInput: String, decimalDigits: Int): BigDecimal? {
+    val trimmed = amountInput.trim()
+    if (trimmed.isBlank()) return null
+    val parsed = CurrencyConverter.normalizeAmountString(trimmed).toBigDecimalOrNull() ?: return null
+    val scaled = parsed.setScale(decimalDigits, RoundingMode.HALF_UP)
+    return scaled.takeIf { it > BigDecimal.ZERO }
+}
 
 internal fun mergeScannedMemberProfile(
     members: ImmutableList<User>,

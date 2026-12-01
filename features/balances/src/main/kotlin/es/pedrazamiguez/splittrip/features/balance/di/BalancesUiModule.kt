@@ -6,6 +6,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.navigation.NavigationProvide
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.Routes
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.TabGraphContributor
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.FormattingHelper
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.BudgetPacingUiMapper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.UserUiMapper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.screen.ScreenUiProvider
 import es.pedrazamiguez.splittrip.core.logging.TelemetryTracker
@@ -20,6 +21,7 @@ import es.pedrazamiguez.splittrip.domain.usecase.balance.DeleteContributionUseCa
 import es.pedrazamiguez.splittrip.domain.usecase.balance.GetBalancesDashboardFlowUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.balance.GetGroupSpendingInsightsFlowUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.balance.RecordReportExportUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.expense.MaterializeRecurringExpensesUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.group.GetGroupByIdUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.group.ObserveGroupUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.setting.GetLastSeenBalanceUseCase
@@ -51,7 +53,8 @@ val balancesUiModule = module {
             localeProvider = get<LocaleProvider>(),
             resourceProvider = get<ResourceProvider>(),
             userUiMapper = get<UserUiMapper>(),
-            addOnCalculationService = get<AddOnCalculationService>()
+            addOnCalculationService = get<AddOnCalculationService>(),
+            budgetPacingUiMapper = get<BudgetPacingUiMapper>()
         )
     }
 
@@ -112,6 +115,7 @@ val balancesUiModule = module {
             activityEventHandler = balancesActivityEventHandler,
             tripReportExportEventHandler = tripReportExportEventHandler,
             appConfigService = appConfigService,
+            materializeRecurringExpensesUseCase = get<MaterializeRecurringExpensesUseCase>(),
             computationDispatcher = Dispatchers.Default
         )
     }
@@ -130,7 +134,8 @@ val balancesUiModule = module {
         SpendingInsightsUiMapper(
             formattingHelper = get<FormattingHelper>(),
             resourceProvider = get<ResourceProvider>(),
-            userUiMapper = get<UserUiMapper>()
+            userUiMapper = get<UserUiMapper>(),
+            budgetPacingUiMapper = get<BudgetPacingUiMapper>()
         )
     }
 

@@ -438,4 +438,65 @@ class ArithmeticTextFieldTest {
 
         assertEquals("", latestParentValue)
     }
+
+    @Test
+    fun focusingPrepopulatedCanonicalDecimal_inSpanishLocale_displaysCommaDecimal() {
+        composeRule.setContent {
+            val config = LocalConfiguration.current
+            config.setLocale(Locale.forLanguageTag("es-ES"))
+            CompositionLocalProvider(LocalConfiguration provides config) {
+                SplitTripTheme {
+                    ArithmeticTextField(
+                        value = "0.3",
+                        onValueChange = {},
+                        evaluator = evaluator,
+                        modifier = Modifier.testTag("arithmetic_field")
+                    )
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("arithmetic_field").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("0,3").assertIsDisplayed()
+    }
+
+    @Test
+    fun committingCommaArithmeticExpression_inSpanishLocale_emitsCanonicalDotAndDisplaysComma() {
+        var committedValue = ""
+        var textValue by mutableStateOf("")
+
+        composeRule.setContent {
+            val config = LocalConfiguration.current
+            config.setLocale(Locale.forLanguageTag("es-ES"))
+            CompositionLocalProvider(LocalConfiguration provides config) {
+                SplitTripTheme {
+                    ArithmeticTextField(
+                        value = textValue,
+                        onValueChange = {
+                            committedValue = it
+                            textValue = it
+                        },
+                        evaluator = evaluator,
+                        modifier = Modifier.testTag("arithmetic_field")
+                    )
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("arithmetic_field").performClick()
+        composeRule.onNodeWithTag("arithmetic_field").performTextInput("10,5+2,8")
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("arithmetic_field").performImeAction()
+        composeRule.waitForIdle()
+
+        assertEquals("13.3", committedValue)
+        composeRule.onNodeWithText("13,3").assertIsDisplayed()
+    }
 }

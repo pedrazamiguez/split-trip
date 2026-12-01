@@ -41,7 +41,9 @@ internal fun PaymentStatusSection(
             },
             itemId = { it.id },
             itemLabel = { it.displayText },
-            visibleCount = 4
+            itemIcon = { it.icon },
+            visibleCount = 4,
+            overflowTitle = stringResource(R.string.add_expense_payment_status_more_title)
         )
     }
 }

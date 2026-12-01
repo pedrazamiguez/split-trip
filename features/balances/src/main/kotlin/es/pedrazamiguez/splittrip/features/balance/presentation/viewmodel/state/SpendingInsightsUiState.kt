@@ -1,6 +1,7 @@
 package es.pedrazamiguez.splittrip.features.balance.presentation.viewmodel.state
 
 import androidx.compose.runtime.Immutable
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.BudgetPacingUiModel
 import es.pedrazamiguez.splittrip.features.balance.presentation.model.CategoryInsightUiModel
 import es.pedrazamiguez.splittrip.features.balance.presentation.model.EntityBreakdownMode
 import es.pedrazamiguez.splittrip.features.balance.presentation.model.EntitySpendingInsightUiModel
@@ -33,5 +34,6 @@ data class SpendingInsightsUiState(
     val entityBreakdownMode: EntityBreakdownMode = EntityBreakdownMode.BY_SUBUNIT,
     val entityItems: ImmutableList<EntitySpendingInsightUiModel> = persistentListOf(),
     val memberItems: ImmutableList<EntitySpendingInsightUiModel> = persistentListOf(),
+    val budgetPacing: BudgetPacingUiModel? = null,
     val exportSheetState: TripReportExportSheetState = TripReportExportSheetState()
 )

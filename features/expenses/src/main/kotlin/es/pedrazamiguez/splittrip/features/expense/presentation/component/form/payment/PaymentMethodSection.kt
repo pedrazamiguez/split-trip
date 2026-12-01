@@ -42,7 +42,8 @@ internal fun PaymentMethodSection(
             itemId = { it.id },
             itemLabel = { it.displayText },
             itemIcon = { it.icon },
-            visibleCount = 6
+            visibleCount = 6,
+            overflowTitle = stringResource(R.string.add_expense_payment_method_more_title)
         )
     }
 }

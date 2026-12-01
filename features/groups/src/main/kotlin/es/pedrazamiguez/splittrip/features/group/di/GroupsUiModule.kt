@@ -63,6 +63,8 @@ import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.handler.
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.handler.CreateEditGroupNavigationEventHandlerImpl
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.handler.CreateEditGroupSubmitEventHandler
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.handler.CreateEditGroupSubmitEventHandlerImpl
+import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.handler.GroupBudgetEditEventHandler
+import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.handler.GroupBudgetEditEventHandlerImpl
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.handler.GroupLeaveWizardEventHandler
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.handler.GroupLeaveWizardEventHandlerImpl
 import org.koin.core.module.dsl.viewModel
@@ -194,6 +196,7 @@ val groupsUiModule = module {
         val authenticationService = get<AuthenticationService>()
         val archiveGroupUseCase = get<ArchiveGroupUseCase>()
         val groupLeaveWizardEventHandler = get<GroupLeaveWizardEventHandler>()
+        val groupBudgetEditEventHandler = get<GroupBudgetEditEventHandler>()
         val telemetryTracker = get<TelemetryTracker>()
         GroupsViewModel(
             getUserGroupsFlowUseCase = getUserGroupsFlowUseCase,
@@ -204,6 +207,7 @@ val groupsUiModule = module {
             authenticationService = authenticationService,
             archiveGroupUseCase = archiveGroupUseCase,
             leaveWizardEventHandler = groupLeaveWizardEventHandler,
+            budgetEditEventHandler = groupBudgetEditEventHandler,
             telemetryTracker = telemetryTracker
         )
     }
@@ -240,6 +244,18 @@ val groupsUiModule = module {
         )
     }
 
+    factory<GroupBudgetEditEventHandler> {
+        val getGroupByIdUseCase = get<GetGroupByIdUseCase>()
+        val updateGroupUseCase = get<UpdateGroupUseCase>()
+        val groupUiMapper = get<GroupUiMapper>()
+
+        GroupBudgetEditEventHandlerImpl(
+            getGroupByIdUseCase = getGroupByIdUseCase,
+            updateGroupUseCase = updateGroupUseCase,
+            groupUiMapper = groupUiMapper
+        )
+    }
+
     viewModel {
         val observeGroupUseCase = get<ObserveGroupUseCase>()
         val getGroupSubunitsFlowUseCase = get<GetGroupSubunitsFlowUseCase>()
@@ -251,6 +267,7 @@ val groupsUiModule = module {
         val getGroupSettlementsFlowUseCase = get<GetGroupSettlementsFlowUseCase>()
         val groupLeaveWizardEventHandler =
             get<GroupLeaveWizardEventHandler>()
+        val groupBudgetEditEventHandler = get<GroupBudgetEditEventHandler>()
         val getExchangeRateUseCase = get<GetExchangeRateUseCase>()
 
         GroupDetailViewModel(
@@ -263,6 +280,7 @@ val groupsUiModule = module {
             deleteGroupUseCase = deleteGroupUseCase,
             getGroupSettlementsFlowUseCase = getGroupSettlementsFlowUseCase,
             leaveWizardEventHandler = groupLeaveWizardEventHandler,
+            budgetEditEventHandler = groupBudgetEditEventHandler,
             getExchangeRateUseCase = getExchangeRateUseCase
         )
     }
