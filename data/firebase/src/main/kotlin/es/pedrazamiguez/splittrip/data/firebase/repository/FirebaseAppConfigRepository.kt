@@ -415,8 +415,7 @@ class FirebaseAppConfigRepository(
             "834495755dc5f3b5eaa8541a7e76fa12233135ba4911294620550994dea5ccb4"
         private val DEFAULT_DEVELOPER_ALLOWLIST_EMAIL_HASHES: Set<String> =
             setOf(DEFAULT_ALLOWLIST_OWNER_EMAIL_HASH)
-        private val DEFAULT_PRO_ALLOWLIST_EMAIL_HASHES: Set<String> =
-            setOf(DEFAULT_ALLOWLIST_OWNER_EMAIL_HASH)
+        private val DEFAULT_PRO_ALLOWLIST_EMAIL_HASHES: Set<String> = emptySet()
         private const val DEFAULT_IN_APP_UPDATES_ENABLED = true
         private const val DEFAULT_MIN_SUPPORTED_VERSION_CODE = 0L
         private const val DEFAULT_AUTO_FORCE_PATCH_UPDATES = true
