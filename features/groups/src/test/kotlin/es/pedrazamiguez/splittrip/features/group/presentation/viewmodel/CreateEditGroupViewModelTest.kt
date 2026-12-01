@@ -573,15 +573,46 @@ class CreateEditGroupViewModelTest {
             advanceUntilIdle()
             val initialStep = viewModel.uiState.value.currentStep
 
+            onEvent(CreateEditGroupUiEvent.NameChanged("Summer Trip"))
             onEvent(CreateEditGroupUiEvent.NextStep)
 
             val newStep = viewModel.uiState.value.currentStep
             assertTrue(newStep != initialStep)
+            assertEquals(CreateEditGroupStep.CONTEXT, newStep)
         }
+
+        @Test
+        fun `NextStep on INFO with blank groupName keeps step at INFO and marks isNameValid false`() =
+            runTest(testDispatcher) {
+                advanceUntilIdle()
+                assertEquals(CreateEditGroupStep.INFO, viewModel.uiState.value.currentStep)
+                assertTrue(viewModel.uiState.value.isNameValid)
+
+                onEvent(CreateEditGroupUiEvent.NextStep)
+
+                assertEquals(CreateEditGroupStep.INFO, viewModel.uiState.value.currentStep)
+                assertFalse(viewModel.uiState.value.isNameValid)
+            }
+
+        @Test
+        fun `NextStep advances to CONTEXT after entering a valid groupName following validation failure`() =
+            runTest(testDispatcher) {
+                advanceUntilIdle()
+                onEvent(CreateEditGroupUiEvent.NextStep)
+                assertEquals(CreateEditGroupStep.INFO, viewModel.uiState.value.currentStep)
+                assertFalse(viewModel.uiState.value.isNameValid)
+
+                onEvent(CreateEditGroupUiEvent.NameChanged("Summer Trip"))
+                assertTrue(viewModel.uiState.value.isNameValid)
+
+                onEvent(CreateEditGroupUiEvent.NextStep)
+                assertEquals(CreateEditGroupStep.CONTEXT, viewModel.uiState.value.currentStep)
+            }
 
         @Test
         fun `JumpToStep navigates to the target step`() = runTest(testDispatcher) {
             advanceUntilIdle()
+            onEvent(CreateEditGroupUiEvent.NameChanged("Summer Trip"))
             onEvent(CreateEditGroupUiEvent.NextStep)
             onEvent(CreateEditGroupUiEvent.NextStep)
             val steps = viewModel.uiState.value.steps

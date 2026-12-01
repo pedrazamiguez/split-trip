@@ -38,7 +38,7 @@ fun GroupInfoStep(
             supportingText = if (!uiState.isNameValid) {
                 stringResource(R.string.group_field_name_required)
             } else {
-                null
+                stringResource(R.string.group_field_name_helper)
             },
             keyboardType = KeyboardType.Text,
             imeAction = ImeAction.Next,
@@ -59,10 +59,28 @@ fun GroupInfoStep(
             modifier = Modifier.fillMaxWidth(),
             keyboardActions = KeyboardActions(
                 onDone = {
-                    focusManager.clearFocus()
-                    onImeNext()
+                    handleGroupInfoImeDone(
+                        isCurrentStepValid = uiState.isCurrentStepValid,
+                        clearFocus = { focusManager.clearFocus() },
+                        onImeNext = onImeNext,
+                        onEvent = onEvent
+                    )
                 }
             )
         )
+    }
+}
+
+internal fun handleGroupInfoImeDone(
+    isCurrentStepValid: Boolean,
+    clearFocus: () -> Unit,
+    onImeNext: () -> Unit,
+    onEvent: (CreateEditGroupUiEvent) -> Unit
+) {
+    clearFocus()
+    if (isCurrentStepValid) {
+        onImeNext()
+    } else {
+        onEvent(CreateEditGroupUiEvent.NextStep)
     }
 }
