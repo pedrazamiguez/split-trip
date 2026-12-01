@@ -12,6 +12,7 @@ import es.pedrazamiguez.splittrip.domain.enums.ExpenseSubcategory
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.enums.SplitType
 import es.pedrazamiguez.splittrip.domain.model.AddOn
 import es.pedrazamiguez.splittrip.domain.model.CashTranche
@@ -57,6 +58,9 @@ fun Expense.toDocument(expenseId: String, groupId: String, userId: String) =
         createdAt = (createdAt ?: LocalDateTime.now()).toTimestampUtc(),
         lastUpdatedAt = (lastUpdatedAt ?: LocalDateTime.now()).toTimestampUtc(),
         refundedAt = refundedAt?.toTimestampUtc(),
+        recurrenceFrequency = recurrenceFrequency.name,
+        recurringSourceExpenseId = recurringSourceExpenseId,
+        lastMaterializedAt = lastMaterializedAt?.toTimestampUtc(),
         // Only include the attachment in the Firestore document once it has a remote URL.
         // The local URI is an on-device path with no meaning on other devices.
         attachments = buildReceiptAttachmentDocuments(receiptAttachment)
@@ -105,6 +109,9 @@ fun ExpenseDocument.toDomain(): Expense {
         createdAt = createdAt.toLocalDateTimeUtc(),
         lastUpdatedAt = lastUpdatedAt.toLocalDateTimeUtc(),
         refundedAt = refundedAt.toLocalDateTimeUtc(),
+        recurrenceFrequency = RecurrenceFrequency.fromStringOrDefault(recurrenceFrequency),
+        recurringSourceExpenseId = recurringSourceExpenseId,
+        lastMaterializedAt = lastMaterializedAt.toLocalDateTimeUtc(),
         // Restore the first attachment as a ReceiptAttachment if it has a remote URL.
         // localUri is intentionally left blank — the file does not exist on this device yet.
         receiptAttachment = attachments.firstOrNull()?.let { doc ->

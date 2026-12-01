@@ -7,6 +7,7 @@ import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.domain.enums.GroupStatus
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.exception.TerminalDownloadException
 import es.pedrazamiguez.splittrip.domain.model.CashWithdrawal
 import es.pedrazamiguez.splittrip.domain.model.Expense
@@ -19,6 +20,7 @@ import es.pedrazamiguez.splittrip.domain.usecase.balance.GetCashWithdrawalsByIds
 import es.pedrazamiguez.splittrip.domain.usecase.expense.DeleteExpenseUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.DownloadReceiptUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.GetExpenseByIdFlowUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.expense.StopExpenseRecurrenceUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.UpdateExpenseUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.group.GetGroupByIdLocalUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.subunit.GetGroupSubunitsUseCase
@@ -73,6 +75,7 @@ class ExpenseDetailViewModel(
     private val deleteExpenseUseCase: DeleteExpenseUseCase,
     private val downloadReceiptUseCase: DownloadReceiptUseCase,
     private val updateExpenseUseCase: UpdateExpenseUseCase,
+    private val stopExpenseRecurrenceUseCase: StopExpenseRecurrenceUseCase,
     private val authenticationService: AuthenticationService,
     private val expenseDetailUiMapper: ExpenseDetailUiMapper,
     private val getGroupByIdLocalUseCase: GetGroupByIdLocalUseCase,
@@ -277,6 +280,7 @@ class ExpenseDetailViewModel(
             ExpenseDetailUiEvent.RetryReceiptDownload -> handleRetryReceiptDownload()
             ExpenseDetailUiEvent.CancelConfirmed -> handleCancelReservation()
             is ExpenseDetailUiEvent.ConfirmPayment -> handleConfirmPayment(event.actualGroupAmountCents)
+            ExpenseDetailUiEvent.StopRecurrenceClicked -> handleStopRecurrence()
         }
     }
 
@@ -308,7 +312,8 @@ class ExpenseDetailViewModel(
                 val domainExpense = getExpenseByIdFlowUseCase(expenseUi.id).first() ?: return@launch
                 val updatedExpense = domainExpense.copy(
                     paymentStatus = PaymentStatus.CANCELLED,
-                    refundedAt = LocalDateTime.now()
+                    refundedAt = LocalDateTime.now(),
+                    recurrenceFrequency = RecurrenceFrequency.NONE
                 )
                 updateExpenseUseCase(
                     groupId = expenseUi.groupId,
@@ -337,6 +342,28 @@ class ExpenseDetailViewModel(
                     )
                 )
             }
+        }
+    }
+
+    private fun handleStopRecurrence() {
+        val expenseUi = uiState.value.expense ?: return
+        viewModelScope.launch {
+            stopExpenseRecurrenceUseCase(expenseUi.groupId, expenseUi.id)
+                .onSuccess {
+                    _actions.send(
+                        ExpenseDetailUiAction.StopRecurrenceSuccess(
+                            UiText.StringResource(R.string.expense_stop_recurrence_success)
+                        )
+                    )
+                }
+                .onFailure { e ->
+                    Timber.e(e, "Failed to stop expense recurrence: ${expenseUi.id}")
+                    _actions.send(
+                        ExpenseDetailUiAction.ShowError(
+                            UiText.StringResource(R.string.expense_stop_recurrence_error)
+                        )
+                    )
+                }
         }
     }
 

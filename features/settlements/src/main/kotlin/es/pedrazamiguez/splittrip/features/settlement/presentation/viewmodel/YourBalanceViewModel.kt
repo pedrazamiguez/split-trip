@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.pedrazamiguez.splittrip.core.common.constant.AppConstants
 import es.pedrazamiguez.splittrip.core.common.network.NetworkMonitor
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.BudgetPacingUiMapper
 import es.pedrazamiguez.splittrip.domain.model.CashWithdrawal
 import es.pedrazamiguez.splittrip.domain.model.Contribution
 import es.pedrazamiguez.splittrip.domain.model.Expense
@@ -11,6 +12,7 @@ import es.pedrazamiguez.splittrip.domain.model.SettlementRecord
 import es.pedrazamiguez.splittrip.domain.model.Subunit
 import es.pedrazamiguez.splittrip.domain.service.AppConfigService
 import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
+import es.pedrazamiguez.splittrip.domain.service.GroupBudgetPacingService
 import es.pedrazamiguez.splittrip.domain.usecase.balance.support.MemberBalanceCalculationInputs
 import es.pedrazamiguez.splittrip.features.settlement.presentation.mapper.MemberSpendingChartUiMapper
 import es.pedrazamiguez.splittrip.features.settlement.presentation.mapper.SettlementConsensusUiMapper
@@ -38,6 +40,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
+@Suppress("LongParameterList")
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 class YourBalanceViewModel(
     private val useCases: YourBalanceUseCases,
@@ -46,6 +49,8 @@ class YourBalanceViewModel(
     private val yourBalanceUiMapper: YourBalanceUiMapper,
     private val settlementConsensusUiMapper: SettlementConsensusUiMapper,
     private val memberSpendingChartUiMapper: MemberSpendingChartUiMapper,
+    private val groupBudgetPacingService: GroupBudgetPacingService,
+    private val budgetPacingUiMapper: BudgetPacingUiMapper,
     private val appConfigService: AppConfigService,
     private val networkMonitor: NetworkMonitor,
     private val computationDispatcher: CoroutineDispatcher = Dispatchers.Default
@@ -169,13 +174,22 @@ class YourBalanceViewModel(
                     groupCurrencyCode = currency
                 )
 
+                val budgetPacing = budgetPacingUiMapper.map(
+                    groupBudgetPacingService.calculateMemberProgress(
+                        group = group,
+                        expenses = snapshot.expenses,
+                        memberId = currentUserId
+                    )
+                )
+
                 YourBalanceUiState(
                     isLoading = false,
                     personalPosition = personalPosition,
                     isCashBreakdownVisible = isCashBreakdownVisible,
                     settlementConsensus = settlementConsensus,
                     spendingChart = spendingChart,
-                    isChartCashOnly = actualIsChartCashOnly
+                    isChartCashOnly = actualIsChartCashOnly,
+                    budgetPacing = budgetPacing
                 )
             }
 

@@ -7,4 +7,5 @@ sealed interface ExpenseDetailUiAction {
     data class DeleteSuccess(val message: UiText) : ExpenseDetailUiAction
     data class CancelSuccess(val message: UiText) : ExpenseDetailUiAction
     data class ConfirmPaymentSuccess(val message: UiText) : ExpenseDetailUiAction
+    data class StopRecurrenceSuccess(val message: UiText) : ExpenseDetailUiAction
 }

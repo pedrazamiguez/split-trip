@@ -1,5 +1,6 @@
 package es.pedrazamiguez.splittrip.domain.usecase.balance.impl
 
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
 import es.pedrazamiguez.splittrip.domain.model.CashWithdrawal
 import es.pedrazamiguez.splittrip.domain.model.Expense
 import es.pedrazamiguez.splittrip.domain.model.ExpenseFilterCriteria
@@ -100,7 +101,10 @@ class GetGroupSpendingInsightsFlowUseCaseImpl(
                 currentUserId = currentUserId,
                 today = todayProvider(),
                 withdrawals = effectiveWithdrawals,
-                isFiltered = filterCriteria.isActive
+                isFiltered = filterCriteria.isActive,
+                budgetAmount = snapshot.group?.budgetAmount,
+                budgetCycle = snapshot.group?.budgetCycle ?: BudgetCycle.TOTAL_TRIP,
+                budgetExpenses = snapshot.expenses
             )
         }
     }

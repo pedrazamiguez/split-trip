@@ -5,6 +5,7 @@ import es.pedrazamiguez.splittrip.domain.enums.GroupStatus
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.model.Expense
 import es.pedrazamiguez.splittrip.domain.model.ExpenseFilterCriteria
 import es.pedrazamiguez.splittrip.domain.model.Group
@@ -17,6 +18,8 @@ import es.pedrazamiguez.splittrip.domain.usecase.balance.GetGroupContributionsFl
 import es.pedrazamiguez.splittrip.domain.usecase.expense.DeleteExpenseUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.GetExpenseByIdFlowUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.GetGroupExpensesFlowUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.expense.MaterializeRecurringExpensesUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.expense.StopExpenseRecurrenceUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.UpdateExpenseUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.group.GetGroupByIdUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.group.ObserveGroupUseCase
@@ -74,6 +77,8 @@ class ExpensesViewModelTest {
     private lateinit var getGroupSubunitsFlowUseCase: GetGroupSubunitsFlowUseCase
     private lateinit var getExpenseByIdFlowUseCase: GetExpenseByIdFlowUseCase
     private lateinit var updateExpenseUseCase: UpdateExpenseUseCase
+    private lateinit var materializeRecurringExpensesUseCase: MaterializeRecurringExpensesUseCase
+    private lateinit var stopExpenseRecurrenceUseCase: StopExpenseRecurrenceUseCase
     private lateinit var authenticationService: AuthenticationService
     private lateinit var observeGroupUseCase: ObserveGroupUseCase
     private lateinit var telemetryTracker: TelemetryTracker
@@ -138,6 +143,8 @@ class ExpensesViewModelTest {
         getGroupSubunitsFlowUseCase = mockk()
         getExpenseByIdFlowUseCase = mockk()
         updateExpenseUseCase = mockk()
+        materializeRecurringExpensesUseCase = mockk()
+        stopExpenseRecurrenceUseCase = mockk()
         authenticationService = mockk()
         observeGroupUseCase = mockk()
         telemetryTracker = mockk(relaxed = true)
@@ -147,6 +154,7 @@ class ExpensesViewModelTest {
     }
 
     private fun stubDefaultUseCases() {
+        coEvery { materializeRecurringExpensesUseCase(any(), any()) } returns Result.success(0)
         coEvery { getGroupByIdUseCase(any()) } returns Group(
             id = testGroupId,
             name = "Test Group",
@@ -1428,6 +1436,72 @@ class ExpensesViewModelTest {
         }
     }
 
+    @Nested
+    @DisplayName("Recurring expenses")
+    inner class BudgetPacingAndRecurring {
+
+        @Test
+        fun `setSelectedGroup and LoadExpenses trigger recurring expense materialization`() = runTest(testDispatcher) {
+            val recurringExpense = testExpense1.copy(recurrenceFrequency = RecurrenceFrequency.MONTHLY)
+            every { getGroupExpensesFlowUseCase(testGroupId) } returns flowOf(listOf(recurringExpense))
+
+            viewModel = createViewModel()
+            val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
+            viewModel.setSelectedGroup(testGroupId)
+            advanceUntilIdle()
+
+            viewModel.onEvent(ExpensesUiEvent.LoadExpenses)
+            advanceUntilIdle()
+
+            coVerify(atLeast = 2) { materializeRecurringExpensesUseCase(testGroupId, any()) }
+            collectJob.cancel()
+        }
+
+        @Test
+        fun `StopRecurrence emits success action on completion`() = runTest(testDispatcher) {
+            every { getGroupExpensesFlowUseCase(testGroupId) } returns flowOf(listOf(testExpense1))
+            coEvery { stopExpenseRecurrenceUseCase(testGroupId, "expense-1") } returns Result.success(Unit)
+            viewModel = createViewModel()
+            val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
+            val emittedActions = mutableListOf<ExpensesUiAction>()
+            val actionsJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.actions.collect { emittedActions.add(it) }
+            }
+            viewModel.setSelectedGroup(testGroupId)
+            advanceUntilIdle()
+
+            viewModel.onEvent(ExpensesUiEvent.StopRecurrence("expense-1"))
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { stopExpenseRecurrenceUseCase(testGroupId, "expense-1") }
+            assertTrue(emittedActions.any { it is ExpensesUiAction.ShowStopRecurrenceSuccess })
+            actionsJob.cancel()
+            collectJob.cancel()
+        }
+
+        @Test
+        fun `StopRecurrence emits error action on failure`() = runTest(testDispatcher) {
+            every { getGroupExpensesFlowUseCase(testGroupId) } returns flowOf(listOf(testExpense1))
+            coEvery { stopExpenseRecurrenceUseCase(testGroupId, "expense-1") } returns
+                Result.failure(IOException("Network error"))
+            viewModel = createViewModel()
+            val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
+            val emittedActions = mutableListOf<ExpensesUiAction>()
+            val actionsJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.actions.collect { emittedActions.add(it) }
+            }
+            viewModel.setSelectedGroup(testGroupId)
+            advanceUntilIdle()
+
+            viewModel.onEvent(ExpensesUiEvent.StopRecurrence("expense-1"))
+            advanceUntilIdle()
+
+            assertTrue(emittedActions.any { it is ExpensesUiAction.ShowStopRecurrenceError })
+            actionsJob.cancel()
+            collectJob.cancel()
+        }
+    }
+
     private fun createViewModel() = ExpensesViewModel(
         useCases = ExpensesUseCases(
             getGroupExpensesFlowUseCase = getGroupExpensesFlowUseCase,
@@ -1437,7 +1511,9 @@ class ExpensesViewModelTest {
             getGroupContributionsFlowUseCase = getGroupContributionsFlowUseCase,
             getGroupSubunitsFlowUseCase = getGroupSubunitsFlowUseCase,
             getExpenseByIdFlowUseCase = getExpenseByIdFlowUseCase,
-            updateExpenseUseCase = updateExpenseUseCase
+            updateExpenseUseCase = updateExpenseUseCase,
+            materializeRecurringExpensesUseCase = materializeRecurringExpensesUseCase,
+            stopExpenseRecurrenceUseCase = stopExpenseRecurrenceUseCase
         ),
         expenseUiMapper = expenseUiMapper,
         authenticationService = authenticationService,

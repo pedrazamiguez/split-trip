@@ -4,6 +4,7 @@ import es.pedrazamiguez.splittrip.domain.enums.AddOnMode
 import es.pedrazamiguez.splittrip.domain.enums.AddOnType
 import es.pedrazamiguez.splittrip.domain.enums.AddOnValueType
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 
 sealed interface AddExpenseUiEvent {
     // ...existing events...
@@ -32,6 +33,7 @@ sealed interface AddExpenseUiEvent {
     data class VendorChanged(val vendor: String) : AddExpenseUiEvent
     data class NotesChanged(val notes: String) : AddExpenseUiEvent
     data class PaymentStatusSelected(val statusId: String) : AddExpenseUiEvent
+    data class RecurrenceFrequencySelected(val frequency: RecurrenceFrequency) : AddExpenseUiEvent
     data class DueDateSelected(val dateMillis: Long) : AddExpenseUiEvent
     data class RefundDateSelected(val dateMillis: Long) : AddExpenseUiEvent
     data class ExpenseDateSelected(val dateMillis: Long) : AddExpenseUiEvent

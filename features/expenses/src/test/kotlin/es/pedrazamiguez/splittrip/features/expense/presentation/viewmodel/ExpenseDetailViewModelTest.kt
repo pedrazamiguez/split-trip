@@ -19,6 +19,7 @@ import es.pedrazamiguez.splittrip.domain.usecase.balance.GetCashWithdrawalsByIds
 import es.pedrazamiguez.splittrip.domain.usecase.expense.DeleteExpenseUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.DownloadReceiptUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.GetExpenseByIdFlowUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.expense.StopExpenseRecurrenceUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.UpdateExpenseUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.group.GetGroupByIdLocalUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.subunit.GetGroupSubunitsUseCase
@@ -71,6 +72,7 @@ class ExpenseDetailViewModelTest {
     private lateinit var deleteExpenseUseCase: DeleteExpenseUseCase
     private lateinit var downloadReceiptUseCase: DownloadReceiptUseCase
     private lateinit var updateExpenseUseCase: UpdateExpenseUseCase
+    private lateinit var stopExpenseRecurrenceUseCase: StopExpenseRecurrenceUseCase
     private lateinit var authenticationService: AuthenticationService
     private lateinit var expenseDetailUiMapper: ExpenseDetailUiMapper
     private lateinit var getGroupByIdLocalUseCase: GetGroupByIdLocalUseCase
@@ -138,6 +140,7 @@ class ExpenseDetailViewModelTest {
         deleteExpenseUseCase = mockk()
         downloadReceiptUseCase = mockk(relaxed = true)
         updateExpenseUseCase = mockk()
+        stopExpenseRecurrenceUseCase = mockk()
         authenticationService = mockk()
         expenseDetailUiMapper = mockk()
         getGroupByIdLocalUseCase = mockk()
@@ -1112,6 +1115,54 @@ class ExpenseDetailViewModelTest {
         }
     }
 
+    @Nested
+    inner class StopRecurrence {
+
+        @Test
+        fun `StopRecurrenceClicked emits StopRecurrenceSuccess when use case succeeds`() = runTest(testDispatcher) {
+            every { getExpenseByIdFlowUseCase(testExpenseId) } returns flowOf(testExpense)
+            coEvery { stopExpenseRecurrenceUseCase(testGroupId, testExpenseId) } returns Result.success(Unit)
+            val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
+            viewModel.setExpenseId(testExpenseId)
+            advanceUntilIdle()
+
+            val actions = mutableListOf<ExpenseDetailUiAction>()
+            val actionsJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.actions.collect { actions.add(it) }
+            }
+
+            viewModel.onEvent(ExpenseDetailUiEvent.StopRecurrenceClicked)
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { stopExpenseRecurrenceUseCase(testGroupId, testExpenseId) }
+            assertTrue(actions.any { it is ExpenseDetailUiAction.StopRecurrenceSuccess })
+            actionsJob.cancel()
+            collectJob.cancel()
+        }
+
+        @Test
+        fun `StopRecurrenceClicked emits ShowError when use case fails`() = runTest(testDispatcher) {
+            every { getExpenseByIdFlowUseCase(testExpenseId) } returns flowOf(testExpense)
+            coEvery { stopExpenseRecurrenceUseCase(testGroupId, testExpenseId) } returns
+                Result.failure(RuntimeException("Stop failed"))
+            val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
+            viewModel.setExpenseId(testExpenseId)
+            advanceUntilIdle()
+
+            val actions = mutableListOf<ExpenseDetailUiAction>()
+            val actionsJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.actions.collect { actions.add(it) }
+            }
+
+            viewModel.onEvent(ExpenseDetailUiEvent.StopRecurrenceClicked)
+            advanceUntilIdle()
+
+            assertTrue(actions.any { it is ExpenseDetailUiAction.ShowError })
+            actionsJob.cancel()
+            collectJob.cancel()
+        }
+    }
+
     private fun createViewModel() = ExpenseDetailViewModel(
         getExpenseByIdFlowUseCase = getExpenseByIdFlowUseCase,
         getMemberProfilesUseCase = getMemberProfilesUseCase,
@@ -1120,6 +1171,7 @@ class ExpenseDetailViewModelTest {
         deleteExpenseUseCase = deleteExpenseUseCase,
         downloadReceiptUseCase = downloadReceiptUseCase,
         updateExpenseUseCase = updateExpenseUseCase,
+        stopExpenseRecurrenceUseCase = stopExpenseRecurrenceUseCase,
         authenticationService = authenticationService,
         expenseDetailUiMapper = expenseDetailUiMapper,
         getGroupByIdLocalUseCase = getGroupByIdLocalUseCase,

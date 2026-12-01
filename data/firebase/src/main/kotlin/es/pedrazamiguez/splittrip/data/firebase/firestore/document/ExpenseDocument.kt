@@ -40,6 +40,9 @@ data class ExpenseDocument(
     val lastUpdatedBy: String? = null,
     val lastUpdatedAt: Timestamp? = null,
     val refundedAt: Timestamp? = null,
+    val recurrenceFrequency: String? = null,
+    val recurringSourceExpenseId: String? = null,
+    val lastMaterializedAt: Timestamp? = null,
     @field:ServerTimestamp
     val serverUpdatedAt: Timestamp? = null,
     @get:PropertyName("isDeleted") @set:PropertyName("isDeleted")

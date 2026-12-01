@@ -261,6 +261,19 @@
     <string name="preview_wizard_step_info_item_two_title">Second option</string>
     <string name="preview_wizard_step_info_item_two_description">Explains the second on-screen option in plain language.</string>
 
+    <!-- Budget Pacing -->
+    <string name="budget_pacing_cycle_total_title">Total budget</string>
+    <string name="budget_pacing_cycle_monthly_title">Monthly budget</string>
+    <string name="budget_pacing_cycle_monthly_with_month_title">Monthly budget (%1$s)</string>
+    <string name="budget_pacing_status_on_track">On track</string>
+    <string name="budget_pacing_status_approaching_limit">Approaching limit</string>
+    <string name="budget_pacing_status_over_budget">Over budget</string>
+    <string name="budget_pacing_consumed_of_target">%1$s of %2$s</string>
+    <string name="budget_pacing_percentage">%1$s%%</string>
+    <string name="budget_pacing_remaining">%1$s remaining</string>
+    <string name="budget_pacing_over_by">Over by %1$s</string>
+    <string name="budget_pacing_limit_reached">Budget limit reached</string>
+
     <!-- App Name -->
     <string name="app_name" translatable="false">SplitTrip</string>
 </resources>

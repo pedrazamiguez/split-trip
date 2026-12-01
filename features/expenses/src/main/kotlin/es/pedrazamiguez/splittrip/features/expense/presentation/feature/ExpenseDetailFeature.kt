@@ -57,6 +57,11 @@ fun ExpenseDetailFeature(
             },
             onConfirmPaymentTap = {
                 showConfirmBottomSheet = true
+            },
+            onStopRecurrenceTap = if (expense?.canStopRecurrence == true && !uiState.isGroupArchived) {
+                { expenseDetailViewModel.onEvent(ExpenseDetailUiEvent.StopRecurrenceClicked) }
+            } else {
+                null
             }
         )
     }
@@ -93,6 +98,9 @@ private fun handleExpenseDetailAction(
             pillController.showPill(action.message.asString(context), TopPillStyle.SUCCESS)
         }
         is ExpenseDetailUiAction.ConfirmPaymentSuccess -> {
+            pillController.showPill(action.message.asString(context), TopPillStyle.SUCCESS)
+        }
+        is ExpenseDetailUiAction.StopRecurrenceSuccess -> {
             pillController.showPill(action.message.asString(context), TopPillStyle.SUCCESS)
         }
     }

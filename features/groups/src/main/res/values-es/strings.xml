@@ -13,6 +13,7 @@
     <string name="group_wizard_step_info">Info</string>
     <string name="group_wizard_step_context">Tipo</string>
     <string name="group_wizard_step_currency">Moneda</string>
+    <string name="group_wizard_step_budget">Presupuesto</string>
     <string name="group_wizard_step_members">Miembros</string>
     <string name="group_wizard_step_review">Resumen</string>
     <string name="group_wizard_back">Atrás</string>
@@ -220,6 +221,8 @@
     <string name="group_step_info_context_item_everyday_description">Ideal para pisos compartidos, parejas, familias y gastos recurrentes del hogar. Destaca categorías diarias como hogar, recibos, compra y salud.</string>
     <string name="group_step_info_currency_title">Monedas</string>
     <string name="group_step_info_currency_description">Elige la moneda principal que se usará para los totales y balances del grupo (preseleccionada con tu moneda por defecto).\n\nTambién puedes añadir otras monedas opcionales si el grupo va a registrar gastos o retiradas en más de una divisa. Al editar un grupo, las monedas que ya se usan en transacciones existentes permanecen bloqueadas para mantener la precisión del historial.</string>
+    <string name="group_step_info_budget_title">Presupuesto del grupo</string>
+    <string name="group_step_info_budget_description">Establece un límite de gasto opcional en la moneda principal del grupo para seguir el ritmo y recibir avisos cuando te acerques o superes el presupuesto.\n\nElige Presupuesto total para un límite global único, o Presupuesto mensual para grupos continuos como pisos compartidos o parejas.</string>
     <string name="group_step_info_members_title">Miembros del grupo</string>
     <string name="group_step_info_members_description">Invita a personas a tu grupo buscando su correo electrónico o escaneando su código QR de SplitTrip. También puedes añadir a alguien que aún no tenga cuenta escribiendo su correo.\n\nEste paso es opcional: puedes empezar solo y añadir miembros más adelante. Los grupos gratuitos admiten hasta 4 miembros, mientras que SplitTrip Pro admite hasta 20. Al editar, el creador del grupo y los miembros con balances pendientes no se pueden eliminar.</string>
     <string name="group_step_info_unregistered_names_title">Nombres de miembros no registrados</string>
@@ -228,4 +231,24 @@
     <string name="group_step_info_image_description">Personaliza tu grupo con una foto de portada desde tu cámara o galería para que destaque en tu lista de grupos.\n\nEste paso es opcional y empieza vacío. Las subidas de portada usan el cupo mensual de tu cuenta o son ilimitadas con SplitTrip Pro. Puedes añadir, cambiar o quitar la portada cuando quieras más adelante.</string>
     <string name="group_step_info_review_title">Resumen y confirmación</string>
     <string name="group_step_info_review_description">Comprueba el nombre del grupo, la descripción, el tipo de grupo, las monedas, los miembros y la foto de portada antes de guardar.\n\n¿Quieres cambiar algo ahora? Toca cualquier paso completado en la barra superior o pulsa \"Atrás\". También puedes editar los datos, el tipo de grupo, las monedas y los miembros más adelante desde su pantalla de detalle.</string>
+
+    <!-- Group Budget -->
+    <string name="group_budget_section_title">Presupuesto del grupo (opcional)</string>
+    <string name="group_budget_amount_label">Importe objetivo</string>
+    <string name="group_budget_amount_placeholder">Déjalo vacío si no hay límite</string>
+    <string name="group_budget_amount_helper">Controla el progreso del gasto en la moneda del grupo</string>
+    <string name="group_budget_amount_error">Introduce un importe válido mayor que cero</string>
+    <string name="group_budget_cycle_total">Presupuesto total</string>
+    <string name="group_budget_cycle_monthly">Mensual</string>
+    <string name="group_review_budget">Presupuesto</string>
+    <string name="group_detail_budget_label">Presupuesto</string>
+    <string name="group_budget_display_total">%1$s (Total)</string>
+    <string name="group_budget_display_monthly">%1$s / mes</string>
+    <string name="action_configure_budget">Configurar presupuesto</string>
+    <string name="group_detail_budget_not_set">Sin configurar</string>
+    <string name="group_budget_edit_title">Presupuesto del grupo</string>
+    <string name="group_budget_edit_save">Guardar presupuesto</string>
+    <string name="group_budget_edit_clear">Quitar presupuesto</string>
+    <string name="group_budget_updated_successfully">Presupuesto del grupo actualizado</string>
+    <string name="error_updating_group_budget">No se pudo actualizar el presupuesto del grupo</string>
 </resources>

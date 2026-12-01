@@ -6,6 +6,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.foundation.ChartColors
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.extensions.toIconVector
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.extensions.toStringRes
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.FormattingHelper
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.BudgetPacingUiMapper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.UserUiMapper
 import es.pedrazamiguez.splittrip.domain.model.EntitySpendingInsight
 import es.pedrazamiguez.splittrip.domain.model.EntitySpendingType
@@ -28,7 +29,9 @@ import kotlinx.collections.immutable.toImmutableList
 class SpendingInsightsUiMapper(
     private val formattingHelper: FormattingHelper,
     private val resourceProvider: ResourceProvider,
-    private val userUiMapper: UserUiMapper
+    private val userUiMapper: UserUiMapper,
+    private val budgetPacingUiMapper: BudgetPacingUiMapper =
+        BudgetPacingUiMapper(formattingHelper, resourceProvider)
 ) {
 
     private data class MonthlyPaceCopy(
@@ -104,7 +107,8 @@ class SpendingInsightsUiMapper(
             hasSubunits = insights.hasSubunits,
             entityBreakdownMode = entityBreakdownMode,
             entityItems = entityItems,
-            memberItems = memberItems
+            memberItems = memberItems,
+            budgetPacing = budgetPacingUiMapper.map(insights.budgetProgress)
         )
     }
 

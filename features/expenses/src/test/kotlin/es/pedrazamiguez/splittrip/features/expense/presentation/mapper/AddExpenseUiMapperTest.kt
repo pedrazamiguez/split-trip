@@ -18,6 +18,7 @@ import es.pedrazamiguez.splittrip.domain.enums.ExpenseSubcategory
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.enums.SplitType
 import es.pedrazamiguez.splittrip.domain.exception.ValidationException
 import es.pedrazamiguez.splittrip.domain.model.AddOn
@@ -2242,6 +2243,90 @@ class AddExpenseUiMapperTest {
 
             assertEquals(1, result.addOns.size)
             assertTrue(result.addOns[0].formattedAmount.isNotBlank())
+        }
+    }
+
+    @Nested
+    inner class RecurrenceMapping {
+
+        @Test
+        fun `mapToDomain preserves recurring frequency for non-cash finished expense`() {
+            val materializedAt = LocalDateTime.of(2025, 2, 1, 9, 0)
+            val state = AddExpenseUiState(
+                expenseTitle = "Rent",
+                sourceAmount = "1200.00",
+                selectedCurrency = eurUi,
+                groupCurrency = eurUi,
+                displayExchangeRate = "1.0",
+                selectedPaymentMethod = creditCardPaymentMethod,
+                selectedPaymentStatus = PaymentStatusUiModel(PaymentStatus.FINISHED.name, "Finished"),
+                selectedRecurrenceFrequency = RecurrenceFrequency.MONTHLY,
+                recurringSourceExpenseId = "template-1",
+                lastMaterializedAt = materializedAt
+            )
+
+            val expense = mapper.mapToDomain(state, "group-123").getOrThrow()
+
+            assertEquals(RecurrenceFrequency.MONTHLY, expense.recurrenceFrequency)
+            assertEquals("template-1", expense.recurringSourceExpenseId)
+            assertEquals(materializedAt, expense.lastMaterializedAt)
+        }
+
+        @Test
+        fun `mapToDomain forces NONE recurrence for CASH or CANCELLED expense`() {
+            val cashState = AddExpenseUiState(
+                expenseTitle = "Coffee",
+                sourceAmount = "5.00",
+                selectedCurrency = eurUi,
+                groupCurrency = eurUi,
+                displayExchangeRate = "1.0",
+                selectedPaymentMethod = cashPaymentMethod,
+                selectedPaymentStatus = PaymentStatusUiModel(PaymentStatus.FINISHED.name, "Finished"),
+                selectedRecurrenceFrequency = RecurrenceFrequency.WEEKLY
+            )
+            val cancelledState = cashState.copy(
+                selectedPaymentMethod = creditCardPaymentMethod,
+                selectedPaymentStatus = PaymentStatusUiModel(PaymentStatus.CANCELLED.name, "Cancelled")
+            )
+
+            assertEquals(
+                RecurrenceFrequency.NONE,
+                mapper.mapToDomain(cashState, "group-123").getOrThrow().recurrenceFrequency
+            )
+            assertEquals(
+                RecurrenceFrequency.NONE,
+                mapper.mapToDomain(cancelledState, "group-123").getOrThrow().recurrenceFrequency
+            )
+        }
+
+        @Test
+        fun `mapExpenseToState restores recurrence options and metadata`() {
+            val materializedAt = LocalDateTime.of(2025, 2, 1, 9, 0)
+            val expense = Expense(
+                id = "exp-rec",
+                groupId = "group-1",
+                title = "Internet",
+                sourceAmount = 4500L,
+                sourceCurrency = "EUR",
+                groupAmount = 4500L,
+                groupCurrency = "EUR",
+                exchangeRate = BigDecimal.ONE,
+                paymentMethod = PaymentMethod.BANK_TRANSFER,
+                paymentStatus = PaymentStatus.FINISHED,
+                recurrenceFrequency = RecurrenceFrequency.MONTHLY,
+                recurringSourceExpenseId = "template-parent",
+                lastMaterializedAt = materializedAt
+            )
+
+            val state = mapper.mapExpenseToState(expense, null, baseEditState(), emptyMap(), emptyList())
+
+            assertEquals(RecurrenceFrequency.MONTHLY, state.selectedRecurrenceFrequency)
+            assertEquals(
+                listOf(RecurrenceFrequency.NONE, RecurrenceFrequency.WEEKLY, RecurrenceFrequency.MONTHLY),
+                state.availableRecurrenceFrequencies
+            )
+            assertEquals("template-parent", state.recurringSourceExpenseId)
+            assertEquals(materializedAt, state.lastMaterializedAt)
         }
     }
 }

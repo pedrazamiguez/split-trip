@@ -6,9 +6,14 @@ import es.pedrazamiguez.splittrip.core.common.constant.AppConstants
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.logging.MonetizationTelemetry
 import es.pedrazamiguez.splittrip.domain.enums.GroupStatus
+import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
+import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
+import es.pedrazamiguez.splittrip.domain.model.Expense
 import es.pedrazamiguez.splittrip.domain.service.AppConfigService
 import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
 import es.pedrazamiguez.splittrip.domain.usecase.balance.GetBalancesDashboardFlowUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.expense.MaterializeRecurringExpensesUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.group.GetGroupByIdUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.group.ObserveGroupUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.setting.GetLastSeenBalanceUseCase
@@ -24,6 +29,8 @@ import es.pedrazamiguez.splittrip.features.balance.presentation.viewmodel.handle
 import es.pedrazamiguez.splittrip.features.balance.presentation.viewmodel.handler.TripReportExportEventHandler
 import es.pedrazamiguez.splittrip.features.balance.presentation.viewmodel.state.BalancesActivitySelectionState
 import es.pedrazamiguez.splittrip.features.balance.presentation.viewmodel.state.BalancesUiState
+import java.time.LocalDateTime
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,13 +65,21 @@ class BalancesViewModel(
     private val activityEventHandler: BalancesActivityEventHandler,
     private val tripReportExportEventHandler: TripReportExportEventHandler,
     private val appConfigService: AppConfigService,
+    private val materializeRecurringExpensesUseCase: MaterializeRecurringExpensesUseCase,
     private val computationDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
+
+    private data class RecurringTemplateKey(
+        val id: String,
+        val frequency: RecurrenceFrequency,
+        val lastMaterializedAt: LocalDateTime?
+    )
 
     private val _selectedGroupId = MutableStateFlow<String?>(null)
     private val _lastSeenBalance = MutableStateFlow<String?>(null)
     private val _lastSeenBalanceCents = MutableStateFlow<Long?>(null)
     private var _currentBalanceCents: Long = 0L
+    private var lastMaterializedTemplateSignature: Set<RecurringTemplateKey>? = null
 
     // Actions for one-shot events like error messages
     private val _actions = MutableSharedFlow<BalancesUiAction>()
@@ -139,6 +154,12 @@ class BalancesViewModel(
 
                     val currentGroupName = reactiveGroup?.name?.takeIf { it.isNotBlank() } ?: groupName
                     val mappedBalance = balancesUiMapper.mapBalance(balance, currentGroupName)
+                    val mappedBudgetPacing = balancesUiMapper.mapBudgetPacing(domainModel.budgetProgress)
+                    val templateSignature = activeRecurringTemplateSignature(expenses)
+                    if (templateSignature.isNotEmpty() && templateSignature != lastMaterializedTemplateSignature) {
+                        lastMaterializedTemplateSignature = templateSignature
+                        triggerRecurringMaterialization(groupId)
+                    }
                     val formattedBalance = mappedBalance.formattedBalance
                     val currentCents = balance.virtualBalance
                     val previousCents = _lastSeenBalanceCents.value
@@ -215,7 +236,8 @@ class BalancesViewModel(
                             formattedBalance != lastSeen,
                         previousBalance = lastSeen ?: "",
                         balanceRollingUp = previousCents == null || currentCents >= previousCents,
-                        settlements = mappedSettlements
+                        settlements = mappedSettlements,
+                        budgetPacing = mappedBudgetPacing
                     )
                 }
                     .catch { e ->
@@ -261,6 +283,35 @@ class BalancesViewModel(
     fun setSelectedGroup(groupId: String?) {
         if (groupId != _selectedGroupId.value) {
             _selectedGroupId.value = groupId
+            lastMaterializedTemplateSignature = null
+            if (!groupId.isNullOrBlank()) {
+                triggerRecurringMaterialization(groupId)
+            }
+        }
+    }
+
+    private fun activeRecurringTemplateSignature(expenses: List<Expense>): Set<RecurringTemplateKey> =
+        expenses
+            .filter {
+                it.recurrenceFrequency.isRecurring &&
+                    it.paymentStatus != PaymentStatus.CANCELLED &&
+                    it.paymentMethod != PaymentMethod.CASH
+            }
+            .map { expense ->
+                RecurringTemplateKey(
+                    id = expense.id,
+                    frequency = expense.recurrenceFrequency,
+                    lastMaterializedAt = expense.lastMaterializedAt
+                )
+            }
+            .toSet()
+
+    private fun triggerRecurringMaterialization(groupId: String) {
+        viewModelScope.launch {
+            materializeRecurringExpensesUseCase(groupId).onFailure { throwable ->
+                if (throwable is CancellationException) throw throwable
+                Timber.w(throwable, "Failed to materialize recurring expenses for group $groupId")
+            }
         }
     }
 

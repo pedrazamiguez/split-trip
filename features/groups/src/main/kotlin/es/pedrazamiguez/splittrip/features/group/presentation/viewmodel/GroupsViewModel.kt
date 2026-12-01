@@ -18,6 +18,7 @@ import es.pedrazamiguez.splittrip.features.group.presentation.mapper.GroupUiMapp
 import es.pedrazamiguez.splittrip.features.group.presentation.model.GroupUiModel
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.action.GroupsUiAction
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.event.GroupsUiEvent
+import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.handler.GroupBudgetEditEventHandler
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.handler.GroupLeaveWizardEventHandler
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.state.GroupsUiState
 import kotlin.coroutines.cancellation.CancellationException
@@ -41,6 +42,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
+@Suppress("LongParameterList")
 @OptIn(ExperimentalCoroutinesApi::class)
 class GroupsViewModel(
     getUserGroupsFlowUseCase: GetUserGroupsFlowUseCase,
@@ -51,6 +53,7 @@ class GroupsViewModel(
     private val authenticationService: AuthenticationService,
     private val archiveGroupUseCase: ArchiveGroupUseCase,
     private val leaveWizardEventHandler: GroupLeaveWizardEventHandler,
+    private val budgetEditEventHandler: GroupBudgetEditEventHandler,
     private val telemetryTracker: TelemetryTracker
 ) : ViewModel() {
 
@@ -59,6 +62,11 @@ class GroupsViewModel(
             scope = viewModelScope,
             onLeaveSuccess = { message -> _actions.send(GroupsUiAction.ShowLeaveSuccess(message)) },
             onError = { message -> _actions.send(GroupsUiAction.ShowLeaveError(message)) }
+        )
+        budgetEditEventHandler.bind(
+            scope = viewModelScope,
+            onSaveSuccess = { message -> _actions.send(GroupsUiAction.ShowBudgetUpdateSuccess(message)) },
+            onError = { message -> _actions.send(GroupsUiAction.ShowBudgetUpdateError(message)) }
         )
     }
 
@@ -147,8 +155,10 @@ class GroupsViewModel(
         _scrollState,
         isUserAnonymousUseCase(),
         flowOf(authenticationService.currentUserId()),
-        leaveWizardEventHandler.wizardState
-    ) { dataState, scrollState, isAnonymous, currentUserId, wizardState ->
+        combine(leaveWizardEventHandler.wizardState, budgetEditEventHandler.budgetEditState) { wizard, budget ->
+            wizard to budget
+        }
+    ) { dataState, scrollState, isAnonymous, currentUserId, (wizardState, budgetEditState) ->
         GroupsUiState(
             isLoading = dataState.isLoading,
             groups = dataState.groups,
@@ -157,6 +167,7 @@ class GroupsViewModel(
             isAnonymous = isAnonymous,
             currentUserId = currentUserId,
             leaveWizardState = wizardState,
+            budgetEditState = budgetEditState,
             isLeaving = wizardState.isLeaving
         )
     }.stateIn(
@@ -197,6 +208,24 @@ class GroupsViewModel(
             is GroupsUiEvent.SelectGroup -> {
                 telemetryTracker.trackEvent("group_selected", mapOf("group_id" to event.groupId))
             }
+            is GroupsUiEvent.ConfigureBudget,
+            is GroupsUiEvent.BudgetAmountChanged,
+            is GroupsUiEvent.BudgetCycleSelected,
+            GroupsUiEvent.SaveBudget,
+            GroupsUiEvent.ClearBudget,
+            GroupsUiEvent.DismissBudgetSheet -> handleBudgetEvent(event)
+        }
+    }
+
+    private fun handleBudgetEvent(event: GroupsUiEvent) {
+        when (event) {
+            is GroupsUiEvent.ConfigureBudget -> budgetEditEventHandler.openForGroup(event.groupId)
+            is GroupsUiEvent.BudgetAmountChanged -> budgetEditEventHandler.onAmountChanged(event.input)
+            is GroupsUiEvent.BudgetCycleSelected -> budgetEditEventHandler.onCycleSelected(event.cycle)
+            GroupsUiEvent.SaveBudget -> budgetEditEventHandler.onSave()
+            GroupsUiEvent.ClearBudget -> budgetEditEventHandler.onClearBudget()
+            GroupsUiEvent.DismissBudgetSheet -> budgetEditEventHandler.onDismiss()
+            else -> Unit
         }
     }
 

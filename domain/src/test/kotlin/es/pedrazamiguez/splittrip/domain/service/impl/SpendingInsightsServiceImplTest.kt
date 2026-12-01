@@ -2,6 +2,8 @@ package es.pedrazamiguez.splittrip.domain.service.impl
 
 import es.pedrazamiguez.splittrip.domain.enums.AddOnMode
 import es.pedrazamiguez.splittrip.domain.enums.AddOnType
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
+import es.pedrazamiguez.splittrip.domain.enums.BudgetPacingStatus
 import es.pedrazamiguez.splittrip.domain.enums.ExpenseCategory
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
 import es.pedrazamiguez.splittrip.domain.model.AddOn
@@ -581,6 +583,42 @@ class SpendingInsightsServiceImplTest {
         )
 
         assertEquals(LocalDate.now().dayOfMonth.coerceAtLeast(1), result.burnRate.elapsedDays)
+    }
+
+    @Test
+    fun `populates budgetProgress using unfiltered budgetExpenses even when insights expenses are filtered`() {
+        val foodExpense = createExpense(
+            id = "e-food",
+            groupAmount = 3000L,
+            category = ExpenseCategory.FOOD,
+            date = today
+        )
+        val lodgingExpense = createExpense(
+            id = "e-lodging",
+            groupAmount = 6000L,
+            category = ExpenseCategory.LODGING,
+            date = today
+        )
+
+        val result = service.calculate(
+            groupId = "group-1",
+            currency = "EUR",
+            expenses = listOf(foodExpense),
+            subunits = emptyList(),
+            groupMemberIds = listOf("u1"),
+            period = SpendingInsightsPeriod.ThisMonth,
+            memberProfiles = emptyMap(),
+            currentUserId = "u1",
+            today = today,
+            isFiltered = true,
+            budgetAmount = BigDecimal("100.00"),
+            budgetCycle = BudgetCycle.MONTHLY,
+            budgetExpenses = listOf(foodExpense, lodgingExpense)
+        )
+
+        assertEquals(3000L, result.totalSpentCents)
+        assertEquals(9000L, result.budgetProgress?.consumedAmountCents)
+        assertEquals(BudgetPacingStatus.APPROACHING_LIMIT, result.budgetProgress?.status)
     }
 
     private fun createExpense(

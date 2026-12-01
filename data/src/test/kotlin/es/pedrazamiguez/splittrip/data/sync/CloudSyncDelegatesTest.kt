@@ -168,6 +168,30 @@ class CloudSyncDelegatesTest {
 
             assertInstanceOf(CancellationException::class.java, thrown)
         }
+
+        @Test
+        fun `invokes onAfterReconcile after confirmPendingSync`() = runTest(testDispatcher) {
+            val callOrder = mutableListOf<String>()
+
+            subscribeAndReconcile(
+                cloudFlow = flowOf(listOf("item-1")),
+                params = SyncReconciliationParams(
+                    reconcileLocal = { callOrder.add("reconcile") },
+                    getPendingIds = { listOf("p1") },
+                    verifyOnServer = {
+                        callOrder.add("verify")
+                        true
+                    },
+                    markSynced = { callOrder.add("markSynced") },
+                    entityLabel = "test",
+                    logContext = "",
+                    performanceMonitor = mockPerformanceMonitor,
+                    onAfterReconcile = { callOrder.add("onAfterReconcile") }
+                )
+            )
+
+            assertEquals(listOf("reconcile", "verify", "markSynced", "onAfterReconcile"), callOrder)
+        }
     }
 
     @Nested
@@ -266,6 +290,30 @@ class CloudSyncDelegatesTest {
             }.exceptionOrNull()
 
             assertInstanceOf(CancellationException::class.java, thrown)
+        }
+
+        @Test
+        fun `invokes onAfterReconcile after confirmPendingSync`() = runTest(testDispatcher) {
+            val callOrder = mutableListOf<String>()
+
+            subscribeAndReconcile(
+                cloudFlow = flowOf(listOf("item-1")),
+                params = SyncReconciliationParams(
+                    reconcileLocal = { callOrder.add("reconcile") },
+                    getPendingIds = { listOf("p1") },
+                    verifyOnServer = {
+                        callOrder.add("verify")
+                        true
+                    },
+                    markSynced = { callOrder.add("markSynced") },
+                    entityLabel = "test",
+                    logContext = "",
+                    performanceMonitor = mockPerformanceMonitor,
+                    onAfterReconcile = { callOrder.add("onAfterReconcile") }
+                )
+            )
+
+            assertEquals(listOf("reconcile", "verify", "markSynced", "onAfterReconcile"), callOrder)
         }
     }
 
@@ -383,6 +431,26 @@ class CloudSyncDelegatesTest {
                 // CancellationException is rethrown, so neither SYNCED nor SYNC_FAILED is called
                 coVerify(exactly = 0) { updateSyncStatus(any(), any()) }
             }
+
+        @Test
+        fun `invokes onAfterCloudWrite after marking SYNCED`() = runTest(testDispatcher) {
+            val callOrder = mutableListOf<String>()
+
+            syncCreateToCloud(
+                scope = this,
+                entityId = "entity-1",
+                params = SyncCreateParams(
+                    cloudWrite = { callOrder.add("cloudWrite") },
+                    updateSyncStatus = { _, status -> callOrder.add("status:$status") },
+                    entityLabel = "test",
+                    performanceMonitor = mockPerformanceMonitor,
+                    onAfterCloudWrite = { callOrder.add("onAfterCloudWrite") }
+                )
+            )
+            advanceUntilIdle()
+
+            assertEquals(listOf("cloudWrite", "status:SYNCED", "onAfterCloudWrite"), callOrder)
+        }
     }
 
     @Nested
@@ -595,6 +663,30 @@ class CloudSyncDelegatesTest {
             }.exceptionOrNull()
 
             assertInstanceOf(CancellationException::class.java, thrown)
+        }
+
+        @Test
+        fun `invokes onAfterReconcile after confirmPendingSync`() = runTest(testDispatcher) {
+            val callOrder = mutableListOf<String>()
+
+            subscribeAndReconcile(
+                cloudFlow = flowOf(listOf("item-1")),
+                params = SyncReconciliationParams(
+                    reconcileLocal = { callOrder.add("reconcile") },
+                    getPendingIds = { listOf("p1") },
+                    verifyOnServer = {
+                        callOrder.add("verify")
+                        true
+                    },
+                    markSynced = { callOrder.add("markSynced") },
+                    entityLabel = "test",
+                    logContext = "",
+                    performanceMonitor = mockPerformanceMonitor,
+                    onAfterReconcile = { callOrder.add("onAfterReconcile") }
+                )
+            )
+
+            assertEquals(listOf("reconcile", "verify", "markSynced", "onAfterReconcile"), callOrder)
         }
     }
 

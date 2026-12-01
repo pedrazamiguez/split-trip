@@ -11,6 +11,7 @@ import es.pedrazamiguez.splittrip.domain.enums.ExpenseSubcategory
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.model.ReceiptAttachment
 import es.pedrazamiguez.splittrip.domain.service.featuregate.FeatureGateService
 import es.pedrazamiguez.splittrip.domain.service.featuregate.GatedLimit
@@ -20,9 +21,11 @@ import es.pedrazamiguez.splittrip.features.expense.R
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AddExpenseOptionsUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AddExpenseUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.ManualReceiptQuotaUiMapper
+import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.availableRecurrenceFrequencies
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.PaymentStatusUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.action.AddExpenseUiAction
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.AddExpenseUiState
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -177,17 +180,21 @@ class FormEventHandler(
             currentStatus = currentState.selectedPaymentStatus,
             availableStatuses = updatedAvailablePaymentStatuses
         )
-        val showDueDate = when (newSelectedPaymentStatus?.id) {
-            PaymentStatus.SCHEDULED.name, PaymentStatus.REFUNDABLE.name -> true
-            else -> false
-        }
+        val showDueDate = newSelectedPaymentStatus?.id in DUE_DATE_STATUS_IDS
         val isCancelled = newSelectedPaymentStatus?.id == PaymentStatus.CANCELLED.name
+        val recurrenceState = resolveRecurrenceSelection(
+            paymentMethod = selectedPaymentMethodEnum,
+            paymentStatusId = newSelectedPaymentStatus?.id,
+            currentSelection = currentState.selectedRecurrenceFrequency
+        )
 
         _uiState.update {
             it.copy(
                 selectedPaymentMethod = selectedMethod,
                 availablePaymentStatuses = updatedAvailablePaymentStatuses,
                 selectedPaymentStatus = newSelectedPaymentStatus,
+                availableRecurrenceFrequencies = recurrenceState.available,
+                selectedRecurrenceFrequency = recurrenceState.selected,
                 showDueDateSection = showDueDate,
                 dueDateMillis = if (showDueDate) it.dueDateMillis else null,
                 formattedDueDate = if (showDueDate) it.formattedDueDate else "",
@@ -197,13 +204,36 @@ class FormEventHandler(
             )
         }
 
-        val isGroupPocket = _uiState.value.selectedFundingSource?.id
-            ?.let {
-                runCatching { PayerType.fromString(it) }
-                    .getOrDefault(PayerType.GROUP) == PayerType.GROUP
-            }
-            ?: true
+        val isGroupPocket = resolveIsGroupPocket(_uiState.value.selectedFundingSource?.id)
         formPostCallback?.invoke(FormPostAction.PaymentMethodChanged(isCash, isGroupPocket))
+    }
+
+    private fun resolveIsGroupPocket(fundingSourceId: String?): Boolean =
+        fundingSourceId?.let {
+            runCatching { PayerType.fromString(it) }.getOrDefault(PayerType.GROUP) == PayerType.GROUP
+        } ?: true
+
+    private fun resolveRecurrenceSelection(
+        paymentMethod: PaymentMethod?,
+        paymentStatusId: String?,
+        currentSelection: RecurrenceFrequency
+    ): RecurrenceSelectionState {
+        val statusEnum = paymentStatusId?.let { runCatching { PaymentStatus.fromString(it) }.getOrNull() }
+        val available = availableRecurrenceFrequencies(
+            paymentMethod = paymentMethod,
+            paymentStatus = statusEnum
+        )
+        val selected = if (currentSelection in available) currentSelection else RecurrenceFrequency.NONE
+        return RecurrenceSelectionState(available = available, selected = selected)
+    }
+
+    private data class RecurrenceSelectionState(
+        val available: ImmutableList<RecurrenceFrequency>,
+        val selected: RecurrenceFrequency
+    )
+
+    private companion object {
+        val DUE_DATE_STATUS_IDS = setOf(PaymentStatus.SCHEDULED.name, PaymentStatus.REFUNDABLE.name)
     }
 
     fun handleFundingSourceSelected(fundingSourceId: String) {
@@ -385,9 +415,19 @@ class FormEventHandler(
         } else {
             ""
         }
+        val currentPaymentMethodEnum = _uiState.value.selectedPaymentMethod?.id?.let {
+            runCatching { PaymentMethod.fromString(it) }.getOrNull()
+        }
         _uiState.update {
+            val recurrenceState = resolveRecurrenceSelection(
+                paymentMethod = currentPaymentMethodEnum,
+                paymentStatusId = selectedStatus.id,
+                currentSelection = it.selectedRecurrenceFrequency
+            )
             it.copy(
                 selectedPaymentStatus = selectedStatus,
+                availableRecurrenceFrequencies = recurrenceState.available,
+                selectedRecurrenceFrequency = recurrenceState.selected,
                 showDueDateSection = showDueDate,
                 dueDateMillis = if (showDueDate) it.dueDateMillis else null,
                 formattedDueDate = if (showDueDate) it.formattedDueDate else "",
@@ -396,6 +436,12 @@ class FormEventHandler(
                 refundDateMillis = defaultRefundDateMillis,
                 formattedRefundDate = formattedRefundDate
             )
+        }
+    }
+
+    fun handleRecurrenceFrequencySelected(frequency: RecurrenceFrequency) {
+        _uiState.update {
+            it.copy(selectedRecurrenceFrequency = frequency)
         }
     }
 

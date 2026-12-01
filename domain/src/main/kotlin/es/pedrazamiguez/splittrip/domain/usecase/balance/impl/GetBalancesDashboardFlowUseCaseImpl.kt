@@ -3,12 +3,14 @@ package es.pedrazamiguez.splittrip.domain.usecase.balance.impl
 import es.pedrazamiguez.splittrip.domain.datasource.GroupDashboardDataSource
 import es.pedrazamiguez.splittrip.domain.model.BalancesDashboardDomainModel
 import es.pedrazamiguez.splittrip.domain.service.AppConfigService
+import es.pedrazamiguez.splittrip.domain.service.GroupBudgetPacingService
 import es.pedrazamiguez.splittrip.domain.usecase.balance.GetBalancesDashboardFlowUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.balance.GetGroupPocketBalanceFlowUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.balance.GetMemberBalancesFlowUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.balance.GetSettlementSuggestionsUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.balance.support.MemberBalanceCalculationInputs
 import es.pedrazamiguez.splittrip.domain.usecase.user.GetMemberProfilesUseCase
+import java.time.LocalDate
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.debounce
@@ -21,7 +23,9 @@ class GetBalancesDashboardFlowUseCaseImpl(
     private val getMemberBalancesFlowUseCase: GetMemberBalancesFlowUseCase,
     private val getSettlementSuggestionsUseCase: GetSettlementSuggestionsUseCase,
     private val getMemberProfilesUseCase: GetMemberProfilesUseCase,
-    private val appConfigService: AppConfigService
+    private val appConfigService: AppConfigService,
+    private val groupBudgetPacingService: GroupBudgetPacingService,
+    private val todayProvider: () -> LocalDate = { LocalDate.now() }
 ) : GetBalancesDashboardFlowUseCase {
     override fun invoke(
         groupId: String,
@@ -59,6 +63,11 @@ class GetBalancesDashboardFlowUseCaseImpl(
                 val memberProfiles = getMemberProfilesUseCase(allUserIds)
 
                 val settlementSuggestions = getSettlementSuggestionsUseCase(memberBalances)
+                val budgetProgress = groupBudgetPacingService.calculateCurrentProgress(
+                    group = snapshot.group,
+                    expenses = snapshot.expenses,
+                    today = todayProvider()
+                )
 
                 BalancesDashboardDomainModel(
                     balance = balance,
@@ -69,7 +78,8 @@ class GetBalancesDashboardFlowUseCaseImpl(
                     settlements = snapshot.settlements,
                     memberBalances = memberBalances,
                     settlementSuggestions = settlementSuggestions,
-                    memberProfiles = memberProfiles
+                    memberProfiles = memberProfiles,
+                    budgetProgress = budgetProgress
                 )
             }
     }

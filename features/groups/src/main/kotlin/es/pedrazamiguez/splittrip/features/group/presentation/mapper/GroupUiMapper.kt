@@ -41,4 +41,8 @@ interface GroupUiMapper {
         baseCurrency: String,
         rates: Map<String, BigDecimal?>
     ): ImmutableList<GroupCurrencyRateUiModel>
+
+    fun formatBudgetAmountForInput(budgetAmount: BigDecimal?): String
+
+    fun resolveCurrencySymbol(currencyCode: String): String
 }

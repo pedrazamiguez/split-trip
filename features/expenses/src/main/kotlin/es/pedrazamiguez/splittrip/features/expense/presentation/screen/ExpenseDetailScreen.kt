@@ -19,7 +19,8 @@ fun ExpenseDetailScreen(
     uiState: ExpenseDetailUiState = ExpenseDetailUiState(),
     modifier: Modifier = Modifier,
     onReceiptTap: (() -> Unit)? = null,
-    onConfirmPaymentTap: (() -> Unit)? = null
+    onConfirmPaymentTap: (() -> Unit)? = null,
+    onStopRecurrenceTap: (() -> Unit)? = null
 ) {
     val topPadding = LocalTopPadding.current
     val bottomPadding = LocalBottomPadding.current
@@ -44,7 +45,8 @@ fun ExpenseDetailScreen(
                     expense = uiState.expense,
                     modifier = modifier,
                     onReceiptTap = onReceiptTap,
-                    onConfirmPaymentTap = onConfirmPaymentTap
+                    onConfirmPaymentTap = onConfirmPaymentTap,
+                    onStopRecurrenceTap = onStopRecurrenceTap
                 )
             }
         }

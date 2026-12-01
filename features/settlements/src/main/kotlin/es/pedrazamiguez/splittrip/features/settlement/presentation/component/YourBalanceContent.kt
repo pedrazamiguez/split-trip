@@ -13,8 +13,10 @@ import es.pedrazamiguez.splittrip.core.designsystem.foundation.spacing
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.LocalBottomPadding
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.LocalTopPadding
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.form.InlineWarningBanner
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.layout.BudgetPacingCard
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.sheet.CashBreakdownBottomSheet
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.text.CaptionText
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.BudgetPacingUiModel
 import es.pedrazamiguez.splittrip.features.settlement.R
 import es.pedrazamiguez.splittrip.features.settlement.presentation.model.MemberSpendingChartUiModel
 import es.pedrazamiguez.splittrip.features.settlement.presentation.model.PersonalPositionUiModel
@@ -32,6 +34,7 @@ internal fun YourBalanceContent(
     isCashOnly: Boolean,
     onEvent: (YourBalanceUiEvent) -> Unit,
     modifier: Modifier = Modifier,
+    budgetPacing: BudgetPacingUiModel? = null,
     isOffline: Boolean = false
 ) {
     val bottomPadding = LocalBottomPadding.current
@@ -61,6 +64,11 @@ internal fun YourBalanceContent(
                 personalPosition = personalPosition,
                 onShowCashBreakdown = { onEvent(YourBalanceUiEvent.ShowCashBreakdown) }
             )
+        }
+        budgetPacing?.let { pacing ->
+            item(key = "personal_budget_pacing") {
+                BudgetPacingCard(budgetPacing = pacing)
+            }
         }
         item(key = "spending_chart") {
             chart?.let {

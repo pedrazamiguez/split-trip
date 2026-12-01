@@ -36,7 +36,9 @@ import es.pedrazamiguez.splittrip.domain.usecase.expense.GetExpenseByIdFlowUseCa
 import es.pedrazamiguez.splittrip.domain.usecase.expense.GetExpenseByIdUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.GetGroupExpenseConfigUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.GetGroupExpensesFlowUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.expense.MaterializeRecurringExpensesUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.PreviewCashExchangeRateUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.expense.StopExpenseRecurrenceUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.SuggestExpenseCategoryUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.UpdateExpenseUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.group.GetGroupByIdLocalUseCase
@@ -182,7 +184,9 @@ val expensesUiModule = module {
             getGroupContributionsFlowUseCase = get<GetGroupContributionsFlowUseCase>(),
             getGroupSubunitsFlowUseCase = get<GetGroupSubunitsFlowUseCase>(),
             getExpenseByIdFlowUseCase = get<GetExpenseByIdFlowUseCase>(),
-            updateExpenseUseCase = get<UpdateExpenseUseCase>()
+            updateExpenseUseCase = get<UpdateExpenseUseCase>(),
+            materializeRecurringExpensesUseCase = get<MaterializeRecurringExpensesUseCase>(),
+            stopExpenseRecurrenceUseCase = get<StopExpenseRecurrenceUseCase>()
         )
 
         ExpensesViewModel(
@@ -426,6 +430,7 @@ val expensesUiModule = module {
             deleteExpenseUseCase = get<DeleteExpenseUseCase>(),
             downloadReceiptUseCase = get<DownloadReceiptUseCase>(),
             updateExpenseUseCase = get<UpdateExpenseUseCase>(),
+            stopExpenseRecurrenceUseCase = get<StopExpenseRecurrenceUseCase>(),
             authenticationService = get<AuthenticationService>(),
             expenseDetailUiMapper = get<ExpenseDetailUiMapper>(),
             getGroupByIdLocalUseCase = get<GetGroupByIdLocalUseCase>(),

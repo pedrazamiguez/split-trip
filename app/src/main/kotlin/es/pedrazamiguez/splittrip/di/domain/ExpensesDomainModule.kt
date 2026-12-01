@@ -46,7 +46,9 @@ import es.pedrazamiguez.splittrip.domain.usecase.expense.GetExpenseByIdFlowUseCa
 import es.pedrazamiguez.splittrip.domain.usecase.expense.GetExpenseByIdUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.GetGroupExpenseConfigUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.GetGroupExpensesFlowUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.expense.MaterializeRecurringExpensesUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.PreviewCashExchangeRateUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.expense.StopExpenseRecurrenceUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.SuggestExpenseCategoryUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.UpdateExpenseUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.factory.PersistExpenseStrategyFactory
@@ -60,7 +62,9 @@ import es.pedrazamiguez.splittrip.domain.usecase.expense.impl.GetExpenseByIdFlow
 import es.pedrazamiguez.splittrip.domain.usecase.expense.impl.GetExpenseByIdUseCaseImpl
 import es.pedrazamiguez.splittrip.domain.usecase.expense.impl.GetGroupExpenseConfigUseCaseImpl
 import es.pedrazamiguez.splittrip.domain.usecase.expense.impl.GetGroupExpensesFlowUseCaseImpl
+import es.pedrazamiguez.splittrip.domain.usecase.expense.impl.MaterializeRecurringExpensesUseCaseImpl
 import es.pedrazamiguez.splittrip.domain.usecase.expense.impl.PreviewCashExchangeRateUseCaseImpl
+import es.pedrazamiguez.splittrip.domain.usecase.expense.impl.StopExpenseRecurrenceUseCaseImpl
 import es.pedrazamiguez.splittrip.domain.usecase.expense.impl.SuggestExpenseCategoryUseCaseImpl
 import es.pedrazamiguez.splittrip.domain.usecase.expense.impl.UpdateExpenseUseCaseImpl
 import org.koin.dsl.module
@@ -169,6 +173,23 @@ val expensesDomainModule = module {
             extractionService = get<ReceiptExtractionService>(),
             appConfigService = get<AppConfigService>(),
             userPreferenceRepository = get<UserPreferenceRepository>()
+        )
+    }
+    factory<MaterializeRecurringExpensesUseCase> {
+        MaterializeRecurringExpensesUseCaseImpl(
+            groupRepository = get<GroupRepository>(),
+            expenseRepository = get<ExpenseRepository>(),
+            contributionRepository = get<ContributionRepository>(),
+            groupMembershipService = get<GroupMembershipService>(),
+            addOnCalculationService = get<AddOnCalculationService>(),
+            authenticationService = get<AuthenticationService>()
+        )
+    }
+    factory<StopExpenseRecurrenceUseCase> {
+        StopExpenseRecurrenceUseCaseImpl(
+            groupRepository = get<GroupRepository>(),
+            expenseRepository = get<ExpenseRepository>(),
+            groupMembershipService = get<GroupMembershipService>()
         )
     }
 }

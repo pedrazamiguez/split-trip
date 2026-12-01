@@ -14,6 +14,7 @@ import es.pedrazamiguez.splittrip.domain.enums.GroupContext
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.enums.SplitType
 import es.pedrazamiguez.splittrip.domain.model.CashTranchePreview
 import es.pedrazamiguez.splittrip.domain.model.Currency
@@ -329,3 +330,18 @@ private fun isAppendableSubcategory(
 ): Boolean = alwaysInclude.parentCategory == category &&
     alwaysInclude != ExpenseSubcategory.UNSPECIFIED &&
     alwaysInclude !in base
+
+fun availableRecurrenceFrequencies(
+    paymentMethod: PaymentMethod? = null,
+    paymentStatus: PaymentStatus? = null
+): ImmutableList<RecurrenceFrequency> = if (
+    paymentMethod == PaymentMethod.CASH || paymentStatus == PaymentStatus.CANCELLED
+) {
+    listOf(RecurrenceFrequency.NONE)
+} else {
+    listOf(
+        RecurrenceFrequency.NONE,
+        RecurrenceFrequency.WEEKLY,
+        RecurrenceFrequency.MONTHLY
+    )
+}.toImmutableList()

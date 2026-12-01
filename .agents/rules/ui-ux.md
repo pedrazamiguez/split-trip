@@ -15,3 +15,8 @@ description: Enforce Horizon Narrative UI/UX rules (Soft Field layering, IME key
 
 3. **Debounced Clicks & Semantic Tags:**
    - Always use `Modifier.debouncedClickable` / `Modifier.debouncedCombinedClickable` and `PassportTag` with semantic `PassportTagStyle` (`INFO`, `SUCCESS`, `WARNING`, `ERROR`, `NEUTRAL`, `PRIMARY`) — never `secondaryContainer` or bright cyan on read-only pills.
+
+4. **Currency Symbol on Amount Fields (Never Raw ISO Codes):**
+   - Never display a raw 3-letter ISO currency code (e.g., `"EUR"`, `"USD"`, `"GBP"`) as the `suffix` / `trailingIcon` on monetary input fields when the currency has a distinct symbol (`"€"`, `"US$"`, `"£"`).
+   - Always resolve the display symbol via `FormattingHelper.resolveCurrencySymbol(currencyCode)` (in Mappers), `CurrencyUiModel.resolveDisplaySymbol(locale)` (from `AmountFormatter.kt`), or `resolveCurrencySymbol(currencyCode, locale).ifBlank { currencyCode }` (in Compose), falling back to the ISO code **only** when no distinct symbol exists (e.g., `"CHF"`).
+   - For multi-currency amount + currency picker inputs, use `AmountCurrencyCard` (`ArithmeticTextField` + `CurrencySelectorField`).

@@ -1,5 +1,6 @@
 package es.pedrazamiguez.splittrip.features.settlement.presentation.viewmodel.state
 
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.BudgetPacingUiModel
 import es.pedrazamiguez.splittrip.features.settlement.presentation.model.MemberSpendingChartUiModel
 import es.pedrazamiguez.splittrip.features.settlement.presentation.model.PersonalPositionUiModel
 import es.pedrazamiguez.splittrip.features.settlement.presentation.model.SettlementConsensusItemUiModel
@@ -13,5 +14,6 @@ data class YourBalanceUiState(
     val isCashBreakdownVisible: Boolean = false,
     val settlementConsensus: ImmutableList<SettlementConsensusItemUiModel> = persistentListOf(),
     val spendingChart: MemberSpendingChartUiModel? = null,
-    val isChartCashOnly: Boolean = true
+    val isChartCashOnly: Boolean = true,
+    val budgetPacing: BudgetPacingUiModel? = null
 )

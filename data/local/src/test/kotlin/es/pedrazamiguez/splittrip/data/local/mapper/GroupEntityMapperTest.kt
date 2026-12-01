@@ -1,9 +1,11 @@
 package es.pedrazamiguez.splittrip.data.local.mapper
 
 import es.pedrazamiguez.splittrip.data.local.entity.GroupEntity
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
 import es.pedrazamiguez.splittrip.domain.enums.GroupContext
 import es.pedrazamiguez.splittrip.domain.enums.SyncStatus
 import es.pedrazamiguez.splittrip.domain.model.Group
+import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -109,6 +111,19 @@ class GroupEntityMapperTest {
             val entity = fullEntity.copy(context = "UNKNOWN_CONTEXT")
             assertEquals(GroupContext.TRAVEL, entity.toDomain().context)
         }
+
+        @Test
+        fun `maps budgetAmount String and budgetCycle to domain and falls back when null or invalid`() {
+            val entity = fullEntity.copy(budgetAmount = "250.50", budgetCycle = "MONTHLY")
+            val domain = entity.toDomain()
+            assertEquals(BigDecimal("250.50"), domain.budgetAmount)
+            assertEquals(BudgetCycle.MONTHLY, domain.budgetCycle)
+
+            val invalidEntity = fullEntity.copy(budgetAmount = "not-a-number", budgetCycle = "INVALID")
+            val fallbackDomain = invalidEntity.toDomain()
+            assertNull(fallbackDomain.budgetAmount)
+            assertEquals(BudgetCycle.TOTAL_TRIP, fallbackDomain.budgetCycle)
+        }
     }
 
     @Nested
@@ -177,6 +192,17 @@ class GroupEntityMapperTest {
         fun `maps Group domain context EVERYDAY to GroupEntity context string EVERYDAY`() {
             val group = fullGroup.copy(context = GroupContext.EVERYDAY)
             assertEquals("EVERYDAY", group.toEntity().context)
+        }
+
+        @Test
+        fun `maps Group budgetAmount and budgetCycle to entity strings`() {
+            val group = fullGroup.copy(
+                budgetAmount = BigDecimal("500.00"),
+                budgetCycle = BudgetCycle.MONTHLY
+            )
+            val entity = group.toEntity()
+            assertEquals("500.00", entity.budgetAmount)
+            assertEquals("MONTHLY", entity.budgetCycle)
         }
     }
 

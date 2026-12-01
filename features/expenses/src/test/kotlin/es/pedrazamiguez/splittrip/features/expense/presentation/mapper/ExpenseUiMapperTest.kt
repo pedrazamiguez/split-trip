@@ -29,6 +29,7 @@ import es.pedrazamiguez.splittrip.domain.enums.ExpenseSubcategory
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.enums.SyncStatus
 import es.pedrazamiguez.splittrip.domain.model.AddOn
 import es.pedrazamiguez.splittrip.domain.model.Contribution
@@ -36,6 +37,7 @@ import es.pedrazamiguez.splittrip.domain.model.Expense
 import es.pedrazamiguez.splittrip.domain.model.Subunit
 import es.pedrazamiguez.splittrip.domain.model.User
 import es.pedrazamiguez.splittrip.features.expense.R
+import es.pedrazamiguez.splittrip.features.expense.presentation.extensions.toBadgeStringRes
 import es.pedrazamiguez.splittrip.features.expense.presentation.extensions.toIconVector
 import es.pedrazamiguez.splittrip.features.expense.presentation.extensions.toStringRes
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.ExpenseMappingContext
@@ -96,6 +98,9 @@ class ExpenseUiMapperTest {
         }
         PaymentStatus.entries.forEach { status ->
             every { resourceProvider.getString(status.toStringRes()) } returns status.name
+        }
+        RecurrenceFrequency.entries.forEach { frequency ->
+            every { resourceProvider.getString(frequency.toBadgeStringRes()) } returns frequency.name
         }
 
         stubScheduledBadgeStrings()
@@ -1836,6 +1841,40 @@ class ExpenseUiMapperTest {
             val result = mapper.map(expense = expense, groupMemberIds = groupMemberIds)
             assertTrue(result.creatorDisplay is MemberDisplay.Former)
             assertEquals("user-3", result.creatorDisplay.userId)
+        }
+    }
+
+    @Nested
+    @DisplayName("Recurrence mapping")
+    inner class RecurrenceMapping {
+
+        @Test
+        fun `sets recurrenceBadgeText and canStopRecurrence for active recurring expense`() {
+            val expense = Expense(
+                id = "rec-1",
+                paymentStatus = PaymentStatus.FINISHED,
+                recurrenceFrequency = RecurrenceFrequency.WEEKLY
+            )
+
+            val result = mapper.map(expense)
+
+            assertEquals(RecurrenceFrequency.WEEKLY.name, result.recurrenceBadgeText)
+            assertTrue(result.canStopRecurrence)
+        }
+
+        @Test
+        fun `clears recurrenceBadgeText and disables stop when non-recurring or cancelled`() {
+            val nonRecurring = Expense(id = "rec-2", recurrenceFrequency = RecurrenceFrequency.NONE)
+            val cancelledRecurring = Expense(
+                id = "rec-3",
+                paymentStatus = PaymentStatus.CANCELLED,
+                recurrenceFrequency = RecurrenceFrequency.MONTHLY
+            )
+
+            assertNull(mapper.map(nonRecurring).recurrenceBadgeText)
+            assertFalse(mapper.map(nonRecurring).canStopRecurrence)
+            assertEquals(RecurrenceFrequency.MONTHLY.name, mapper.map(cancelledRecurring).recurrenceBadgeText)
+            assertFalse(mapper.map(cancelledRecurring).canStopRecurrence)
         }
     }
 

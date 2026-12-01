@@ -3,6 +3,7 @@ package es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.state
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.sheet.ProFeaturePreviewPrompt
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.CurrencyUiModel
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
 import es.pedrazamiguez.splittrip.domain.enums.GroupContext
 import es.pedrazamiguez.splittrip.domain.exception.CannotRemoveMemberException
 import es.pedrazamiguez.splittrip.domain.model.User
@@ -29,6 +30,9 @@ data class CreateEditGroupUiState(
     val selectedCurrency: CurrencyUiModel? = null,
     val extraCurrencies: ImmutableList<CurrencyUiModel> = persistentListOf(),
     val currenciesInUse: ImmutableSet<String> = persistentSetOf(),
+    val budgetAmountInput: String = "",
+    val budgetCycle: BudgetCycle = BudgetCycle.TOTAL_TRIP,
+    val isBudgetAmountValid: Boolean = true,
 
     // Member search
     val memberSearchResults: ImmutableList<User> = persistentListOf(),
@@ -63,6 +67,8 @@ data class CreateEditGroupUiState(
         groupContext = groupContext,
         selectedCurrency = selectedCurrency,
         extraCurrencies = extraCurrencies,
+        budgetAmountInput = budgetAmountInput,
+        budgetCycle = budgetCycle,
         selectedMembers = selectedMembers,
         localGroupImagePath = localGroupImagePath
     )
@@ -73,6 +79,7 @@ data class CreateEditGroupUiState(
                     CreateEditGroupStep.INFO,
                     CreateEditGroupStep.CONTEXT,
                     CreateEditGroupStep.CURRENCY,
+                    CreateEditGroupStep.BUDGET,
                     CreateEditGroupStep.MEMBERS,
                     CreateEditGroupStep.UNREGISTERED_NAMES,
                     CreateEditGroupStep.IMAGE,
@@ -83,6 +90,7 @@ data class CreateEditGroupUiState(
                     CreateEditGroupStep.INFO,
                     CreateEditGroupStep.CONTEXT,
                     CreateEditGroupStep.CURRENCY,
+                    CreateEditGroupStep.BUDGET,
                     CreateEditGroupStep.MEMBERS,
                     CreateEditGroupStep.IMAGE,
                     CreateEditGroupStep.REVIEW
@@ -110,10 +118,12 @@ data class CreateEditGroupUiState(
                 CreateEditGroupStep.INFO -> groupName.isNotBlank() && isNameValid
                 CreateEditGroupStep.CONTEXT -> true
                 CreateEditGroupStep.CURRENCY -> selectedCurrency != null
+                CreateEditGroupStep.BUDGET -> isBudgetAmountValid
                 CreateEditGroupStep.MEMBERS -> true
                 CreateEditGroupStep.UNREGISTERED_NAMES -> true
                 CreateEditGroupStep.IMAGE -> true
-                CreateEditGroupStep.REVIEW -> groupName.isNotBlank() && isNameValid && selectedCurrency != null
+                CreateEditGroupStep.REVIEW ->
+                    groupName.isNotBlank() && isNameValid && selectedCurrency != null && isBudgetAmountValid
             }
         }
 }
@@ -124,6 +134,8 @@ data class CreateEditGroupFormSnapshot(
     val groupContext: GroupContext,
     val selectedCurrency: CurrencyUiModel?,
     val extraCurrencies: ImmutableList<CurrencyUiModel>,
+    val budgetAmountInput: String = "",
+    val budgetCycle: BudgetCycle = BudgetCycle.TOTAL_TRIP,
     val selectedMembers: ImmutableList<User>,
     val localGroupImagePath: String?
 )

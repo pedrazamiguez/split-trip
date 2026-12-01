@@ -1,5 +1,6 @@
 package es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.event
 
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
 import es.pedrazamiguez.splittrip.features.group.presentation.model.leave.LeaveWizardStep
 
 sealed interface GroupsUiEvent {
@@ -15,4 +16,10 @@ sealed interface GroupsUiEvent {
     data class LeaveConfirmed(val groupId: String) : GroupsUiEvent
     data class WizardJumpToStepClicked(val step: LeaveWizardStep) : GroupsUiEvent
     data class SelectGroup(val groupId: String) : GroupsUiEvent
+    data class ConfigureBudget(val groupId: String) : GroupsUiEvent
+    data class BudgetAmountChanged(val input: String) : GroupsUiEvent
+    data class BudgetCycleSelected(val cycle: BudgetCycle) : GroupsUiEvent
+    data object SaveBudget : GroupsUiEvent
+    data object ClearBudget : GroupsUiEvent
+    data object DismissBudgetSheet : GroupsUiEvent
 }

@@ -8,7 +8,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
-private const val TOTAL_STEP_COUNT = 7
+private const val TOTAL_STEP_COUNT = 8
 private const val CONTEXT_INFO_ITEMS_COUNT = 2
 
 class CreateEditGroupStepTest {
@@ -44,6 +44,9 @@ class CreateEditGroupStepTest {
                     ),
                 CreateEditGroupStep.CURRENCY to (
                     R.string.group_step_info_currency_title to R.string.group_step_info_currency_description
+                    ),
+                CreateEditGroupStep.BUDGET to (
+                    R.string.group_step_info_budget_title to R.string.group_step_info_budget_description
                     ),
                 CreateEditGroupStep.MEMBERS to (
                     R.string.group_step_info_members_title to R.string.group_step_info_members_description

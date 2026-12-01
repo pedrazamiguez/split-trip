@@ -1,5 +1,6 @@
 package es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.state
 
+import es.pedrazamiguez.splittrip.features.group.presentation.model.GroupBudgetEditUiState
 import es.pedrazamiguez.splittrip.features.group.presentation.model.GroupUiModel
 import es.pedrazamiguez.splittrip.features.group.presentation.model.leave.LeaveWizardUiState
 import kotlinx.collections.immutable.ImmutableList
@@ -13,5 +14,6 @@ data class GroupsUiState(
     val isAnonymous: Boolean = false,
     val currentUserId: String? = null,
     val leaveWizardState: LeaveWizardUiState = LeaveWizardUiState(),
+    val budgetEditState: GroupBudgetEditUiState = GroupBudgetEditUiState(),
     val isLeaving: Boolean = false
 )

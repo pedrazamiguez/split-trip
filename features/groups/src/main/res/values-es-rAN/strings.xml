@@ -12,6 +12,7 @@
     <string name="group_wizard_step_info">Info</string>
     <string name="group_wizard_step_context">Tipo</string>
     <string name="group_wizard_step_currency">Moneda</string>
+    <string name="group_wizard_step_budget">Preçupuêtto</string>
     <string name="group_wizard_step_members">Miembrô</string>
     <string name="group_wizard_step_review">Reçumen</string>
     <string name="group_wizard_back">Atrâh</string>
@@ -187,6 +188,8 @@
     <string name="group_step_info_context_item_everyday_description">Ideâh pa piçô compartíô, parehâ, familiâ y gâttô recurrentê del ogâh. Dêttaca categoríâ diariâ como ogâh, reçibô, compra y çalûh.</string>
     <string name="group_step_info_currency_title">Monedâ</string>
     <string name="group_step_info_currency_description">Elihe la moneda prinçipâh que çe uçará pa lô totalê y balançê der grupo (preçelêççioná con tu moneda por defêtto).\n\nTambién puedê añadîh otrâ monedâ ôççionalê çi er grupo ba a rehîttrâh gâttô o retirâh en mâh de una dibiça. Al editâh un grupo, lâ monedâ que ya çe uçan en trançâççionê êççîttentê permaneçen bloqueâh pa mantenêh la preçiçión del îttoriâh.</string>
+    <string name="group_step_info_budget_title">Preçupuêtto der grupo</string>
+    <string name="group_step_info_budget_description">Êttableçe un límite de gâtto ôççionâh en la moneda prinçipâh der grupo pa çegîh el rîmmo y reçibîh abiçô cuando te açerquê o çuperê er preçupuêtto.\n\nElihe Preçupuêtto totâh pa un límite globâh único, o Preçupuêtto mençuâh pa grupô continuô como piçô compartíô o parehâ.</string>
     <string name="group_step_info_members_title">Miembrô der grupo</string>
     <string name="group_step_info_members_description">Imbita a perçonâ a tu grupo bûccando çu correo elêttrónico o êccaneando çu código QR de SplîTTrîh. También puedê añadîh a argien que aún no tenga cuenta êccribiendo çu correo.\n\nÊtte paço êh ôççionâh: puedê empeçâh çolo y añadîh miembrô mâh adelante. Lô grupô gratuitô âmmiten âtta 4 miembrô, mientrâ que SplîTTrîh Pro âmmite âtta 20. Al editâh, er creadôh der grupo y lô miembrô con balançê pendientê no çe pueden eliminâh.</string>
     <string name="group_step_info_unregistered_names_title">Nombrê de miembrô no rehîttráô</string>
@@ -195,4 +198,22 @@
     <string name="group_step_info_image_description">Perçonaliça tu grupo con una foto de portá dêdde tu cámara o galería pa que dêttaque en tu lîtta de grupô.\n\nÊtte paço êh ôççionâh y empieça baçío. Lâ çubidâ de portá uçan er cupo mençuâh de tu cuenta o çon ilimitâh con SplîTTrîh Pro. Puedê añadîh, cambiâh o quitâh la portá cuando quierâ mâh adelante.</string>
     <string name="group_step_info_review_title">Reçumen y confirmaçión</string>
     <string name="group_step_info_review_description">Comprueba er nombre der grupo, la dêccrîççión, er tipo de grupo, lâ monedâ, lô miembrô y la foto de portá antê de guardâh.\n\n¿Quierê cambiâh argo aora? Toca cuarquiêh paço completao en la barra çuperiôh o purça \"Atrâh\". También puedê editâh lô datô, er tipo de grupo, lâ monedâ y lô miembrô mâh adelante dêdde çu pantaya de detaye.</string>
+    <string name="group_budget_section_title">Preçupuêtto der grupo (ôççionâh)</string>
+    <string name="group_budget_amount_label">Importe ôhhetibo</string>
+    <string name="group_budget_amount_placeholder">Déhalo baçío çi no ay límite</string>
+    <string name="group_budget_amount_helper">Controla er progreço der gâtto en la moneda der grupo</string>
+    <string name="group_budget_amount_error">Introduçe un importe bálido mayôh que çero</string>
+    <string name="group_budget_cycle_total">Preçupuêtto totâh</string>
+    <string name="group_budget_cycle_monthly">Mençuâh</string>
+    <string name="group_review_budget">Preçupuêtto</string>
+    <string name="group_detail_budget_label">Preçupuêtto</string>
+    <string name="group_budget_display_total">%1$s (Totâh)</string>
+    <string name="group_budget_display_monthly">%1$s / mê</string>
+    <string name="action_configure_budget">Configurâh preçupuêtto</string>
+    <string name="group_detail_budget_not_set">Çin configurâh</string>
+    <string name="group_budget_edit_title">Preçupuêtto der grupo</string>
+    <string name="group_budget_edit_save">Guardâh preçupuêtto</string>
+    <string name="group_budget_edit_clear">Quitâh preçupuêtto</string>
+    <string name="group_budget_updated_successfully">Preçupuêtto der grupo âttualiçao</string>
+    <string name="error_updating_group_budget">No çe pudo âttualiçâh er preçupuêtto der grupo</string>
 </resources>

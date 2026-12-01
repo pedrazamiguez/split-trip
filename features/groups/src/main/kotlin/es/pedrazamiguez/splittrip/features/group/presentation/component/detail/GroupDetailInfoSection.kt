@@ -34,7 +34,8 @@ import kotlinx.collections.immutable.persistentListOf
 fun GroupDetailInfoSection(
     group: GroupUiModel,
     modifier: Modifier = Modifier,
-    currencyRates: ImmutableList<GroupCurrencyRateUiModel> = persistentListOf()
+    currencyRates: ImmutableList<GroupCurrencyRateUiModel> = persistentListOf(),
+    onConfigureBudget: (() -> Unit)? = null
 ) {
     SectionCard(
         title = stringResource(R.string.group_detail_section_details),
@@ -89,6 +90,13 @@ fun GroupDetailInfoSection(
                     )
                 }
             }
+        }
+
+        if (group.formattedBudget != null || onConfigureBudget != null) {
+            GroupDetailBudgetRow(
+                formattedBudget = group.formattedBudget,
+                onConfigureBudget = onConfigureBudget
+            )
         }
 
         if (currencyRates.isNotEmpty()) {

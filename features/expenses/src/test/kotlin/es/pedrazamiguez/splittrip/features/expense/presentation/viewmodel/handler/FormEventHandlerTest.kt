@@ -13,6 +13,7 @@ import es.pedrazamiguez.splittrip.domain.enums.GroupContext
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.model.ReceiptAttachment
 import es.pedrazamiguez.splittrip.domain.service.featuregate.FeatureGateService
 import es.pedrazamiguez.splittrip.domain.service.featuregate.GatedLimit
@@ -101,20 +102,7 @@ class FormEventHandlerTest {
         }
         telemetryTracker = mockk(relaxed = true)
         capturedPostActions.clear()
-
-        every { addExpenseOptionsUiMapper.mapPaymentStatuses(any(), any(), any()) } answers {
-            val method = secondArg<PaymentMethod?>()
-            val isEdit = thirdArg<Boolean>()
-            val statuses = if (method == PaymentMethod.CASH) {
-                mutableListOf(finishedStatus, refundableStatus)
-            } else {
-                mutableListOf(finishedStatus, scheduledStatus, refundableStatus)
-            }
-            if (isEdit) {
-                statuses.add(cancelledStatus)
-            }
-            statuses.toImmutableList()
-        }
+        stubOptionsMapperDefaults()
 
         handler = FormEventHandler(
             addExpenseUiMapper = addExpenseUiMapper,
@@ -138,6 +126,22 @@ class FormEventHandlerTest {
         actions = MutableSharedFlow()
         // UnconfinedTestDispatcher runs coroutines eagerly so no advanceUntilIdle() is needed
         handler.bind(uiState, actions, TestScope(UnconfinedTestDispatcher()))
+    }
+
+    private fun stubOptionsMapperDefaults() {
+        every { addExpenseOptionsUiMapper.mapPaymentStatuses(any(), any(), any()) } answers {
+            val method = secondArg<PaymentMethod?>()
+            val isEdit = thirdArg<Boolean>()
+            val statuses = if (method == PaymentMethod.CASH) {
+                mutableListOf(finishedStatus, refundableStatus)
+            } else {
+                mutableListOf(finishedStatus, scheduledStatus, refundableStatus)
+            }
+            if (isEdit) {
+                statuses.add(cancelledStatus)
+            }
+            statuses.toImmutableList()
+        }
     }
 
     @Nested
@@ -1042,6 +1046,52 @@ class FormEventHandlerTest {
                 )
             }
             job.cancel()
+        }
+    }
+
+    @Nested
+    inner class RecurrenceFrequencySelection {
+
+        @Test
+        fun `handleRecurrenceFrequencySelected updates selected frequency`() = runTest {
+            handler.handleRecurrenceFrequencySelected(RecurrenceFrequency.MONTHLY)
+
+            assertEquals(RecurrenceFrequency.MONTHLY, uiState.value.selectedRecurrenceFrequency)
+        }
+
+        @Test
+        fun `switching payment method to CASH resets selected recurrence to NONE`() = runTest {
+            uiState.value = uiState.value.copy(
+                selectedPaymentMethod = cardMethod,
+                selectedPaymentStatus = finishedStatus,
+                selectedRecurrenceFrequency = RecurrenceFrequency.WEEKLY
+            )
+
+            handler.handlePaymentMethodSelected(PaymentMethod.CASH.name)
+
+            assertEquals(RecurrenceFrequency.NONE, uiState.value.selectedRecurrenceFrequency)
+            assertEquals(
+                listOf(RecurrenceFrequency.NONE),
+                uiState.value.availableRecurrenceFrequencies
+            )
+        }
+
+        @Test
+        fun `switching payment status to CANCELLED resets selected recurrence to NONE`() = runTest {
+            uiState.value = uiState.value.copy(
+                selectedPaymentMethod = cardMethod,
+                availablePaymentStatuses = persistentListOf(finishedStatus, cancelledStatus),
+                selectedPaymentStatus = finishedStatus,
+                selectedRecurrenceFrequency = RecurrenceFrequency.MONTHLY
+            )
+
+            handler.handlePaymentStatusSelected(PaymentStatus.CANCELLED.name)
+
+            assertEquals(RecurrenceFrequency.NONE, uiState.value.selectedRecurrenceFrequency)
+            assertEquals(
+                listOf(RecurrenceFrequency.NONE),
+                uiState.value.availableRecurrenceFrequencies
+            )
         }
     }
 }

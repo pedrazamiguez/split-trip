@@ -5,12 +5,16 @@ import es.pedrazamiguez.splittrip.core.common.extensions.localeAwareComparator
 import es.pedrazamiguez.splittrip.core.common.provider.LocaleProvider
 import es.pedrazamiguez.splittrip.core.common.provider.ResourceProvider
 import es.pedrazamiguez.splittrip.core.designsystem.extension.resolveLocalizedName
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatCurrencyAmount
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatDisplay
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatForDisplay
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatShortDate
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.parseAmountToSmallestUnit
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.resolveCurrencySymbol
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.resolveDisplaySymbol
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.UserUiMapper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.CurrencyUiModel
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
 import es.pedrazamiguez.splittrip.domain.model.Currency
 import es.pedrazamiguez.splittrip.domain.model.Group
 import es.pedrazamiguez.splittrip.domain.model.User
@@ -23,6 +27,7 @@ import es.pedrazamiguez.splittrip.features.group.presentation.model.GroupUiModel
 import es.pedrazamiguez.splittrip.features.group.presentation.model.GroupUiModel.Companion.MAX_VISIBLE_AVATARS
 import es.pedrazamiguez.splittrip.features.group.presentation.model.GroupUiModel.Companion.MAX_VISIBLE_EXTRA_CURRENCIES
 import java.math.BigDecimal
+import java.text.DecimalFormatSymbols
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -62,6 +67,22 @@ class GroupUiMapperImpl(
                 }
             }
 
+            val formattedBudget = budgetAmount
+                ?.takeIf { it > BigDecimal.ZERO }
+                ?.let { amount ->
+                    val amountCents = parseAmountToSmallestUnit(amount.toPlainString(), currency)
+                    val formattedAmount = formatCurrencyAmount(
+                        amount = amountCents,
+                        currencyCode = currency,
+                        locale = currentLocale
+                    )
+                    val stringRes = when (budgetCycle) {
+                        BudgetCycle.TOTAL_TRIP -> R.string.group_budget_display_total
+                        BudgetCycle.MONTHLY -> R.string.group_budget_display_monthly
+                    }
+                    resourceProvider.getString(stringRes, formattedAmount)
+                }
+
             GroupUiModel(
                 id = id,
                 name = name,
@@ -83,7 +104,8 @@ class GroupUiMapperImpl(
                 members = memberUiModels,
                 status = status,
                 createdBy = createdBy,
-                context = context
+                context = context,
+                formattedBudget = formattedBudget
             )
         }
 
@@ -126,6 +148,15 @@ class GroupUiMapperImpl(
             )
         }.toImmutableList()
     }
+
+    override fun formatBudgetAmountForInput(budgetAmount: BigDecimal?): String {
+        if (budgetAmount == null || budgetAmount <= BigDecimal.ZERO) return ""
+        val decimalSeparator = DecimalFormatSymbols.getInstance(localeProvider.getCurrentLocale()).decimalSeparator
+        return budgetAmount.stripTrailingZeros().toPlainString().replace('.', decimalSeparator)
+    }
+
+    override fun resolveCurrencySymbol(currencyCode: String): String =
+        resolveCurrencySymbol(currencyCode, localeProvider.getCurrentLocale()).ifBlank { currencyCode }
 
     private fun buildGroupMemberUiModels(
         group: Group,

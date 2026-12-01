@@ -6,6 +6,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.ad.InterstitialAdManager
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.UpgradeNavigator
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.UpgradeNavigatorImpl
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.FormattingHelper
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.BudgetPacingUiMapper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.UserUiMapper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.viewmodel.SharedViewModel
 import es.pedrazamiguez.splittrip.core.logging.TelemetryTracker
@@ -35,6 +36,13 @@ val coreDesignSystemModule = module {
         FormattingHelper(
             localeProvider = get<LocaleProvider>(),
             appConfigService = get<AppConfigService>()
+        )
+    }
+
+    single {
+        BudgetPacingUiMapper(
+            formattingHelper = get<FormattingHelper>(),
+            resourceProvider = get<ResourceProvider>()
         )
     }
 

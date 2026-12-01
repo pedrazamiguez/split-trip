@@ -11,6 +11,7 @@ internal fun RememberGroupStepLabels(steps: List<CreateEditGroupStep>): List<Str
     val infoLabel = stringResource(R.string.group_wizard_step_info)
     val contextLabel = stringResource(R.string.group_wizard_step_context)
     val currencyLabel = stringResource(R.string.group_wizard_step_currency)
+    val budgetLabel = stringResource(R.string.group_wizard_step_budget)
     val membersLabel = stringResource(R.string.group_wizard_step_members)
     val unregisteredNamesLabel = stringResource(R.string.group_wizard_step_unregistered_names)
     val imageLabel = stringResource(R.string.group_wizard_step_image)
@@ -20,6 +21,7 @@ internal fun RememberGroupStepLabels(steps: List<CreateEditGroupStep>): List<Str
         infoLabel,
         contextLabel,
         currencyLabel,
+        budgetLabel,
         membersLabel,
         unregisteredNamesLabel,
         imageLabel,
@@ -29,6 +31,7 @@ internal fun RememberGroupStepLabels(steps: List<CreateEditGroupStep>): List<Str
             CreateEditGroupStep.INFO to infoLabel,
             CreateEditGroupStep.CONTEXT to contextLabel,
             CreateEditGroupStep.CURRENCY to currencyLabel,
+            CreateEditGroupStep.BUDGET to budgetLabel,
             CreateEditGroupStep.MEMBERS to membersLabel,
             CreateEditGroupStep.UNREGISTERED_NAMES to unregisteredNamesLabel,
             CreateEditGroupStep.IMAGE to imageLabel,

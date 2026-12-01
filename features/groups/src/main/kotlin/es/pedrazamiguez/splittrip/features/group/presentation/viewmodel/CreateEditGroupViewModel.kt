@@ -10,6 +10,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.telemetry.trackLimitGateBloc
 import es.pedrazamiguez.splittrip.core.logging.LogTag
 import es.pedrazamiguez.splittrip.core.logging.MonetizationTelemetry
 import es.pedrazamiguez.splittrip.core.logging.TelemetryTracker
+import es.pedrazamiguez.splittrip.domain.constant.DomainConstants
 import es.pedrazamiguez.splittrip.domain.model.Group
 import es.pedrazamiguez.splittrip.domain.model.User
 import es.pedrazamiguez.splittrip.domain.service.AppConfigService
@@ -36,6 +37,7 @@ import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.handler.
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.state.CreateEditGroupUiState
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.support.buildUpdatedExtraCurrencies
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.support.formatEventForLogging
+import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.support.isValidOptionalBudgetAmount
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.support.loadEditGuard
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.support.toggleExtraCurrencySelection
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.support.withInitialCreateState
@@ -211,6 +213,17 @@ class CreateEditGroupViewModel(
             }
             is CreateEditGroupUiEvent.CurrencySelected -> handleCurrencySelected(event.code)
             is CreateEditGroupUiEvent.ExtraCurrencyToggled -> handleExtraCurrencyToggled(event.code)
+            is CreateEditGroupUiEvent.BudgetAmountChanged -> _uiState.update { state ->
+                val decimalDigits = state.selectedCurrency?.decimalDigits ?: DomainConstants.DEFAULT_DECIMAL_PLACES
+                state.copy(
+                    budgetAmountInput = event.amount,
+                    isBudgetAmountValid = isValidOptionalBudgetAmount(event.amount, decimalDigits),
+                    error = null
+                )
+            }
+            is CreateEditGroupUiEvent.BudgetCycleSelected -> _uiState.update { state ->
+                state.copy(budgetCycle = event.cycle)
+            }
             is CreateEditGroupUiEvent.MemberSearchQueryChanged -> {
                 createEditGroupMemberEventHandler.handleSearchQueryChanged(event.query)
             }
@@ -294,6 +307,10 @@ class CreateEditGroupViewModel(
             state.copy(
                 selectedCurrency = selected,
                 extraCurrencies = updatedExtras,
+                isBudgetAmountValid = isValidOptionalBudgetAmount(
+                    amountInput = state.budgetAmountInput,
+                    decimalDigits = selected.decimalDigits
+                ),
                 error = null
             )
         }
@@ -385,13 +402,16 @@ class CreateEditGroupViewModel(
             getNonRemovableGroupMembersUseCase(group.id).toImmutableMap()
         }
 
+        val initialBudgetAmountInput = groupUiMapper.formatBudgetAmountForInput(group.budgetAmount)
+
         _uiState.update {
             it.withInitialEditState(
                 group = group,
                 mappedCurrencies = mappedCurrencies,
                 memberUsers = memberUsers,
                 currenciesInUse = currenciesInUse,
-                nonRemovableMembers = nonRemovableMembers
+                nonRemovableMembers = nonRemovableMembers,
+                initialBudgetAmountInput = initialBudgetAmountInput
             )
         }
     }

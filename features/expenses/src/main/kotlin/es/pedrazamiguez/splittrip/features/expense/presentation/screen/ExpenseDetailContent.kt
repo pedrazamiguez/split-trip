@@ -14,9 +14,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.spacing
+import es.pedrazamiguez.splittrip.core.designsystem.icon.TablerIcons
+import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Refresh
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.LocalBottomPadding
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.LocalTopPadding
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.form.GradientButton
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.form.SecondaryButton
 import es.pedrazamiguez.splittrip.features.expense.R
 import es.pedrazamiguez.splittrip.features.expense.presentation.component.detail.BreakdownCardSection
 import es.pedrazamiguez.splittrip.features.expense.presentation.component.detail.CashTranchesDetailSection
@@ -31,7 +34,8 @@ internal fun ExpenseDetailContent(
     expense: ExpenseDetailUiModel,
     modifier: Modifier,
     onReceiptTap: (() -> Unit)?,
-    onConfirmPaymentTap: (() -> Unit)?
+    onConfirmPaymentTap: (() -> Unit)?,
+    onStopRecurrenceTap: (() -> Unit)? = null
 ) {
     val topPadding = LocalTopPadding.current
     val bottomPadding = LocalBottomPadding.current
@@ -76,6 +80,15 @@ internal fun ExpenseDetailContent(
             GradientButton(
                 text = stringResource(R.string.confirm_payment),
                 onClick = onConfirmPaymentTap,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        if (expense.canStopRecurrence && onStopRecurrenceTap != null) {
+            SecondaryButton(
+                text = stringResource(R.string.expense_stop_recurrence_action),
+                onClick = onStopRecurrenceTap,
+                leadingIcon = TablerIcons.Outline.Refresh,
                 modifier = Modifier.fillMaxWidth()
             )
         }

@@ -52,28 +52,30 @@ class CreateEditGroupUiStateTest {
         }
 
         @Test
-        fun `create mode without pending members has 6 steps`() {
+        fun `create mode without pending members has 7 steps`() {
             val state = CreateEditGroupUiState(isEditMode = false)
-            assertEquals(6, state.steps.size)
+            assertEquals(7, state.steps.size)
             assertEquals(CreateEditGroupStep.CONTEXT, state.steps[1])
+            assertEquals(CreateEditGroupStep.BUDGET, state.steps[3])
             assertFalse(state.steps.contains(CreateEditGroupStep.UNREGISTERED_NAMES))
         }
 
         @Test
-        fun `create mode with pending members has all 7 steps`() {
+        fun `create mode with pending members has all 8 steps`() {
             val state = CreateEditGroupUiState(
                 isEditMode = false,
                 selectedMembers = listOf(User(userId = "p1", email = "p@test.com", isPending = true))
                     .toImmutableList()
             )
-            assertEquals(7, state.steps.size)
+            assertEquals(8, state.steps.size)
             assertEquals(CreateEditGroupStep.entries.size, state.steps.size)
         }
 
         @Test
-        fun `edit mode without pending has exactly 6 steps`() {
+        fun `edit mode without pending has exactly 7 steps`() {
             val state = CreateEditGroupUiState(isEditMode = true)
-            assertEquals(6, state.steps.size)
+            assertEquals(7, state.steps.size)
+            assertEquals(CreateEditGroupStep.BUDGET, state.steps[3])
         }
     }
 

@@ -1,11 +1,13 @@
 package es.pedrazamiguez.splittrip.domain.service
 
+import es.pedrazamiguez.splittrip.domain.enums.BudgetCycle
 import es.pedrazamiguez.splittrip.domain.model.CashWithdrawal
 import es.pedrazamiguez.splittrip.domain.model.Expense
 import es.pedrazamiguez.splittrip.domain.model.GroupSpendingInsights
 import es.pedrazamiguez.splittrip.domain.model.SpendingInsightsPeriod
 import es.pedrazamiguez.splittrip.domain.model.Subunit
 import es.pedrazamiguez.splittrip.domain.model.User
+import java.math.BigDecimal
 import java.time.LocalDate
 
 interface SpendingInsightsService {
@@ -22,6 +24,9 @@ interface SpendingInsightsService {
         currentUserId: String?,
         today: LocalDate = LocalDate.now(),
         withdrawals: List<CashWithdrawal> = emptyList(),
-        isFiltered: Boolean = false
+        isFiltered: Boolean = false,
+        budgetAmount: BigDecimal? = null,
+        budgetCycle: BudgetCycle = BudgetCycle.TOTAL_TRIP,
+        budgetExpenses: List<Expense> = expenses
     ): GroupSpendingInsights
 }

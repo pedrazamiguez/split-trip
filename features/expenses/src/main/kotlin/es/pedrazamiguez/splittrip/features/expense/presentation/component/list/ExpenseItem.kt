@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -30,6 +32,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.extension.sharedTextAnimatio
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.spacing
 import es.pedrazamiguez.splittrip.core.designsystem.icon.TablerIcons
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CirclePlus
+import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Refresh
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Sitemap
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.User
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.UsersGroup
@@ -48,7 +51,11 @@ import es.pedrazamiguez.splittrip.features.expense.R
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.ExpenseUiModel
 
 @Suppress("LongMethod", "CognitiveComplexMethod", "CyclomaticComplexMethod")
-@OptIn(ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class)
+@OptIn(
+    ExperimentalFoundationApi::class,
+    ExperimentalSharedTransitionApi::class,
+    ExperimentalLayoutApi::class
+)
 @Composable
 fun ExpenseItem(
     modifier: Modifier = Modifier,
@@ -168,16 +175,24 @@ fun ExpenseItem(
                         Modifier
                     }
 
-                    Row(
+                    FlowRow(
                         modifier = badgesModifier,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically
                     ) {
                         if (expenseUiModel.paymentMethodText.isNotEmpty()) {
                             PassportTag(
                                 text = expenseUiModel.paymentMethodText,
                                 icon = expenseUiModel.paymentMethodIcon,
                                 style = PassportTagStyle.NEUTRAL
+                            )
+                        }
+                        if (expenseUiModel.recurrenceBadgeText != null) {
+                            PassportTag(
+                                text = expenseUiModel.recurrenceBadgeText,
+                                icon = TablerIcons.Outline.Refresh,
+                                style = PassportTagStyle.INFO
                             )
                         }
                         if (expenseUiModel.hasAddOns) {

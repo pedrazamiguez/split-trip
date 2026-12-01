@@ -206,5 +206,16 @@
     <string name="preview_wizard_step_info_item_one_description">Êpplica la primera ôççión de la pantaya en lenguahe claro.</string>
     <string name="preview_wizard_step_info_item_two_title">Çegunda ôççión</string>
     <string name="preview_wizard_step_info_item_two_description">Êpplica la çegunda ôççión de la pantaya en lenguahe claro.</string>
+    <string name="budget_pacing_cycle_total_title">Preçupuêtto totâh</string>
+    <string name="budget_pacing_cycle_monthly_title">Preçupuêtto mençuâh</string>
+    <string name="budget_pacing_cycle_monthly_with_month_title">Preçupuêtto mençuâh (%1$s)</string>
+    <string name="budget_pacing_status_on_track">A guen rîmmo</string>
+    <string name="budget_pacing_status_approaching_limit">Çerca der límite</string>
+    <string name="budget_pacing_status_over_budget">Preçupuêtto çuperao</string>
+    <string name="budget_pacing_consumed_of_target">%1$s de %2$s</string>
+    <string name="budget_pacing_percentage">%1$s%%</string>
+    <string name="budget_pacing_remaining">%1$s dîpponiblê</string>
+    <string name="budget_pacing_over_by">Çuperao por %1$s</string>
+    <string name="budget_pacing_limit_reached">Límite de preçupuêtto arcançao</string>
     <string name="app_name" translatable="false">SplitTrip</string>
 </resources>

@@ -20,7 +20,9 @@ data class GroupDocument(
     val deletedBy: String? = null,
     val deletedAt: Timestamp? = null,
     val lastArchiveEventId: String? = null,
-    val context: String = "TRAVEL"
+    val context: String = "TRAVEL",
+    val budgetAmount: String? = null,
+    val budgetCycle: String? = null
 ) {
     companion object {
         const val COLLECTION_PATH = "groups"

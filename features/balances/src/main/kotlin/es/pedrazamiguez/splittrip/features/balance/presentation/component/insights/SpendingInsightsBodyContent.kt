@@ -26,6 +26,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.ChartBar
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Search
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.LocalBottomPadding
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.LocalTopPadding
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.layout.BudgetPacingCard
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.layout.EmptyStateView
 import es.pedrazamiguez.splittrip.features.balance.R
 import es.pedrazamiguez.splittrip.features.balance.presentation.model.EntityBreakdownMode
@@ -63,7 +64,14 @@ internal fun SpendingInsightsBodyContent(
     ) {
         topControlsSection(uiState = uiState, onEvent = onEvent)
 
-        // Slot reserved right beneath the period selector for #2023 Budget Pacing card.
+        uiState.budgetPacing?.let { budgetPacing ->
+            item(key = "budget-pacing") {
+                BudgetPacingCard(
+                    budgetPacing = budgetPacing,
+                    modifier = Modifier.animateItem()
+                )
+            }
+        }
 
         if (!uiState.hasAnyGroupExpenses) {
             filteredEmptySection()

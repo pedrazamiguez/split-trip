@@ -13,6 +13,7 @@ import es.pedrazamiguez.splittrip.domain.enums.ExpenseSubcategory
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.enums.SplitType
 import es.pedrazamiguez.splittrip.domain.model.AddOn
 import es.pedrazamiguez.splittrip.domain.model.CashTranche
@@ -245,6 +246,21 @@ class ExpenseDocumentMapperTest {
             assertEquals("50.0", document.splits[0].percentage)
             assertEquals("user-2", document.splits[1].userId)
             assertTrue(document.splits[1].isExcluded)
+        }
+
+        @Test
+        fun `maps recurrenceFrequency recurringSourceExpenseId and lastMaterializedAt to document`() {
+            val expense = fullExpense.copy(
+                recurrenceFrequency = RecurrenceFrequency.MONTHLY,
+                recurringSourceExpenseId = "tmpl-1",
+                lastMaterializedAt = testTimestamp
+            )
+
+            val document = expense.toDocument(testExpenseId, testGroupId, testUserId)
+
+            assertEquals("MONTHLY", document.recurrenceFrequency)
+            assertEquals("tmpl-1", document.recurringSourceExpenseId)
+            assertEquals(testFirebaseTimestamp, document.lastMaterializedAt)
         }
     }
 
@@ -603,6 +619,33 @@ class ExpenseDocumentMapperTest {
             val expense = documentWithBlankPath.toDomain()
 
             assertNull(expense.receiptAttachment)
+        }
+
+        @Test
+        fun `maps recurrenceFrequency recurringSourceExpenseId and lastMaterializedAt to domain`() {
+            val document = fullDocument.copy(
+                recurrenceFrequency = "WEEKLY",
+                recurringSourceExpenseId = "tmpl-1",
+                lastMaterializedAt = testFirebaseTimestamp
+            )
+
+            val expense = document.toDomain()
+
+            assertEquals(RecurrenceFrequency.WEEKLY, expense.recurrenceFrequency)
+            assertEquals("tmpl-1", expense.recurringSourceExpenseId)
+            assertEquals(testTimestamp, expense.lastMaterializedAt)
+        }
+
+        @Test
+        fun `defaults recurrenceFrequency to NONE when null or unrecognized`() {
+            assertEquals(
+                RecurrenceFrequency.NONE,
+                fullDocument.copy(recurrenceFrequency = null).toDomain().recurrenceFrequency
+            )
+            assertEquals(
+                RecurrenceFrequency.NONE,
+                fullDocument.copy(recurrenceFrequency = "QUARTERLY").toDomain().recurrenceFrequency
+            )
         }
     }
 
