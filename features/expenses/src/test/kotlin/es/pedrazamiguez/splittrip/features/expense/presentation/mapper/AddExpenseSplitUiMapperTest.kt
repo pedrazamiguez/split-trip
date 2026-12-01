@@ -209,7 +209,7 @@ class AddExpenseSplitUiMapperTest {
                 currencyCode = "EUR"
             )
 
-            assertEquals("50.00", result[0].percentageInput)
+            assertEquals("50", result[0].percentageInput)
         }
 
         @Test
@@ -713,6 +713,92 @@ class AddExpenseSplitUiMapperTest {
             assertEquals("u-1", result[0].userId)
             assertEquals("u-2", result[1].userId)
             assertEquals("u-3", result[2].userId)
+        }
+    }
+
+    // ── Spanish Locale Editable Formatting ────────────────────────────────
+
+    @Nested
+    inner class SpanishLocaleEditableFormatting {
+
+        @BeforeEach
+        fun setUpSpanishLocale() {
+            every { localeProvider.getCurrentLocale() } returns Locale.forLanguageTag("es-ES")
+        }
+
+        @Test
+        fun `buildInitialSplits_spanishLocale_formatsPercentageInputAndAmountInputWithoutGrouping`() {
+            val shares = listOf(
+                ExpenseSplit(userId = "user-1", amountCents = 123456L, percentage = BigDecimal("33.33"))
+            )
+
+            val result = mapper.buildInitialSplits(
+                memberIds = listOf("user-1"),
+                shares = shares,
+                currencyCode = "EUR"
+            )
+
+            assertEquals("1234,56", result[0].amountInput)
+            assertEquals("33,33", result[0].percentageInput)
+        }
+
+        @Test
+        fun `mapDomainToSplits_spanishLocale_formatsPercentageInputWithComma`() {
+            val shares = listOf(
+                ExpenseSplit(userId = "user-1", amountCents = 6667L, percentage = BigDecimal("66.67"))
+            )
+
+            val result = mapper.mapDomainToSplits(
+                memberIds = listOf("user-1"),
+                shares = shares,
+                currencyCode = "EUR"
+            )
+
+            assertEquals("66,67", result[0].percentageInput)
+        }
+
+        @Test
+        fun `buildEntitySplitsFromDomain_spanishLocale_formatsSoloAndSubunitPercentageInputsWithComma`() {
+            val subunits = listOf(
+                Subunit(
+                    id = "sub-1",
+                    groupId = "group-1",
+                    name = "Couple",
+                    memberIds = listOf("user-1")
+                )
+            )
+            val shares = listOf(
+                ExpenseSplit(
+                    userId = "user-1",
+                    amountCents = 1250L,
+                    percentage = BigDecimal("12.50"),
+                    subunitId = "sub-1",
+                    splitType = SplitType.PERCENT
+                ),
+                ExpenseSplit(
+                    userId = "user-2",
+                    amountCents = 3333L,
+                    percentage = BigDecimal("33.33"),
+                    subunitId = null,
+                    splitType = SplitType.PERCENT
+                )
+            )
+
+            val result = mapper.buildEntitySplitsFromDomain(
+                memberIds = listOf("user-1", "user-2"),
+                subunits = subunits,
+                shares = shares,
+                availableSplitTypes = listOf(
+                    SplitTypeUiModel(id = SplitType.EQUAL.name, displayName = "Equal", isSelected = true),
+                    SplitTypeUiModel(id = SplitType.PERCENT.name, displayName = "Percent", isSelected = false)
+                ),
+                currencyCode = "EUR"
+            )
+
+            val soloRow = result.first { it.userId == "user-2" }
+            val subunitRow = result.first { it.userId == "sub-1" }
+            assertEquals("33,33", soloRow.percentageInput)
+            assertEquals("12,5", subunitRow.entityMembers.first().percentageInput)
         }
     }
 }

@@ -4,7 +4,7 @@ import es.pedrazamiguez.splittrip.core.common.enums.SelfIdentificationContextEnu
 import es.pedrazamiguez.splittrip.core.common.extensions.localeAwareComparator
 import es.pedrazamiguez.splittrip.core.common.provider.LocaleProvider
 import es.pedrazamiguez.splittrip.core.common.provider.ResourceProvider
-import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatNumberForDisplay
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatForEditing
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.UserUiMapper
 import es.pedrazamiguez.splittrip.domain.model.Subunit
 import es.pedrazamiguez.splittrip.domain.model.User
@@ -124,7 +124,7 @@ class SubunitUiMapperImpl(
     }
 
     override fun formatPercentageForInput(percentage: BigDecimal): String =
-        percentage.toPlainString().formatNumberForDisplay(
+        percentage.formatForEditing(
             locale = localeProvider.getCurrentLocale(),
             maxDecimalPlaces = 2,
             minDecimalPlaces = 0

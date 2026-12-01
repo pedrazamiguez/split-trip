@@ -82,7 +82,8 @@ class AddExpenseAddOnUiMapper {
             addOn = addOn,
             baseSourceAmount = context.baseSourceAmount,
             enteredSourceAmount = context.enteredSourceAmount,
-            decimalDigits = addOnDecimalDigits
+            decimalDigits = addOnDecimalDigits,
+            formattingHelper = context.formattingHelper
         )
         val resolvedGroupCents = resolveAddOnGroupAmountCents(addOn)
         val groupCurrencyUiModel = context.availableCurrencies.find { it.code == context.groupCurrency }
@@ -138,16 +139,25 @@ class AddExpenseAddOnUiMapper {
         addOn: AddOn,
         baseSourceAmount: Long,
         enteredSourceAmount: Long,
-        decimalDigits: Int
+        decimalDigits: Int,
+        formattingHelper: FormattingHelper
     ): String {
         if (addOn.valueType != AddOnValueType.PERCENTAGE) {
-            return BigDecimal(addOn.amountCents).movePointLeft(decimalDigits).stripTrailingZeros().toPlainString()
+            return formattingHelper.formatForEditing(
+                value = BigDecimal(addOn.amountCents).movePointLeft(decimalDigits),
+                maxDecimalPlaces = decimalDigits,
+                minDecimalPlaces = 0
+            )
         }
 
         val baseCents = resolvePercentageBaseCents(addOn, baseSourceAmount, enteredSourceAmount)
         return if (baseCents > 0) {
             val pct = BigDecimal(addOn.amountCents * 100).divide(BigDecimal(baseCents), 2, RoundingMode.HALF_UP)
-            pct.stripTrailingZeros().toPlainString()
+            formattingHelper.formatForEditing(
+                value = pct,
+                maxDecimalPlaces = 2,
+                minDecimalPlaces = 0
+            )
         } else {
             ""
         }

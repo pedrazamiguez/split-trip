@@ -1667,5 +1667,41 @@ class AddOnEventHandlerTest {
                 emittedActions
             )
         }
+
+        @Test
+        fun `calculatedGroupAmount for large foreign add-on remains canonical in Spanish locale`() = runTest {
+            val spanishLocaleProvider = mockk<LocaleProvider>()
+            every { spanishLocaleProvider.getCurrentLocale() } returns Locale.forLanguageTag("es-ES")
+            val spanishFormattingHelper = FormattingHelper(spanishLocaleProvider)
+            val spanishResourceProvider = mockk<ResourceProvider>(relaxed = true)
+            val spanishHandler = AddOnEventHandler(
+                getExchangeRateUseCase = getExchangeRateUseCase,
+                previewCashExchangeRateUseCase = previewCashExchangeRateUseCase,
+                addOnCalculationService = AddOnCalculationServiceImpl(),
+                exchangeRateCalculationService = ExchangeRateCalculationServiceImpl(),
+                expenseCalculatorService = ExpenseCalculatorServiceImpl(),
+                splitPreviewService = SplitPreviewServiceImpl(),
+                formattingHelper = spanishFormattingHelper,
+                optionsUiMapper = AddExpenseOptionsUiMapper(spanishResourceProvider)
+            )
+
+            uiState.value = baseState.copy(
+                selectedPaymentMethod = cardMethod,
+                availableCurrencies = persistentListOf(eurCurrency, usdCurrency)
+            )
+            coEvery { getExchangeRateUseCase("EUR", "USD") } returns ExchangeRateWithStaleness(
+                rate = BigDecimal("1.0"),
+                isStale = false
+            )
+
+            spanishHandler.bind(uiState, actions, this)
+            spanishHandler.handleAddOnAdded(AddOnType.FEE)
+            val addOnId = uiState.value.addOns[0].id
+            spanishHandler.handleCurrencySelected(addOnId, "USD")
+            advanceUntilIdle()
+            spanishHandler.handleAmountChanged(addOnId, "1000")
+
+            assertEquals("1000.00", uiState.value.addOns[0].calculatedGroupAmount)
+        }
     }
 }

@@ -487,14 +487,9 @@ class AddOnEventHandler(
             return addOn.calculatedGroupAmount
         }
         val targetDecimalPlaces = state.groupCurrency?.decimalDigits ?: 2
-        val displayValue = expenseCalculatorService.centsToBigDecimalString(
+        return expenseCalculatorService.centsToBigDecimalString(
             groupAmountCents,
             targetDecimalPlaces
-        )
-        return formattingHelper.formatForDisplay(
-            internalValue = displayValue,
-            maxDecimalPlaces = targetDecimalPlaces,
-            minDecimalPlaces = targetDecimalPlaces
         )
     }
 
