@@ -181,3 +181,22 @@ private fun StyledOutlinedTextFieldWithCounterOverflowPreview() {
         }
     }
 }
+
+@PreviewLocales
+@Composable
+private fun StyledOutlinedTextFieldRequiredPreview() {
+    PreviewThemeWrapper {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            StyledOutlinedTextField(
+                value = "",
+                onValueChange = {},
+                label = stringResource(R.string.preview_label_group_name),
+                isRequired = true
+            )
+        }
+    }
+}

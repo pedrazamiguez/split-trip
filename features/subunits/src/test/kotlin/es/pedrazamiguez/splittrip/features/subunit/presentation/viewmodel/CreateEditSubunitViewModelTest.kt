@@ -621,6 +621,7 @@ class CreateEditSubunitViewModelTest {
             viewModel.init("group-1", null)
             advanceUntilIdle()
 
+            viewModel.onEvent(CreateEditSubunitUiEvent.UpdateName("Couple"))
             viewModel.onEvent(CreateEditSubunitUiEvent.NextStep)
             advanceUntilIdle()
 
@@ -628,6 +629,79 @@ class CreateEditSubunitViewModelTest {
 
             collectJob.cancel()
         }
+
+        @Test
+        fun `NextStep stays on NAME and sets nameError when name is blank`() = runTest(testDispatcher) {
+            setupDefaultMocks()
+            createViewModel()
+
+            val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
+
+            viewModel.init("group-1", null)
+            advanceUntilIdle()
+
+            viewModel.onEvent(CreateEditSubunitUiEvent.NextStep)
+            advanceUntilIdle()
+
+            assertEquals(CreateEditSubunitStep.NAME, viewModel.uiState.value.currentStep)
+            assertEquals(
+                UiText.StringResource(R.string.subunit_error_name_empty),
+                viewModel.uiState.value.nameError
+            )
+
+            collectJob.cancel()
+        }
+
+        @Test
+        fun `NextStep stays on NAME and sets nameError when name is whitespace only`() = runTest(testDispatcher) {
+            setupDefaultMocks()
+            createViewModel()
+
+            val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
+
+            viewModel.init("group-1", null)
+            advanceUntilIdle()
+
+            viewModel.onEvent(CreateEditSubunitUiEvent.UpdateName("   "))
+            viewModel.onEvent(CreateEditSubunitUiEvent.NextStep)
+            advanceUntilIdle()
+
+            assertEquals(CreateEditSubunitStep.NAME, viewModel.uiState.value.currentStep)
+            assertEquals(
+                UiText.StringResource(R.string.subunit_error_name_empty),
+                viewModel.uiState.value.nameError
+            )
+
+            collectJob.cancel()
+        }
+
+        @Test
+        fun `NextStep stays on MEMBERS and sets membersError when no members are selected`() =
+            runTest(testDispatcher) {
+                setupDefaultMocks()
+                createViewModel()
+
+                val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
+
+                viewModel.init("group-1", null)
+                advanceUntilIdle()
+
+                viewModel.onEvent(CreateEditSubunitUiEvent.UpdateName("Couple"))
+                viewModel.onEvent(CreateEditSubunitUiEvent.NextStep)
+                advanceUntilIdle()
+                assertEquals(CreateEditSubunitStep.MEMBERS, viewModel.uiState.value.currentStep)
+
+                viewModel.onEvent(CreateEditSubunitUiEvent.NextStep)
+                advanceUntilIdle()
+
+                assertEquals(CreateEditSubunitStep.MEMBERS, viewModel.uiState.value.currentStep)
+                assertEquals(
+                    UiText.StringResource(R.string.subunit_error_no_members),
+                    viewModel.uiState.value.membersError
+                )
+
+                collectJob.cancel()
+            }
 
         @Test
         fun `NextStep advances through all steps`() = runTest(testDispatcher) {
@@ -639,10 +713,12 @@ class CreateEditSubunitViewModelTest {
             viewModel.init("group-1", null)
             advanceUntilIdle()
 
+            viewModel.onEvent(CreateEditSubunitUiEvent.UpdateName("Couple"))
             viewModel.onEvent(CreateEditSubunitUiEvent.NextStep)
             advanceUntilIdle()
             assertEquals(CreateEditSubunitStep.MEMBERS, viewModel.uiState.value.currentStep)
 
+            viewModel.onEvent(CreateEditSubunitUiEvent.ToggleMember("user-1"))
             viewModel.onEvent(CreateEditSubunitUiEvent.NextStep)
             advanceUntilIdle()
             assertEquals(CreateEditSubunitStep.SHARES, viewModel.uiState.value.currentStep)
@@ -665,7 +741,11 @@ class CreateEditSubunitViewModelTest {
             advanceUntilIdle()
 
             // Navigate to REVIEW
-            repeat(3) { viewModel.onEvent(CreateEditSubunitUiEvent.NextStep) }
+            viewModel.onEvent(CreateEditSubunitUiEvent.UpdateName("Couple"))
+            viewModel.onEvent(CreateEditSubunitUiEvent.NextStep)
+            viewModel.onEvent(CreateEditSubunitUiEvent.ToggleMember("user-1"))
+            viewModel.onEvent(CreateEditSubunitUiEvent.NextStep)
+            viewModel.onEvent(CreateEditSubunitUiEvent.NextStep)
             advanceUntilIdle()
             assertEquals(CreateEditSubunitStep.REVIEW, viewModel.uiState.value.currentStep)
 
@@ -687,6 +767,7 @@ class CreateEditSubunitViewModelTest {
             viewModel.init("group-1", null)
             advanceUntilIdle()
 
+            viewModel.onEvent(CreateEditSubunitUiEvent.UpdateName("Couple"))
             viewModel.onEvent(CreateEditSubunitUiEvent.NextStep)
             advanceUntilIdle()
             assertEquals(CreateEditSubunitStep.MEMBERS, viewModel.uiState.value.currentStep)
@@ -818,14 +899,16 @@ class CreateEditSubunitViewModelTest {
             advanceUntilIdle()
 
             // Trigger a name error
-            viewModel.onEvent(CreateEditSubunitUiEvent.Save)
+            viewModel.onEvent(CreateEditSubunitUiEvent.NextStep)
             advanceUntilIdle()
             assertNotNull(viewModel.uiState.value.nameError)
 
-            // NextStep should clear errors
+            // Providing valid input and advancing clears errors
+            viewModel.onEvent(CreateEditSubunitUiEvent.UpdateName("Couple"))
             viewModel.onEvent(CreateEditSubunitUiEvent.NextStep)
             advanceUntilIdle()
             assertNull(viewModel.uiState.value.nameError)
+            assertEquals(CreateEditSubunitStep.MEMBERS, viewModel.uiState.value.currentStep)
 
             collectJob.cancel()
         }
@@ -840,7 +923,8 @@ class CreateEditSubunitViewModelTest {
             viewModel.init("group-1", null)
             advanceUntilIdle()
 
-            // Select two members and navigate to SHARES
+            // Enter name, select two members, and navigate to SHARES
+            viewModel.onEvent(CreateEditSubunitUiEvent.UpdateName("Couple"))
             viewModel.onEvent(CreateEditSubunitUiEvent.ToggleMember("user-1"))
             viewModel.onEvent(CreateEditSubunitUiEvent.ToggleMember("user-2"))
             advanceUntilIdle()
@@ -879,7 +963,8 @@ class CreateEditSubunitViewModelTest {
             viewModel.init("group-1", null)
             advanceUntilIdle()
 
-            // Select two members and navigate to SHARES
+            // Enter name, select two members, and navigate to SHARES
+            viewModel.onEvent(CreateEditSubunitUiEvent.UpdateName("Couple"))
             viewModel.onEvent(CreateEditSubunitUiEvent.ToggleMember("user-1"))
             viewModel.onEvent(CreateEditSubunitUiEvent.ToggleMember("user-2"))
             advanceUntilIdle()
@@ -922,7 +1007,8 @@ class CreateEditSubunitViewModelTest {
             viewModel.init("group-1", null)
             advanceUntilIdle()
 
-            // Select two members — shares auto-distribute to 50/50
+            // Enter name and select two members — shares auto-distribute to 50/50
+            viewModel.onEvent(CreateEditSubunitUiEvent.UpdateName("Couple"))
             viewModel.onEvent(CreateEditSubunitUiEvent.ToggleMember("user-1"))
             viewModel.onEvent(CreateEditSubunitUiEvent.ToggleMember("user-2"))
             advanceUntilIdle()
@@ -952,7 +1038,8 @@ class CreateEditSubunitViewModelTest {
             viewModel.init("group-1", null)
             advanceUntilIdle()
 
-            // Select two members, navigate to SHARES, enter bad value
+            // Enter name, select two members, navigate to SHARES, enter bad value
+            viewModel.onEvent(CreateEditSubunitUiEvent.UpdateName("Couple"))
             viewModel.onEvent(CreateEditSubunitUiEvent.ToggleMember("user-1"))
             viewModel.onEvent(CreateEditSubunitUiEvent.ToggleMember("user-2"))
             advanceUntilIdle()
@@ -991,6 +1078,7 @@ class CreateEditSubunitViewModelTest {
             advanceUntilIdle()
 
             // Advance to MEMBERS
+            viewModel.onEvent(CreateEditSubunitUiEvent.UpdateName("Couple"))
             viewModel.onEvent(CreateEditSubunitUiEvent.NextStep)
             advanceUntilIdle()
             assertEquals(CreateEditSubunitStep.MEMBERS, viewModel.uiState.value.currentStep)
@@ -1018,10 +1106,12 @@ class CreateEditSubunitViewModelTest {
             advanceUntilIdle()
             assertNotNull(viewModel.uiState.value.nameError)
 
-            // Advance to members step (which clears errors via NextStep)
+            // Advance to members step (which clears errors via NextStep) and trigger membersError
             viewModel.onEvent(CreateEditSubunitUiEvent.UpdateName("My Subunit"))
             viewModel.onEvent(CreateEditSubunitUiEvent.NextStep)
+            viewModel.onEvent(CreateEditSubunitUiEvent.NextStep)
             advanceUntilIdle()
+            assertNotNull(viewModel.uiState.value.membersError)
 
             // When — jump back to step 0
             viewModel.onEvent(CreateEditSubunitUiEvent.JumpToStep(0))
@@ -1044,6 +1134,7 @@ class CreateEditSubunitViewModelTest {
             advanceUntilIdle()
 
             // Advance one step
+            viewModel.onEvent(CreateEditSubunitUiEvent.UpdateName("Couple"))
             viewModel.onEvent(CreateEditSubunitUiEvent.NextStep)
             advanceUntilIdle()
             val stepBefore = viewModel.uiState.value.currentStep

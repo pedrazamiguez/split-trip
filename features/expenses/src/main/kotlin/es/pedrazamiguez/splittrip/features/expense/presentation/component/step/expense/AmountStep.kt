@@ -12,6 +12,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.curre
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.currency.AmountCurrencyCardState
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.form.FormErrorBanner
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wizard.WizardStepLayout
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wizard.handleWizardImeDone
 import es.pedrazamiguez.splittrip.features.expense.R
 import es.pedrazamiguez.splittrip.features.expense.presentation.component.form.payment.CashTrancheFundedFromSection
 import es.pedrazamiguez.splittrip.features.expense.presentation.component.form.payment.NoCashAvailableBanner
@@ -45,11 +46,24 @@ fun AmountStep(
                 availableCurrencies = uiState.availableCurrencies,
                 amountLabel = stringResource(R.string.add_expense_amount_paid),
                 currencyLabel = stringResource(R.string.add_expense_currency_label),
-                autoFocus = true
+                autoFocus = true,
+                isAmountRequired = true,
+                amountSupportingText = if (!uiState.isAmountValid) {
+                    stringResource(R.string.expense_field_amount_required)
+                } else {
+                    null
+                }
             ),
             onAmountChanged = { onEvent(AddExpenseUiEvent.SourceAmountChanged(it)) },
             onCurrencySelected = { onEvent(AddExpenseUiEvent.CurrencySelected(it)) },
-            onImeAction = onImeNext
+            onImeAction = {
+                handleWizardImeDone(
+                    isCurrentStepValid = uiState.isCurrentStepValid,
+                    clearFocus = {},
+                    onImeNext = onImeNext,
+                    onInvalidAttempt = { onEvent(AddExpenseUiEvent.NextStep) }
+                )
+            }
         )
 
         // Show cash-related UI only when same currency is used.

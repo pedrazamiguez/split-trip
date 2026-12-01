@@ -19,6 +19,8 @@ import kotlinx.collections.immutable.ImmutableList
  * @param title               Optional card title shown above the fields.
  * @param autoFocus           If `true`, the amount field requests focus on first composition.
  * @param displayAmount       Optional custom display-formatted amount text for unfocused state.
+ * @param isAmountRequired    If `true`, displays a required indicator and helper text on the amount field.
+ * @param amountSupportingText Optional supporting or error text rendered beneath the amount field.
  */
 data class AmountCurrencyCardState(
     val amount: String,
@@ -29,5 +31,7 @@ data class AmountCurrencyCardState(
     val currencyLabel: String,
     val title: String? = null,
     val autoFocus: Boolean = false,
-    val displayAmount: String? = null
+    val displayAmount: String? = null,
+    val isAmountRequired: Boolean = false,
+    val amountSupportingText: String? = null
 )

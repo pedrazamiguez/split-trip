@@ -71,7 +71,9 @@ fun AmountCurrencyCard(
                 label = state.amountLabel,
                 modifier = Modifier.weight(AMOUNT_FIELD_WEIGHT),
                 keyboardType = KeyboardType.Decimal,
+                supportingText = state.amountSupportingText,
                 isError = state.isAmountError,
+                isRequired = state.isAmountRequired,
                 imeAction = ImeAction.Done,
                 keyboardActions = KeyboardActions(
                     onDone = {

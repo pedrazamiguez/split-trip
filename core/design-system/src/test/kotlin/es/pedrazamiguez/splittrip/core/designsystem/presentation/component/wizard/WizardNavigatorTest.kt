@@ -76,6 +76,34 @@ class WizardNavigatorTest {
             // Then
             assertNull(result)
         }
+
+        @Test
+        @DisplayName("returns null when isCurrentStepValid is false")
+        fun `returns null when isCurrentStepValid is false`() {
+            // When
+            val result = navigator.navigateNext(
+                currentStep = FakeStep.FIRST,
+                applicableSteps = allSteps,
+                isCurrentStepValid = false
+            )
+
+            // Then
+            assertNull(result)
+        }
+
+        @Test
+        @DisplayName("returns the next step when isCurrentStepValid is true")
+        fun `returns the next step when isCurrentStepValid is true`() {
+            // When
+            val result = navigator.navigateNext(
+                currentStep = FakeStep.FIRST,
+                applicableSteps = allSteps,
+                isCurrentStepValid = true
+            )
+
+            // Then
+            assertEquals(FakeStep.SECOND, result)
+        }
     }
 
     // ── navigatePrevious ─────────────────────────────────────────────────────

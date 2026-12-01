@@ -218,4 +218,5 @@
     <string name="budget_pacing_over_by">Çuperao por %1$s</string>
     <string name="budget_pacing_limit_reached">Límite de preçupuêtto arcançao</string>
     <string name="app_name" translatable="false">SplitTrip</string>
+    <string name="field_required_helper">Obligatorio</string>
 </resources>

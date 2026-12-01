@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.currency.AmountCurrencyCard
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.currency.AmountCurrencyCardState
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wizard.WizardStepLayout
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wizard.handleWizardImeDone
 import es.pedrazamiguez.splittrip.features.withdrawal.R
 import es.pedrazamiguez.splittrip.features.withdrawal.presentation.viewmodel.event.AddCashWithdrawalUiEvent
 import es.pedrazamiguez.splittrip.features.withdrawal.presentation.viewmodel.state.AddCashWithdrawalUiState
@@ -34,11 +35,24 @@ fun AtmFeeStep(
                 amountLabel = stringResource(R.string.withdrawal_fee_amount_hint),
                 currencyLabel = stringResource(R.string.withdrawal_fee_currency_hint),
                 title = stringResource(R.string.withdrawal_fee_title),
-                autoFocus = true
+                autoFocus = true,
+                isAmountRequired = true,
+                amountSupportingText = if (!uiState.isFeeAmountValid) {
+                    stringResource(R.string.withdrawal_error_invalid_fee_amount)
+                } else {
+                    null
+                }
             ),
             onAmountChanged = { onEvent(AddCashWithdrawalUiEvent.FeeAmountChanged(it)) },
             onCurrencySelected = { onEvent(AddCashWithdrawalUiEvent.FeeCurrencySelected(it)) },
-            onImeAction = onImeNext
+            onImeAction = {
+                handleWizardImeDone(
+                    isCurrentStepValid = uiState.isCurrentStepValid,
+                    clearFocus = {},
+                    onImeNext = onImeNext,
+                    onInvalidAttempt = { onEvent(AddCashWithdrawalUiEvent.NextStep) }
+                )
+            }
         )
     }
 }
