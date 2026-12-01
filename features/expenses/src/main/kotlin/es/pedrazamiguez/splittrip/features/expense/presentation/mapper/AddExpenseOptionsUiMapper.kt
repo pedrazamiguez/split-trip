@@ -210,7 +210,8 @@ class AddExpenseOptionsUiMapper(
             .map { status ->
                 PaymentStatusUiModel(
                     id = status.name,
-                    displayText = resourceProvider.getString(status.toStringRes())
+                    displayText = resourceProvider.getString(status.toStringRes()),
+                    icon = status.toIconVector()
                 )
             }.toImmutableList()
 

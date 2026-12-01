@@ -22,6 +22,7 @@ import es.pedrazamiguez.splittrip.domain.model.WithdrawalPoolOption
 import es.pedrazamiguez.splittrip.features.expense.R
 import es.pedrazamiguez.splittrip.features.expense.presentation.extensions.toFundingSourceDescriptionRes
 import es.pedrazamiguez.splittrip.features.expense.presentation.extensions.toFundingSourceStringRes
+import es.pedrazamiguez.splittrip.features.expense.presentation.extensions.toIconVector
 import es.pedrazamiguez.splittrip.features.expense.presentation.extensions.toStringRes
 import io.mockk.every
 import io.mockk.mockk
@@ -340,6 +341,23 @@ class AddExpenseOptionsUiMapperTest {
             assertEquals(1, result.size)
             assertEquals("SCHEDULED", result[0].id)
             assertEquals("Scheduled", result[0].displayText)
+            assertEquals(PaymentStatus.SCHEDULED.toIconVector(), result[0].icon)
+        }
+
+        @Test
+        fun `maps icon vector for every selectable payment status`() {
+            val result = mapper.mapPaymentStatuses(
+                statuses = PaymentStatus.entries,
+                paymentMethod = PaymentMethod.CREDIT_CARD,
+                isEditMode = true
+            )
+
+            assertEquals(4, result.size)
+            val byId = result.associateBy { it.id }
+            assertEquals(PaymentStatus.FINISHED.toIconVector(), byId[PaymentStatus.FINISHED.name]?.icon)
+            assertEquals(PaymentStatus.SCHEDULED.toIconVector(), byId[PaymentStatus.SCHEDULED.name]?.icon)
+            assertEquals(PaymentStatus.REFUNDABLE.toIconVector(), byId[PaymentStatus.REFUNDABLE.name]?.icon)
+            assertEquals(PaymentStatus.CANCELLED.toIconVector(), byId[PaymentStatus.CANCELLED.name]?.icon)
         }
 
         @Test
