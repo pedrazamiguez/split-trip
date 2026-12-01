@@ -39,7 +39,7 @@ Our users are couples, flatmates, households, families, friends, and travellers 
 ### Pillar 2: Clear & Group-Oriented (Not Corporate Accounting)
 - **Do:** Frame interactions around shared group experiences (everyday budgets and trips alike, e.g., *"Resumen del grupo"*, *"Registro de gastos"*).
 - **Don't:** Use dry, corporate financial jargon (e.g., avoid *"Posición neta de balance general"*, *"Balance del grupo"* where *"Resumen del grupo"* or *"Estado de cuentas"* is clearer), and forbid trip-locked copy in generic group flows (e.g., avoid *"Finalizar viaje"*, *"Crea viajes ilimitados"*, *"Compañeros de viaje"*).
-- **Acquisition Wedge Note:** Play Store acquisition titles and short descriptions (`docs/release/store-listing-metadata.md`) intentionally retain the travel and multi-currency wedge, while all in-app copy is everyday-first.
+- **Store Listing Alignment:** Google Play Store titles, short descriptions, full descriptions, and screenshot captions (`docs/release/store-listing-metadata.md`) speak naturally to both everyday shared groups (couples, flatmates, households, friends) and multi-currency trips, matching the everyday-first in-app experience.
 
 ### Pillar 3: Accurate & Empowering (Not Overly Simplified)
 - **Do:** Accurately reflect multi-currency, multi-subunit, and offline capabilities (e.g., *"Registro de gastos"*, *"Conversión de moneda"*).
@@ -92,6 +92,12 @@ All copy must align strictly with [`docs/domain/ubiquitous-language.md`](../doma
 - **Contractions:** Natural contractions (*"Couldn't"*, *"You'll"*, *"Don't"*) are encouraged in body and error copy to maintain warmth.
 - **Punctuation Hygiene:** Avoid em-dashes (`—`) in user-facing UI copy, release copy, and web copy. Prefer commas, parentheses, colons, or short sentences (`·` may be used as a compact UI label separator).
 
+### Zero-Emoji Policy (STRICT)
+- **Prohibition:** Emojis are strictly forbidden across all user-facing surfaces: Android string resources (`res/values*/strings.xml`), Google Play Store metadata (app titles, short descriptions, full descriptions, and release notes / `whatsnew`), store screenshot captions, and public web/marketing copy.
+- **Rationale:** Emojis conflict with SplitTrip's clean, adult editorial identity and render inconsistently across OEM fonts and store surfaces.
+- **Approved Alternatives:** Use clean plain-text ALL-CAPS section headers in store descriptions, concise typography, and crisp vector iconography (`TablerIcons`) inside the app UI.
+- **Automated Enforcement:** Enforced in CI via `.github/workflows/static-analysis.yml` (`no-emoji-in-strings` job covering both `strings.xml` and `docs/release/` store listing assets) and locally via `scripts/validate_store_listing.py`.
+
 ### Andalusian EPA (`values-es-rAN/`)
 - Translations in `values-es-rAN/` are derived automatically via `./gradlew generateAndaluzStrings`.
 - Base Spanish strings must adhere to standard spelling and phonetic conventions so the EPA transliteration engine can process them accurately without syntax errors.
@@ -120,3 +126,4 @@ When writing or reviewing UI strings for SplitTrip:
 3. **No Slang:** Are forced colloquialisms (*compis*, *pasta*, *ready*) eliminated?
 4. **Bilingual Parity:** Does every string in `values/strings.xml` have an equivalent in `values-es/strings.xml`?
 5. **EPA Synchronization:** Did you run `./gradlew generateAndaluzStrings` after updating Spanish strings?
+6. **Zero Emojis & Punctuation Hygiene:** Does the copy contain zero emojis and zero em-dashes (`—`) across all UI strings, store metadata, and screenshot captions?
