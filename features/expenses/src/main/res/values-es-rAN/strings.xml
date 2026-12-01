@@ -197,6 +197,10 @@
     <string name="add_expense_more_details">Mâh detayê</string>
     <string name="add_expense_less_details">Menô detayê</string>
     <string name="add_expense_chips_more">Mâh</string>
+    <string name="add_expense_chips_more_sheet_title">Mâh ôççionê</string>
+    <string name="add_expense_payment_method_more_title">Mâh métodô de pago</string>
+    <string name="add_expense_payment_status_more_title">Mâh êttáô der pago</string>
+    <string name="add_expense_recurrence_more_title">Mâh ôççionê de frecuençia</string>
     <string name="expense_wizard_next">Çigiente</string>
     <string name="expense_wizard_back">Atrâh</string>
     <string name="expense_wizard_step_title">Título</string>

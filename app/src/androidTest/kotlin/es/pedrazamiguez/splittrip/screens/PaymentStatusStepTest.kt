@@ -132,7 +132,9 @@ class PaymentStatusStepTest {
 
         composeRule.waitForIdle()
         composeRule.onNodeWithText(moreLabel).performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText(pending.displayText).assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
 
         assertEquals(
             listOf(AddExpenseUiEvent.PaymentStatusSelected(PaymentStatus.PENDING.name)),

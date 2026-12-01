@@ -8,6 +8,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.presentation.extensions.toSt
 import es.pedrazamiguez.splittrip.core.designsystem.preview.PreviewComplete
 import es.pedrazamiguez.splittrip.core.designsystem.preview.PreviewNarrowThemes
 import es.pedrazamiguez.splittrip.core.designsystem.preview.PreviewThemeWrapper
+import es.pedrazamiguez.splittrip.core.designsystem.preview.PreviewThemes
 import es.pedrazamiguez.splittrip.domain.enums.ExpenseCategory
 import es.pedrazamiguez.splittrip.domain.enums.ExpenseSubcategory
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
@@ -105,6 +106,20 @@ private fun CondensedChipsPreview() {
         CondensedChips(
             items = listOf("Flights", "Hotels", "Car Rental", "Activities", "Food"),
             selectedId = "Hotels",
+            onItemSelected = {},
+            itemId = { it },
+            itemLabel = { it }
+        )
+    }
+}
+
+@PreviewThemes
+@Composable
+private fun CondensedChipsPromotedOverflowPreview() {
+    PreviewThemeWrapper {
+        CondensedChips(
+            items = listOf("Flights", "Hotels", "Car Rental", "Activities", "Food"),
+            selectedId = "Activities",
             onItemSelected = {},
             itemId = { it },
             itemLabel = { it }

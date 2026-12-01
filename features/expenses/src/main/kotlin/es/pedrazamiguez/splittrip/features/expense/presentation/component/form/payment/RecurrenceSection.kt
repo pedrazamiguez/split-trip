@@ -45,7 +45,8 @@ internal fun RecurrenceSection(
             },
             itemId = { it.name },
             itemLabel = { labelsByFrequency[it].orEmpty() },
-            visibleCount = 3
+            visibleCount = 3,
+            overflowTitle = stringResource(R.string.add_expense_recurrence_more_title)
         )
 
         if (selectedFrequency.isRecurring) {
