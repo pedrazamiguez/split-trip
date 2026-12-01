@@ -221,6 +221,10 @@
     <string name="add_expense_more_details">Más detalles</string>
     <string name="add_expense_less_details">Menos detalles</string>
     <string name="add_expense_chips_more">Más</string>
+    <string name="add_expense_chips_more_sheet_title">Más opciones</string>
+    <string name="add_expense_payment_method_more_title">Más métodos de pago</string>
+    <string name="add_expense_payment_status_more_title">Más estados del pago</string>
+    <string name="add_expense_recurrence_more_title">Más opciones de frecuencia</string>
 
     
     <string name="expense_wizard_next">Siguiente</string>
