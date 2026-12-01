@@ -773,6 +773,13 @@ class GroupUiMapperImplTest {
 
             every { localeProvider.getCurrentLocale() } returns Locale.forLanguageTag("es-ES")
             assertEquals("250,5", mapper.formatBudgetAmountForInput(BigDecimal("250.50")))
+            assertEquals("1250,5", mapper.formatBudgetAmountForInput(BigDecimal("1250.50")))
+            assertEquals("100,125", mapper.formatBudgetAmountForInput(BigDecimal("100.125")))
+
+            every { localeProvider.getCurrentLocale() } returns Locale.US
+            assertEquals("1250.5", mapper.formatBudgetAmountForInput(BigDecimal("1250.50")))
+
+            every { localeProvider.getCurrentLocale() } returns Locale.forLanguageTag("es-ES")
             assertEquals("€", mapper.resolveCurrencySymbol("EUR"))
             assertEquals("CHF", mapper.resolveCurrencySymbol("CHF"))
         }

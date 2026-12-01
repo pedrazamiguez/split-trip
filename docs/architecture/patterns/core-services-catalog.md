@@ -254,8 +254,10 @@ All components are `@Composable` functions following Material 3 design. They acc
 | `formatNumberForDisplay` | `String.formatNumberForDisplay(locale, maxDecimalPlaces, minDecimalPlaces): String` | Formats an internal number string (dot decimal) to locale-aware display. E.g., `"37.22"` → `"37,22"` (ES). |
 | `formatRateForDisplay` | `String.formatRateForDisplay(locale): String` | Shorthand for `formatNumberForDisplay` with 6 max decimals. For exchange rates. |
 | `formatForDisplay` | `BigDecimal.formatForDisplay(locale, maxDecimalPlaces, minDecimalPlaces): String` | Formats a `BigDecimal` to locale-aware display string. |
+| `formatNumberForEditing` | `String.formatNumberForEditing(locale, maxDecimalPlaces, minDecimalPlaces): String` | Formats an internal number string (dot decimal) to an ungrouped, locale-aware string suitable for editable text fields. E.g., `"1234.5"` → `"1234,5"` (ES). |
+| `formatForEditing` | `BigDecimal.formatForEditing(locale, maxDecimalPlaces, minDecimalPlaces): String` | Formats a `BigDecimal` to an ungrouped, locale-aware string for editable text fields (rounds `HALF_UP`, normalizes `-0`). |
 
-**When to use:** Any time you need to display a number with locale-specific separators.
+**When to use:** Use `*ForDisplay` for read-only display with grouping separators, and `*ForEditing` for editable text fields without grouping separators.
 
 ### C.2 AmountFormatter
 
@@ -297,10 +299,12 @@ A convenience wrapper around all the above formatters, injected with `LocaleProv
 
 | Method | Purpose |
 |---|---|
-| `formatForDisplay(internalValue, maxDecimalPlaces, minDecimalPlaces)` | Locale-aware number formatting. |
+| `formatForDisplay(internalValue, maxDecimalPlaces, minDecimalPlaces)` | Locale-aware number formatting (grouped). |
+| `formatForEditing(internalValue, maxDecimalPlaces, minDecimalPlaces)` | Ungrouped, locale-aware number formatting for editable text fields. |
+| `formatForEditing(value: BigDecimal, maxDecimalPlaces, minDecimalPlaces)` | Ungrouped, locale-aware `BigDecimal` formatting for editable text fields. |
 | `formatRateForDisplay(internalValue)` | Locale-aware exchange rate formatting. |
 | `formatCentsWithCurrency(cents, currencyCode)` | Cents → formatted currency string (e.g., `"16,67 €"`). |
-| `formatCentsValue(cents, decimalDigits)` | Cents → plain locale number (e.g., `"16,67"`). For input fields. |
+| `formatCentsValue(cents, decimalDigits)` | Cents → ungrouped plain locale number (e.g., `"1234,56"`). For editable input fields. |
 | `formatPercentageForDisplay(percentage)` | BigDecimal percentage → locale string (e.g., `"33,33"`). |
 | `formatShortDate(date, referenceYear = LocalDate.now().year)` | `LocalDateTime?` or `LocalDate?` → `"12 Jan"` (or `"12 Jan 2025"` outside `referenceYear`) short date string. Used for groups, expenses, and cash tranches. |
 | `formatShortDateTime(date, referenceYear = LocalDate.now().year)` | `LocalDateTime?` → `"12 Jan, 14:30"` / `"12 Jan, 2:30 PM"` (or `"12 Jan 2025, 14:30"` outside `referenceYear`) short date and localized time string. |

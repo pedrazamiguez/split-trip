@@ -59,7 +59,7 @@ class AddExpenseSplitUiMapper(
                 amountCents = amountCents,
                 formattedAmount = formattingHelper.formatCentsWithCurrency(amountCents, currencyCode),
                 amountInput = formattingHelper.formatCentsValue(amountCents),
-                percentageInput = share?.percentage?.toPlainString() ?: ""
+                percentageInput = formatPercentageInput(share?.percentage)
             )
         }.sortedWith(
             compareByDescending<SplitUiModel> { it.userId == currentUserId }
@@ -83,10 +83,10 @@ class AddExpenseSplitUiMapper(
     }
 
     /**
-     * Formats a BigDecimal percentage for display using current locale (e.g., 33.33 -> "33.33" or "33,33").
+     * Formats a BigDecimal percentage for editable input using current locale (e.g., 33.33 -> "33.33" or "33,33").
      */
     fun formatPercentageForDisplay(percentage: BigDecimal): String =
-        formattingHelper.formatPercentageForDisplay(percentage)
+        formattingHelper.formatForEditing(percentage, maxDecimalPlaces = 2, minDecimalPlaces = 0)
 
     /**
      * Maps flat split UI models to domain [ExpenseSplit] list.
@@ -145,7 +145,7 @@ class AddExpenseSplitUiMapper(
                 amountCents = amountCents,
                 formattedAmount = formattingHelper.formatCentsWithCurrency(amountCents, currencyCode),
                 amountInput = formattingHelper.formatCentsValue(amountCents),
-                percentageInput = share?.percentage?.toPlainString() ?: "",
+                percentageInput = formatPercentageInput(share?.percentage),
                 isExcluded = isExcluded
             )
         }.sortedWith(
@@ -269,7 +269,7 @@ class AddExpenseSplitUiMapper(
                 amountCents = amountCents,
                 formattedAmount = formattingHelper.formatCentsWithCurrency(amountCents, currencyCode),
                 amountInput = formattingHelper.formatCentsValue(amountCents),
-                percentageInput = share?.percentage?.toPlainString() ?: "",
+                percentageInput = formatPercentageInput(share?.percentage),
                 isExcluded = isExcluded
             )
         }
@@ -303,7 +303,7 @@ class AddExpenseSplitUiMapper(
                     amountCents = amountCents,
                     formattedAmount = formattingHelper.formatCentsWithCurrency(amountCents, currencyCode),
                     amountInput = formattingHelper.formatCentsValue(amountCents),
-                    percentageInput = share?.percentage?.toPlainString() ?: "",
+                    percentageInput = formatPercentageInput(share?.percentage),
                     isExcluded = isMemberExcluded
                 )
             }
@@ -325,6 +325,11 @@ class AddExpenseSplitUiMapper(
     }
 
     // ── Private helpers ──────────────────────────────────────────────────
+
+    private fun formatPercentageInput(percentage: BigDecimal?): String =
+        percentage?.let {
+            formattingHelper.formatForEditing(it, maxDecimalPlaces = 2, minDecimalPlaces = 0)
+        } ?: ""
 
     private fun parseLocaleAwareDecimal(input: String): BigDecimal? =
         splitPreviewService.parseToDecimalOrNull(input)

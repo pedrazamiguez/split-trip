@@ -1,6 +1,7 @@
 package es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter
 
 import es.pedrazamiguez.splittrip.core.common.provider.LocaleProvider
+import es.pedrazamiguez.splittrip.core.designsystem.constant.UiConstants
 import es.pedrazamiguez.splittrip.domain.model.CategoryClassifierRuleConfig
 import es.pedrazamiguez.splittrip.domain.model.Currency
 import es.pedrazamiguez.splittrip.domain.service.AppConfigService
@@ -69,6 +70,33 @@ class FormattingHelper(
         )
 
     /**
+     * Formats an internal number string (dot decimal) to an ungrouped, locale-aware string
+     * suitable for editable text fields.
+     */
+    fun formatForEditing(
+        internalValue: String,
+        maxDecimalPlaces: Int = UiConstants.DEFAULT_MAX_DECIMAL_PLACES,
+        minDecimalPlaces: Int = 0
+    ): String = internalValue.formatNumberForEditing(
+        locale = localeProvider.getCurrentLocale(),
+        maxDecimalPlaces = maxDecimalPlaces,
+        minDecimalPlaces = minDecimalPlaces
+    )
+
+    /**
+     * Formats a [BigDecimal] to an ungrouped, locale-aware string suitable for editable text fields.
+     */
+    fun formatForEditing(
+        value: BigDecimal,
+        maxDecimalPlaces: Int = 2,
+        minDecimalPlaces: Int = 0
+    ): String = value.formatForEditing(
+        locale = localeProvider.getCurrentLocale(),
+        maxDecimalPlaces = maxDecimalPlaces,
+        minDecimalPlaces = minDecimalPlaces
+    )
+
+    /**
      * Formats an exchange rate for display using locale-aware formatting.
      *
      * @param internalValue The rate in internal format (e.g., "37.22").
@@ -101,7 +129,7 @@ class FormattingHelper(
      */
     fun formatCentsValue(cents: Long, decimalDigits: Int = 2): String {
         val amount = BigDecimal(cents).movePointLeft(decimalDigits)
-        return amount.toPlainString().formatNumberForDisplay(
+        return amount.formatForEditing(
             locale = localeProvider.getCurrentLocale(),
             maxDecimalPlaces = decimalDigits,
             minDecimalPlaces = decimalDigits

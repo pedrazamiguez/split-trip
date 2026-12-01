@@ -22,6 +22,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.foundation.spacing
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.chip.PassportChip
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.input.StyledOutlinedTextField
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.rememberLocale
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatForEditing
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.parseAmountToSmallestUnit
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.resolveCurrencySymbol
 import es.pedrazamiguez.splittrip.domain.model.ExpenseFilterCriteria
@@ -29,6 +30,7 @@ import es.pedrazamiguez.splittrip.features.expense.R
 import es.pedrazamiguez.splittrip.features.expense.presentation.component.category.filterChipLeadingIcon
 import java.math.BigDecimal
 import java.util.Currency
+import java.util.Locale
 import kotlinx.collections.immutable.ImmutableList
 
 @Suppress("LongMethod", "CyclomaticComplexMethod", "CognitiveComplexMethod")
@@ -47,9 +49,9 @@ fun AmountFilterSection(
     var minText by rememberSaveable { mutableStateOf("") }
     var maxText by rememberSaveable { mutableStateOf("") }
 
-    LaunchedEffect(criteria.minAmount, criteria.maxAmount, activeCurrency) {
-        minText = syncAmountText(minText, criteria.minAmount, activeCurrency)
-        maxText = syncAmountText(maxText, criteria.maxAmount, activeCurrency)
+    LaunchedEffect(criteria.minAmount, criteria.maxAmount, activeCurrency, locale) {
+        minText = syncAmountText(minText, criteria.minAmount, activeCurrency, locale)
+        maxText = syncAmountText(maxText, criteria.maxAmount, activeCurrency, locale)
     }
 
     Column(
@@ -139,10 +141,15 @@ fun AmountFilterSection(
     }
 }
 
-private fun syncAmountText(currentText: String, amount: Long?, currency: String): String {
+internal fun syncAmountText(
+    currentText: String,
+    amount: Long?,
+    currency: String,
+    locale: Locale
+): String {
     val parsed = parseInputToCents(currentText, currency)
     return if (amount != parsed) {
-        formatSmallestUnitToInputString(amount, currency)
+        formatSmallestUnitToInputString(amount, currency, locale)
     } else {
         currentText
     }
@@ -179,13 +186,20 @@ private fun isValidAmountInput(input: String): Boolean {
     return input.matches(Regex("^[0-9]*[.,]?[0-9]*$"))
 }
 
-private fun formatSmallestUnitToInputString(amount: Long?, currencyCode: String): String {
+internal fun formatSmallestUnitToInputString(
+    amount: Long?,
+    currencyCode: String,
+    locale: Locale
+): String {
     if (amount == null) return ""
     val fractionDigits = runCatching {
         Currency.getInstance(currencyCode).defaultFractionDigits
-    }.getOrElse { 2 }
+    }.getOrElse { 2 }.coerceAtLeast(0)
     return BigDecimal(amount)
         .movePointLeft(fractionDigits)
-        .stripTrailingZeros()
-        .toPlainString()
+        .formatForEditing(
+            locale = locale,
+            maxDecimalPlaces = fractionDigits,
+            minDecimalPlaces = 0
+        )
 }

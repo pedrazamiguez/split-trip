@@ -248,7 +248,11 @@ class IntraSubunitSplitDelegate(
                 val pct = share.multiply(HUNDRED)
                 val amountCents = distributed[member.userId] ?: 0L
                 member.copy(
-                    percentageInput = formattingHelper.formatPercentageForDisplay(pct),
+                    percentageInput = formattingHelper.formatForEditing(
+                        value = pct,
+                        maxDecimalPlaces = 2,
+                        minDecimalPlaces = 0
+                    ),
                     amountCents = amountCents,
                     formattedAmount = if (subunitTotalCents > 0) {
                         formattingHelper.formatCentsWithCurrency(amountCents, currencyCode)
@@ -277,7 +281,11 @@ class IntraSubunitSplitDelegate(
             if (share != null) {
                 val pct = share.percentage ?: BigDecimal.ZERO
                 member.copy(
-                    percentageInput = formattingHelper.formatPercentageForDisplay(pct),
+                    percentageInput = formattingHelper.formatForEditing(
+                        value = pct,
+                        maxDecimalPlaces = 2,
+                        minDecimalPlaces = 0
+                    ),
                     amountCents = share.amountCents,
                     formattedAmount = if (subunitTotalCents > 0) {
                         formattingHelper.formatCentsWithCurrency(
@@ -497,7 +505,7 @@ class IntraSubunitSplitDelegate(
         decimalDigits: Int
     ): SplitUiModel {
         val updated = entity.copy(
-            percentageInput = formattingHelper.formatPercentageForDisplay(pct),
+            percentageInput = formattingHelper.formatForEditing(pct, maxDecimalPlaces = 2, minDecimalPlaces = 0),
             amountCents = amountCents,
             formattedAmount = if (sourceAmountCents > 0) {
                 formattingHelper.formatCentsWithCurrency(amountCents, currencyCode)

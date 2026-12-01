@@ -283,11 +283,13 @@ class SubunitUiMapperImplTest {
                 BigDecimal.ONE.divide(BigDecimal(3), 10, java.math.RoundingMode.DOWN)
             )
 
-            // ES locale: "33,33" (comma decimal separator, 2 max fraction digits)
-            assertTrue(
-                result.contains("33"),
-                "Expected formatted percentage containing '33', got: $result"
+            // ES locale uses comma as decimal separator and no grouping
+            assertEquals("33,33", result)
+
+            val usResult = mapper.formatShareAsPercentage(
+                BigDecimal.ONE.divide(BigDecimal(3), 10, java.math.RoundingMode.DOWN)
             )
+            assertEquals("33.33", usResult)
         }
     }
 

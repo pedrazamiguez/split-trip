@@ -749,4 +749,95 @@ class NumberFormatterTest {
             assertEquals("= 15,12", result)
         }
     }
+
+    @Nested
+    @DisplayName("String.formatNumberForEditing()")
+    inner class FormatNumberForEditing {
+
+        @Test
+        fun `formats canonical dot decimal without grouping in US locale`() {
+            val result = "1234.56".formatNumberForEditing(Locale.US, maxDecimalPlaces = 2)
+            assertEquals("1234.56", result)
+        }
+
+        @Test
+        fun `formats canonical dot decimal without grouping in Spanish locale`() {
+            val spanish = Locale.forLanguageTag("es-ES")
+            assertEquals("1234,56", "1234.56".formatNumberForEditing(spanish, maxDecimalPlaces = 2))
+            assertEquals("0,3", "0.3".formatNumberForEditing(spanish, maxDecimalPlaces = 2))
+        }
+
+        @Test
+        fun `formats without grouping separator in French locale`() {
+            val result = "12345.67".formatNumberForEditing(Locale.FRANCE, maxDecimalPlaces = 2)
+            assertEquals("12345,67", result)
+        }
+
+        @Test
+        fun `respects minDecimalPlaces zero padding across locales`() {
+            val spanish = Locale.forLanguageTag("es-ES")
+            assertEquals(
+                "1,10",
+                "1.1".formatNumberForEditing(spanish, maxDecimalPlaces = 2, minDecimalPlaces = 2)
+            )
+            assertEquals(
+                "1.10",
+                "1.1".formatNumberForEditing(Locale.US, maxDecimalPlaces = 2, minDecimalPlaces = 2)
+            )
+        }
+
+        @Test
+        fun `returns original string unchanged for blank or non-numeric input`() {
+            val spanish = Locale.forLanguageTag("es-ES")
+            assertEquals("", "".formatNumberForEditing(spanish))
+            assertEquals("—", "—".formatNumberForEditing(spanish))
+            assertEquals("not-a-number", "not-a-number".formatNumberForEditing(spanish))
+        }
+
+        @Test
+        fun `formats exchange rate up to 6 decimals without grouping`() {
+            val spanish = Locale.forLanguageTag("es-ES")
+            assertEquals("100000,123456", "100000.123456".formatNumberForEditing(spanish))
+        }
+    }
+
+    @Nested
+    @DisplayName("BigDecimal.formatForEditing()")
+    inner class BigDecimalFormatForEditing {
+
+        @Test
+        fun `strips trailing zeros when minDecimalPlaces is zero`() {
+            val spanish = Locale.forLanguageTag("es-ES")
+            assertEquals(
+                "100",
+                BigDecimal("100.00").formatForEditing(spanish, maxDecimalPlaces = 2, minDecimalPlaces = 0)
+            )
+            assertEquals(
+                "0,3",
+                BigDecimal("0.30").formatForEditing(spanish, maxDecimalPlaces = 2, minDecimalPlaces = 0)
+            )
+        }
+
+        @Test
+        fun `rounds half-up when exceeding maxDecimalPlaces`() {
+            val spanish = Locale.forLanguageTag("es-ES")
+            assertEquals(
+                "12,35",
+                BigDecimal("12.345").formatForEditing(spanish, maxDecimalPlaces = 2)
+            )
+            assertEquals(
+                "13",
+                BigDecimal("12.5").formatForEditing(Locale.US, maxDecimalPlaces = 0)
+            )
+        }
+
+        @Test
+        fun `normalizes negative zero after rounding`() {
+            val spanish = Locale.forLanguageTag("es-ES")
+            assertEquals(
+                "0",
+                BigDecimal("-0.001").formatForEditing(spanish, maxDecimalPlaces = 2)
+            )
+        }
+    }
 }

@@ -8,6 +8,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.extension.resolveLocalizedNa
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatCurrencyAmount
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatDisplay
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatForDisplay
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatForEditing
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.formatShortDate
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.parseAmountToSmallestUnit
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.resolveCurrencySymbol
@@ -27,7 +28,6 @@ import es.pedrazamiguez.splittrip.features.group.presentation.model.GroupUiModel
 import es.pedrazamiguez.splittrip.features.group.presentation.model.GroupUiModel.Companion.MAX_VISIBLE_AVATARS
 import es.pedrazamiguez.splittrip.features.group.presentation.model.GroupUiModel.Companion.MAX_VISIBLE_EXTRA_CURRENCIES
 import java.math.BigDecimal
-import java.text.DecimalFormatSymbols
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -151,8 +151,12 @@ class GroupUiMapperImpl(
 
     override fun formatBudgetAmountForInput(budgetAmount: BigDecimal?): String {
         if (budgetAmount == null || budgetAmount <= BigDecimal.ZERO) return ""
-        val decimalSeparator = DecimalFormatSymbols.getInstance(localeProvider.getCurrentLocale()).decimalSeparator
-        return budgetAmount.stripTrailingZeros().toPlainString().replace('.', decimalSeparator)
+        val maxDecimals = budgetAmount.stripTrailingZeros().scale().coerceAtLeast(0)
+        return budgetAmount.formatForEditing(
+            locale = localeProvider.getCurrentLocale(),
+            maxDecimalPlaces = maxDecimals,
+            minDecimalPlaces = 0
+        )
     }
 
     override fun resolveCurrencySymbol(currencyCode: String): String =
