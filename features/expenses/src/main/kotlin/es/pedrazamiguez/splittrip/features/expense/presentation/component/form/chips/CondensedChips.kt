@@ -23,7 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.spacing
 import es.pedrazamiguez.splittrip.core.designsystem.icon.TablerIcons
-import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Check
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Dots
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.chip.PassportChip
 import es.pedrazamiguez.splittrip.features.expense.R
@@ -150,15 +149,10 @@ fun <T> CondensedChips(
                                 onItemSelected(id)
                                 expanded = false
                             },
-                            leadingIcon = when {
-                                isSelected -> {
-                                    { Icon(TablerIcons.Outline.Check, contentDescription = null) }
-                                }
-                                itemIcon != null -> itemIcon(item)?.let { icon ->
-                                    { Icon(icon, contentDescription = null) }
-                                }
-                                else -> null
-                            }
+                            leadingIcon = filterChipLeadingIcon(
+                                isSelected = isSelected,
+                                unselectedIcon = itemIcon?.invoke(item)
+                            )
                         )
                     }
                 }
