@@ -1674,15 +1674,31 @@ class AddOnEventHandlerTest {
             every { spanishLocaleProvider.getCurrentLocale() } returns Locale.forLanguageTag("es-ES")
             val spanishFormattingHelper = FormattingHelper(spanishLocaleProvider)
             val spanishResourceProvider = mockk<ResourceProvider>(relaxed = true)
-            val spanishHandler = AddOnEventHandler(
+            val splitPreviewService = SplitPreviewServiceImpl()
+            val exchangeRateCalculationService = ExchangeRateCalculationServiceImpl()
+            val expenseCalculatorService = ExpenseCalculatorServiceImpl()
+            val addOnExchangeRateDelegate = AddOnExchangeRateDelegate(
+                exchangeRateCalculationService = exchangeRateCalculationService,
+                expenseCalculatorService = expenseCalculatorService,
+                splitPreviewService = splitPreviewService,
                 getExchangeRateUseCase = getExchangeRateUseCase,
-                previewCashExchangeRateUseCase = previewCashExchangeRateUseCase,
+                previewCashExchangeRateUseCase = previewCashExchangeRateUseCase
+            )
+            val addOnCrudDelegate = AddOnCrudDelegate(
+                addExpenseOptionsMapper = AddExpenseOptionsUiMapper(
+                    spanishResourceProvider,
+                    spanishFormattingHelper
+                ),
+                exchangeRateDelegate = addOnExchangeRateDelegate
+            )
+            val spanishHandler = AddOnEventHandler(
                 addOnCalculationService = AddOnCalculationServiceImpl(),
-                exchangeRateCalculationService = ExchangeRateCalculationServiceImpl(),
-                expenseCalculatorService = ExpenseCalculatorServiceImpl(),
-                splitPreviewService = SplitPreviewServiceImpl(),
+                exchangeRateCalculationService = exchangeRateCalculationService,
+                expenseCalculatorService = expenseCalculatorService,
+                splitPreviewService = splitPreviewService,
                 formattingHelper = spanishFormattingHelper,
-                optionsUiMapper = AddExpenseOptionsUiMapper(spanishResourceProvider)
+                exchangeRateDelegate = addOnExchangeRateDelegate,
+                addOnCrudDelegate = addOnCrudDelegate
             )
 
             uiState.value = baseState.copy(

@@ -303,7 +303,7 @@ class AddExpenseSplitUiMapper(
                     amountCents = amountCents,
                     formattedAmount = formattingHelper.formatCentsWithCurrency(amountCents, currencyCode),
                     amountInput = formattingHelper.formatCentsValue(amountCents),
-                    percentageInput = share?.percentage?.toPlainString() ?: "",
+                    percentageInput = formatPercentageInput(share?.percentage),
                     isExcluded = isMemberExcluded
                 )
             }
