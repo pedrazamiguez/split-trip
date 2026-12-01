@@ -2806,6 +2806,7 @@ class AddExpenseViewModelTest {
             advanceUntilIdle()
 
             viewModel.onEvent(AddExpenseUiEvent.TitleChanged("hotel"))
+            viewModel.onEvent(AddExpenseUiEvent.SourceAmountChanged("20.00"))
             advanceTimeBy(250L)
             runCurrent()
 
@@ -2813,7 +2814,9 @@ class AddExpenseViewModelTest {
             while (viewModel.uiState.value.currentStep != AddExpenseStep.CATEGORY &&
                 viewModel.uiState.value.currentStep != steps.last()
             ) {
+                val previousStep = viewModel.uiState.value.currentStep
                 viewModel.onEvent(AddExpenseUiEvent.NextStep)
+                if (viewModel.uiState.value.currentStep == previousStep) break
             }
             assertEquals(AddExpenseStep.CATEGORY, viewModel.uiState.value.currentStep)
 
