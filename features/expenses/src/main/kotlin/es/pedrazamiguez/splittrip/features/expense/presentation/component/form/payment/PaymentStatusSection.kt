@@ -41,6 +41,7 @@ internal fun PaymentStatusSection(
             },
             itemId = { it.id },
             itemLabel = { it.displayText },
+            itemIcon = { it.icon },
             visibleCount = 4
         )
     }
