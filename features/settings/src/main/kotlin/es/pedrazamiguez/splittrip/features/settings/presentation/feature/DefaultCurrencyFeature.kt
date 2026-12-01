@@ -6,7 +6,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.pedrazamiguez.splittrip.core.designsystem.constant.UiConstants
-import es.pedrazamiguez.splittrip.core.designsystem.extension.getNameRes
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.LocalRootNavController
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.Routes
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.scaffold.FeatureScaffold
@@ -28,7 +27,7 @@ fun DefaultCurrencyFeature(viewModel: DefaultCurrencyViewModel = koinViewModel()
     val pillController = LocalTopPillController.current
 
     val currencyNames = viewModel.availableCurrencies.associate { currency ->
-        currency.name to stringResource(currency.getNameRes())
+        currency.code to stringResource(currency.nameRes)
     }
     val currencyChangedFormat = stringResource(R.string.settings_preferences_currency_changed_format)
 

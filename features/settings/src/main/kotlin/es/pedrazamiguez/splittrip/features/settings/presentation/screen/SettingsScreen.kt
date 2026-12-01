@@ -10,11 +10,11 @@ import es.pedrazamiguez.splittrip.core.designsystem.foundation.spacing
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.LocalBottomPadding
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.LocalTopPadding
 import es.pedrazamiguez.splittrip.domain.enums.AppTheme
-import es.pedrazamiguez.splittrip.domain.enums.Currency
 import es.pedrazamiguez.splittrip.features.settings.presentation.component.LogoutButton
 import es.pedrazamiguez.splittrip.features.settings.presentation.component.settingsSections
 import es.pedrazamiguez.splittrip.features.settings.presentation.data.SettingsPreferencesParams
 import es.pedrazamiguez.splittrip.features.settings.presentation.data.buildSettingsSections
+import es.pedrazamiguez.splittrip.features.settings.presentation.model.SettingsCurrencyUiModel
 
 @Composable
 fun SettingsScreen(
@@ -25,7 +25,7 @@ fun SettingsScreen(
     onNotificationsClick: () -> Unit = {},
     onNotificationSwitchToggle: () -> Unit = {},
     hasNotificationPermission: Boolean = false,
-    currentCurrency: Currency? = null,
+    currentCurrency: SettingsCurrencyUiModel? = null,
     onDefaultCurrencyClick: () -> Unit = {},
     currentLanguageCode: String = "en",
     onLanguageClick: () -> Unit = {},

@@ -1,6 +1,7 @@
 package es.pedrazamiguez.splittrip.features.settings.di
 
 import android.app.Application
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.FormattingHelper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.screen.ScreenUiProvider
 import es.pedrazamiguez.splittrip.core.logging.TelemetryTracker
 import es.pedrazamiguez.splittrip.domain.service.AiModelResolverService
@@ -52,12 +53,14 @@ import es.pedrazamiguez.splittrip.features.settings.presentation.mapper.Develope
 import es.pedrazamiguez.splittrip.features.settings.presentation.mapper.LocalAiModelPackUiMapper
 import es.pedrazamiguez.splittrip.features.settings.presentation.mapper.NotificationPreferencesUiMapper
 import es.pedrazamiguez.splittrip.features.settings.presentation.mapper.PlanAllowancesUiMapper
+import es.pedrazamiguez.splittrip.features.settings.presentation.mapper.SettingsCurrencyUiMapper
 import es.pedrazamiguez.splittrip.features.settings.presentation.mapper.SubscriptionsUiMapper
 import es.pedrazamiguez.splittrip.features.settings.presentation.mapper.impl.AccountSecurityUiMapperImpl
 import es.pedrazamiguez.splittrip.features.settings.presentation.mapper.impl.AccountStatusUiMapperImpl
 import es.pedrazamiguez.splittrip.features.settings.presentation.mapper.impl.LocalAiModelPackUiMapperImpl
 import es.pedrazamiguez.splittrip.features.settings.presentation.mapper.impl.NotificationPreferencesUiMapperImpl
 import es.pedrazamiguez.splittrip.features.settings.presentation.mapper.impl.PlanAllowancesUiMapperImpl
+import es.pedrazamiguez.splittrip.features.settings.presentation.mapper.impl.SettingsCurrencyUiMapperImpl
 import es.pedrazamiguez.splittrip.features.settings.presentation.mapper.impl.SubscriptionsUiMapperImpl
 import es.pedrazamiguez.splittrip.features.settings.presentation.screen.impl.AccountSecurityScreenUiProviderImpl
 import es.pedrazamiguez.splittrip.features.settings.presentation.screen.impl.AccountStatusScreenUiProviderImpl
@@ -85,6 +88,7 @@ import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.Langu
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.LocalAiModelPackViewModel
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.NotificationPreferencesViewModel
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.PlanAllowancesViewModel
+import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.SettingsUseCases
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.SettingsViewModel
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.SubscriptionsUseCases
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.SubscriptionsViewModel
@@ -97,26 +101,27 @@ import org.koin.dsl.module
 
 val settingsUiModule = module {
 
+    factory<SettingsCurrencyUiMapper> {
+        val formattingHelper = get<FormattingHelper>()
+        SettingsCurrencyUiMapperImpl(formattingHelper = formattingHelper)
+    }
+
     viewModel {
-        val signOutUseCase = get<SignOutUseCase>()
-        val getUserDefaultCurrencyUseCase = get<GetUserDefaultCurrencyUseCase>()
-        val getAppLanguageUseCase = get<GetAppLanguageUseCase>()
-        val getShouldShowLanguagePillUseCase = get<GetShouldShowLanguagePillUseCase>()
-        val consumeLanguagePillUseCase = get<ConsumeLanguagePillUseCase>()
-        val getAppThemeUseCase = get<GetAppThemeUseCase>()
-        val isUserAnonymousUseCase = get<IsUserAnonymousUseCase>()
-        val getDiagnosticLogsUseCase = get<GetDiagnosticLogsUseCase>()
-        val observeDeveloperAccessUseCase = get<ObserveDeveloperAccessUseCase>()
+        val settingsUseCases = SettingsUseCases(
+            signOutUseCase = get<SignOutUseCase>(),
+            getUserDefaultCurrencyUseCase = get<GetUserDefaultCurrencyUseCase>(),
+            getAppLanguageUseCase = get<GetAppLanguageUseCase>(),
+            getShouldShowLanguagePillUseCase = get<GetShouldShowLanguagePillUseCase>(),
+            consumeLanguagePillUseCase = get<ConsumeLanguagePillUseCase>(),
+            getAppThemeUseCase = get<GetAppThemeUseCase>(),
+            isUserAnonymousUseCase = get<IsUserAnonymousUseCase>(),
+            getDiagnosticLogsUseCase = get<GetDiagnosticLogsUseCase>(),
+            observeDeveloperAccessUseCase = get<ObserveDeveloperAccessUseCase>()
+        )
+        val settingsCurrencyUiMapper = get<SettingsCurrencyUiMapper>()
         SettingsViewModel(
-            signOutUseCase = signOutUseCase,
-            getUserDefaultCurrencyUseCase = getUserDefaultCurrencyUseCase,
-            getAppLanguageUseCase = getAppLanguageUseCase,
-            getShouldShowLanguagePillUseCase = getShouldShowLanguagePillUseCase,
-            consumeLanguagePillUseCase = consumeLanguagePillUseCase,
-            getAppThemeUseCase = getAppThemeUseCase,
-            isUserAnonymousUseCase = isUserAnonymousUseCase,
-            getDiagnosticLogsUseCase = getDiagnosticLogsUseCase,
-            observeDeveloperAccessUseCase = observeDeveloperAccessUseCase
+            settingsUseCases = settingsUseCases,
+            settingsCurrencyUiMapper = settingsCurrencyUiMapper
         )
     }
 
@@ -124,9 +129,13 @@ val settingsUiModule = module {
     viewModel { AppVersionViewModel(application = get<Application>()) }
 
     viewModel {
+        val getUserDefaultCurrencyUseCase = get<GetUserDefaultCurrencyUseCase>()
+        val setUserDefaultCurrencyUseCase = get<SetUserDefaultCurrencyUseCase>()
+        val settingsCurrencyUiMapper = get<SettingsCurrencyUiMapper>()
         DefaultCurrencyViewModel(
-            getUserDefaultCurrencyUseCase = get<GetUserDefaultCurrencyUseCase>(),
-            setUserDefaultCurrencyUseCase = get<SetUserDefaultCurrencyUseCase>()
+            getUserDefaultCurrencyUseCase = getUserDefaultCurrencyUseCase,
+            setUserDefaultCurrencyUseCase = setUserDefaultCurrencyUseCase,
+            settingsCurrencyUiMapper = settingsCurrencyUiMapper
         )
     }
 
