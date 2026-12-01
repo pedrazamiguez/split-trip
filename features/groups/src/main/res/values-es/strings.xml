@@ -28,8 +28,9 @@
     <string name="group_review_extra_currencies">Otras monedas</string>
     <string name="group_review_members">Miembros</string>
     <string name="group_review_none">—</string>
-    <string name="group_field_name">Nombre del grupo</string>
-    <string name="group_field_name_required">¡Ey! Dale un nombre a tu grupo</string>
+    <string name="group_field_name">Nombre del grupo *</string>
+    <string name="group_field_name_helper">Obligatorio</string>
+    <string name="group_field_name_required">El nombre del grupo es obligatorio</string>
     <string name="group_field_currency">Moneda principal</string>
     <string name="group_field_extra_currencies">Otras monedas</string>
     <string name="group_field_extra_currencies_hint">Añade las monedas adicionales que usará el grupo</string>
@@ -41,11 +42,11 @@
     <string name="group_remove_currency_error_in_use">%1$s se usa en transacciones existentes y no se puede eliminar</string>
     <string name="group_extra_currency_clear">Limpiar</string>
     <string name="group_extra_currencies_overflow">+%d</string>
-    <string name="group_field_description">Descripción</string>
+    <string name="group_field_description">Descripción (opcional)</string>
     <string name="group_context_step_title">Tipo de grupo</string>
     <string name="group_context_step_subtitle">Elige para qué es este grupo para que SplitTrip destaque las categorías más relevantes.</string>
     <string name="group_field_created_at">Creado el</string>
-    <string name="group_error_name_empty">¡Ey! Tu grupo necesita un nombre</string>
+    <string name="group_error_name_empty">El nombre del grupo es obligatorio</string>
     <string name="group_error_creation_failed">¡Ups! Algo falló al crear el grupo. Inténtalo de nuevo</string>
     <string name="group_error_load_currencies">No pudimos cargar las monedas. ¿Tienes conexión?</string>
     <string name="group_created_success">¡Listo! \"%1$s\" está preparado</string>

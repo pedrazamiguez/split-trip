@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -53,7 +54,10 @@ class CreateEditGroupNavigationEventHandlerImplTest {
         @Test
         fun `NextStep advances to CONTEXT step from INFO`() = runTest(testDispatcher) {
             handler.bind(stateFlow, actionsFlow, this)
-            stateFlow.value = CreateEditGroupUiState(currentStep = CreateEditGroupStep.INFO)
+            stateFlow.value = CreateEditGroupUiState(
+                currentStep = CreateEditGroupStep.INFO,
+                groupName = "Summer Trip"
+            )
 
             handler.handleNavigation(CreateEditGroupUiEvent.NextStep)
             advanceUntilIdle()
@@ -66,12 +70,90 @@ class CreateEditGroupNavigationEventHandlerImplTest {
             handler.bind(stateFlow, actionsFlow, this)
             stateFlow.value = CreateEditGroupUiState(
                 currentStep = CreateEditGroupStep.INFO,
+                groupName = "Summer Trip",
                 error = UiText.DynamicString("Some error")
             )
 
             handler.handleNavigation(CreateEditGroupUiEvent.NextStep)
 
+            assertEquals(CreateEditGroupStep.CONTEXT, stateFlow.value.currentStep)
             assertEquals(null, stateFlow.value.error)
+        }
+
+        @Test
+        fun `NextStep stays on INFO and marks isNameValid false when groupName is blank`() = runTest(testDispatcher) {
+            handler.bind(stateFlow, actionsFlow, this)
+            stateFlow.value = CreateEditGroupUiState(
+                currentStep = CreateEditGroupStep.INFO,
+                groupName = "",
+                isNameValid = true
+            )
+
+            handler.handleNavigation(CreateEditGroupUiEvent.NextStep)
+
+            assertEquals(CreateEditGroupStep.INFO, stateFlow.value.currentStep)
+            assertFalse(stateFlow.value.isNameValid)
+        }
+
+        @Test
+        fun `NextStep stays on INFO and marks isNameValid false when groupName is whitespace only`() =
+            runTest(testDispatcher) {
+                handler.bind(stateFlow, actionsFlow, this)
+                stateFlow.value = CreateEditGroupUiState(
+                    currentStep = CreateEditGroupStep.INFO,
+                    groupName = "   ",
+                    isNameValid = true
+                )
+
+                handler.handleNavigation(CreateEditGroupUiEvent.NextStep)
+
+                assertEquals(CreateEditGroupStep.INFO, stateFlow.value.currentStep)
+                assertFalse(stateFlow.value.isNameValid)
+            }
+
+        @Test
+        fun `NextStep does not advance or mutate isNameValid when isCreationBlocked is true`() =
+            runTest(testDispatcher) {
+                handler.bind(stateFlow, actionsFlow, this)
+                stateFlow.value = CreateEditGroupUiState(
+                    currentStep = CreateEditGroupStep.INFO,
+                    groupName = "",
+                    isNameValid = true,
+                    isCreationBlocked = true
+                )
+
+                handler.handleNavigation(CreateEditGroupUiEvent.NextStep)
+
+                assertEquals(CreateEditGroupStep.INFO, stateFlow.value.currentStep)
+                assertTrue(stateFlow.value.isNameValid)
+            }
+
+        @Test
+        fun `NextStep does not advance from CURRENCY when selectedCurrency is null`() = runTest(testDispatcher) {
+            handler.bind(stateFlow, actionsFlow, this)
+            stateFlow.value = CreateEditGroupUiState(
+                currentStep = CreateEditGroupStep.CURRENCY,
+                groupName = "Summer Trip",
+                selectedCurrency = null
+            )
+
+            handler.handleNavigation(CreateEditGroupUiEvent.NextStep)
+
+            assertEquals(CreateEditGroupStep.CURRENCY, stateFlow.value.currentStep)
+        }
+
+        @Test
+        fun `NextStep does not advance from BUDGET when isBudgetAmountValid is false`() = runTest(testDispatcher) {
+            handler.bind(stateFlow, actionsFlow, this)
+            stateFlow.value = CreateEditGroupUiState(
+                currentStep = CreateEditGroupStep.BUDGET,
+                groupName = "Summer Trip",
+                isBudgetAmountValid = false
+            )
+
+            handler.handleNavigation(CreateEditGroupUiEvent.NextStep)
+
+            assertEquals(CreateEditGroupStep.BUDGET, stateFlow.value.currentStep)
         }
 
         @Test

@@ -27,8 +27,9 @@
     <string name="group_review_extra_currencies">Other currencies</string>
     <string name="group_review_members">Members</string>
     <string name="group_review_none">—</string>
-    <string name="group_field_name">Group name</string>
-    <string name="group_field_name_required">Hey! Give your group a name</string>
+    <string name="group_field_name">Group name *</string>
+    <string name="group_field_name_helper">Required</string>
+    <string name="group_field_name_required">Group name is required</string>
     <string name="group_field_currency">Main currency</string>
     <string name="group_field_extra_currencies">Other currencies</string>
     <string name="group_field_extra_currencies_hint">Add any extra currencies your group will use</string>
@@ -40,11 +41,11 @@
     <string name="group_remove_currency_error_in_use">%1$s is used in existing transactions and cannot be removed</string>
     <string name="group_extra_currency_clear">Clear</string>
     <string name="group_extra_currencies_overflow">+%d</string>
-    <string name="group_field_description">Description</string>
+    <string name="group_field_description">Description (optional)</string>
     <string name="group_context_step_title">Group type</string>
     <string name="group_context_step_subtitle">Choose what this group is for so SplitTrip highlights the most relevant categories.</string>
     <string name="group_field_created_at">Created at</string>
-    <string name="group_error_name_empty">Hey! Your group needs a name</string>
+    <string name="group_error_name_empty">Group name is required</string>
     <string name="group_error_creation_failed">Oops! Something went wrong. Try again</string>
     <string name="group_error_load_currencies">Couldn\'t load currencies. Are you online?</string>
     <string name="group_created_success">Done! \"%1$s\" is ready to go</string>

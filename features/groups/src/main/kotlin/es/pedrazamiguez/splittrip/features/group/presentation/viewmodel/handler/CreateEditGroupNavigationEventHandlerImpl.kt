@@ -3,6 +3,7 @@ package es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.handler
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wizard.WizardNavigator
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.action.CreateEditGroupUiAction
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.event.CreateEditGroupUiEvent
+import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.state.CreateEditGroupStep
 import es.pedrazamiguez.splittrip.features.group.presentation.viewmodel.state.CreateEditGroupUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -29,11 +30,7 @@ class CreateEditGroupNavigationEventHandlerImpl : CreateEditGroupNavigationEvent
     override fun handleNavigation(event: CreateEditGroupUiEvent) {
         val state = _uiState.value
         when (event) {
-            is CreateEditGroupUiEvent.NextStep -> {
-                if (state.isCreationBlocked) return
-                val next = wizardNavigator.navigateNext(state.currentStep, state.steps) ?: return
-                _uiState.update { it.copy(currentStep = next, error = null) }
-            }
+            is CreateEditGroupUiEvent.NextStep -> handleNextStep(state)
             is CreateEditGroupUiEvent.PreviousStep -> {
                 when (val result = wizardNavigator.navigatePrevious(state.currentStep, null, state.steps)) {
                     is WizardNavigator.NavigationResult.WithStep ->
@@ -69,5 +66,17 @@ class CreateEditGroupNavigationEventHandlerImpl : CreateEditGroupNavigationEvent
                 // Ignore non-navigation events
             }
         }
+    }
+
+    private fun handleNextStep(state: CreateEditGroupUiState) {
+        if (state.isCreationBlocked) return
+        if (!state.isCurrentStepValid) {
+            if (state.currentStep == CreateEditGroupStep.INFO && state.groupName.isBlank()) {
+                _uiState.update { it.copy(isNameValid = false) }
+            }
+            return
+        }
+        val next = wizardNavigator.navigateNext(state.currentStep, state.steps) ?: return
+        _uiState.update { it.copy(currentStep = next, error = null) }
     }
 }

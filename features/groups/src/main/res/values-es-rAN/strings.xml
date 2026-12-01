@@ -25,8 +25,9 @@
     <string name="group_review_extra_currencies">Otrâ monedâ</string>
     <string name="group_review_members">Miembrô</string>
     <string name="group_review_none">—</string>
-    <string name="group_field_name">Nombre der grupo</string>
-    <string name="group_field_name_required">¡Ey! Dale un nombre a tu grupo</string>
+    <string name="group_field_name">Nombre der grupo *</string>
+    <string name="group_field_name_helper">Obligatorio</string>
+    <string name="group_field_name_required">Er nombre der grupo êh obligatorio</string>
     <string name="group_field_currency">Moneda prinçipâh</string>
     <string name="group_field_extra_currencies">Otrâ monedâ</string>
     <string name="group_field_extra_currencies_hint">Añade lâ monedâ adiçionalê que uçará er grupo</string>
@@ -38,11 +39,11 @@
     <string name="group_remove_currency_error_in_use">%1$s çe uça en trançâççionê êççîttentê y no çe puede eliminâh</string>
     <string name="group_extra_currency_clear">Limpiâh</string>
     <string name="group_extra_currencies_overflow">+%d</string>
-    <string name="group_field_description">Dêccrîççión</string>
+    <string name="group_field_description">Dêccrîççión (ôççionâh)</string>
     <string name="group_context_step_title">Tipo de grupo</string>
     <string name="group_context_step_subtitle">Elihe pa qué êh êtte grupo pa que SplîTTrîh dêttaque lâ categoríâ mâh relebantê.</string>
     <string name="group_field_created_at">Creao el</string>
-    <string name="group_error_name_empty">¡Ey! Tu grupo neçeçita un nombre</string>
+    <string name="group_error_name_empty">Er nombre der grupo êh obligatorio</string>
     <string name="group_error_creation_failed">¡Ups! Argo fayó ar creâh er grupo. Inténtalo de nuebo</string>
     <string name="group_error_load_currencies">No pudimô cargâh lâ monedâ. ¿Tienê conêççión?</string>
     <string name="group_created_success">¡Lîtto! \"%1$s\" êttá preparao</string>
