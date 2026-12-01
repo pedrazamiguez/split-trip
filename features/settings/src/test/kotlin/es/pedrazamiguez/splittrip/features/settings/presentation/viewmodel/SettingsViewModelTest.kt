@@ -1,5 +1,8 @@
 package es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel
 
+import es.pedrazamiguez.splittrip.core.common.provider.LocaleProvider
+import es.pedrazamiguez.splittrip.core.designsystem.extension.getNameRes
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.FormattingHelper
 import es.pedrazamiguez.splittrip.domain.enums.Currency
 import es.pedrazamiguez.splittrip.domain.usecase.auth.IsUserAnonymousUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.SignOutUseCase
@@ -10,6 +13,9 @@ import es.pedrazamiguez.splittrip.domain.usecase.setting.GetAppThemeUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.setting.GetShouldShowLanguagePillUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.setting.GetUserDefaultCurrencyUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.setting.ObserveDeveloperAccessUseCase
+import es.pedrazamiguez.splittrip.features.settings.presentation.mapper.SettingsCurrencyUiMapper
+import es.pedrazamiguez.splittrip.features.settings.presentation.mapper.impl.SettingsCurrencyUiMapperImpl
+import es.pedrazamiguez.splittrip.features.settings.presentation.model.SettingsCurrencyUiModel
 import io.mockk.coEvery
 import io.mockk.coJustRun
 import io.mockk.coVerify
@@ -51,6 +57,8 @@ class SettingsViewModelTest {
     private lateinit var getAppThemeUseCase: GetAppThemeUseCase
     private lateinit var getDiagnosticLogsUseCase: GetDiagnosticLogsUseCase
     private lateinit var observeDeveloperAccessUseCase: ObserveDeveloperAccessUseCase
+    private lateinit var localeProvider: LocaleProvider
+    private lateinit var settingsCurrencyUiMapper: SettingsCurrencyUiMapper
 
     @BeforeEach
     fun setUp() {
@@ -64,6 +72,7 @@ class SettingsViewModelTest {
         getAppThemeUseCase = mockk()
         getDiagnosticLogsUseCase = mockk()
         observeDeveloperAccessUseCase = mockk()
+        localeProvider = mockk()
 
         every { isUserAnonymousUseCase() } returns flowOf(false)
         every { getAppLanguageUseCase() } returns flowOf(null)
@@ -71,6 +80,10 @@ class SettingsViewModelTest {
         every { getAppThemeUseCase() } returns flowOf("system")
         every { getDiagnosticLogsUseCase() } returns "mock logs"
         every { observeDeveloperAccessUseCase() } returns flowOf(false)
+        every { localeProvider.getCurrentLocale() } returns Locale.forLanguageTag("es-ES")
+        settingsCurrencyUiMapper = SettingsCurrencyUiMapperImpl(
+            formattingHelper = FormattingHelper(localeProvider = localeProvider)
+        )
     }
 
     @AfterEach
@@ -78,16 +91,21 @@ class SettingsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(): SettingsViewModel = SettingsViewModel(
-        signOutUseCase = signOutUseCase,
-        isUserAnonymousUseCase = isUserAnonymousUseCase,
-        getUserDefaultCurrencyUseCase = getUserDefaultCurrencyUseCase,
-        getAppLanguageUseCase = getAppLanguageUseCase,
-        getShouldShowLanguagePillUseCase = getShouldShowLanguagePillUseCase,
-        consumeLanguagePillUseCase = consumeLanguagePillUseCase,
-        getAppThemeUseCase = getAppThemeUseCase,
-        getDiagnosticLogsUseCase = getDiagnosticLogsUseCase,
-        observeDeveloperAccessUseCase = observeDeveloperAccessUseCase
+    private fun createViewModel(
+        mapper: SettingsCurrencyUiMapper = settingsCurrencyUiMapper
+    ): SettingsViewModel = SettingsViewModel(
+        settingsUseCases = SettingsUseCases(
+            signOutUseCase = signOutUseCase,
+            getUserDefaultCurrencyUseCase = getUserDefaultCurrencyUseCase,
+            getAppLanguageUseCase = getAppLanguageUseCase,
+            getShouldShowLanguagePillUseCase = getShouldShowLanguagePillUseCase,
+            consumeLanguagePillUseCase = consumeLanguagePillUseCase,
+            getAppThemeUseCase = getAppThemeUseCase,
+            isUserAnonymousUseCase = isUserAnonymousUseCase,
+            getDiagnosticLogsUseCase = getDiagnosticLogsUseCase,
+            observeDeveloperAccessUseCase = observeDeveloperAccessUseCase
+        ),
+        settingsCurrencyUiMapper = mapper
     )
 
     // ── currentCurrency StateFlow ───────────────────────────────────────────
@@ -97,21 +115,29 @@ class SettingsViewModelTest {
     inner class CurrentCurrency {
 
         @Test
-        fun `emits Currency from use case flow`() = runTest(testDispatcher) {
-            every { getUserDefaultCurrencyUseCase() } returns flowOf("USD")
+        fun `emits mapped SettingsCurrencyUiModel with disambiguated symbol from use case flow`() =
+            runTest(testDispatcher) {
+                every { getUserDefaultCurrencyUseCase() } returns flowOf("ARS")
 
-            val viewModel = createViewModel()
+                val viewModel = createViewModel()
 
-            // Subscribe to trigger WhileSubscribed upstream
-            val collectJob = launch { viewModel.currentCurrency.collect {} }
-            advanceUntilIdle()
+                val collectJob = launch { viewModel.currentCurrency.collect {} }
+                advanceUntilIdle()
 
-            assertEquals(Currency.USD, viewModel.currentCurrency.value)
-            collectJob.cancel()
-        }
+                assertEquals(
+                    SettingsCurrencyUiModel(
+                        code = "ARS",
+                        nameRes = Currency.ARS.getNameRes(),
+                        symbol = "AR$",
+                        codeWithSymbol = "ARS (AR$)"
+                    ),
+                    viewModel.currentCurrency.value
+                )
+                collectJob.cancel()
+            }
 
         @Test
-        fun `invalid code falls back to EUR`() = runTest(testDispatcher) {
+        fun `invalid code falls back to mapped EUR model`() = runTest(testDispatcher) {
             every { getUserDefaultCurrencyUseCase() } returns flowOf("INVALID_CODE")
 
             val viewModel = createViewModel()
@@ -119,7 +145,15 @@ class SettingsViewModelTest {
             val collectJob = launch { viewModel.currentCurrency.collect {} }
             advanceUntilIdle()
 
-            assertEquals(Currency.EUR, viewModel.currentCurrency.value)
+            assertEquals(
+                SettingsCurrencyUiModel(
+                    code = "EUR",
+                    nameRes = Currency.EUR.getNameRes(),
+                    symbol = "€",
+                    codeWithSymbol = "EUR (€)"
+                ),
+                viewModel.currentCurrency.value
+            )
             collectJob.cancel()
         }
 
@@ -130,6 +164,27 @@ class SettingsViewModelTest {
             val viewModel = createViewModel()
             // Don't advance — check initial value
             assertNull(viewModel.currentCurrency.value)
+        }
+
+        @Test
+        fun `re-maps currentCurrency when app language changes`() = runTest(testDispatcher) {
+            val languageFlow = MutableStateFlow<String?>("en")
+            every { localeProvider.getCurrentLocale() } returns Locale.US
+            every { getUserDefaultCurrencyUseCase() } returns flowOf("USD")
+            every { getAppLanguageUseCase() } returns languageFlow
+
+            val viewModel = createViewModel()
+            val collectJob = launch { viewModel.currentCurrency.collect {} }
+            advanceUntilIdle()
+
+            assertEquals("$", viewModel.currentCurrency.value?.symbol)
+
+            every { localeProvider.getCurrentLocale() } returns Locale.forLanguageTag("es-ES")
+            languageFlow.value = "es"
+            advanceUntilIdle()
+
+            assertEquals("US$", viewModel.currentCurrency.value?.symbol)
+            collectJob.cancel()
         }
     }
 

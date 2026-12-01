@@ -1,5 +1,6 @@
 package es.pedrazamiguez.splittrip.features.settings.presentation.data
 
+import es.pedrazamiguez.splittrip.core.designsystem.extension.getNameRes
 import es.pedrazamiguez.splittrip.core.designsystem.icon.TablerIcons
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.ChartBar
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CreditCard
@@ -8,6 +9,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.InfoCircle
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Shield
 import es.pedrazamiguez.splittrip.domain.enums.Currency
 import es.pedrazamiguez.splittrip.features.settings.R
+import es.pedrazamiguez.splittrip.features.settings.presentation.model.SettingsCurrencyUiModel
 import es.pedrazamiguez.splittrip.features.settings.presentation.model.SettingsItemModel
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -42,7 +44,12 @@ class SettingsDataTest {
         onNotificationsClick = { notificationsClickCount++ },
         onNotificationSwitchToggle = { notificationSwitchToggleCount++ },
         hasNotificationPermission = true,
-        currentCurrency = Currency.EUR,
+        currentCurrency = SettingsCurrencyUiModel(
+            code = "EUR",
+            nameRes = Currency.EUR.getNameRes(),
+            symbol = "€",
+            codeWithSymbol = "EUR (€)"
+        ),
         onDefaultCurrencyClick = { defaultCurrencyClickCount++ },
         currentLanguageCode = "en",
         onLanguageClick = { languageClickCount++ },
