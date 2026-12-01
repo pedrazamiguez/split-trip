@@ -789,8 +789,8 @@ class AddExpenseSplitUiMapperTest {
                 subunits = subunits,
                 shares = shares,
                 availableSplitTypes = listOf(
-                    SplitTypeUiModel(id = SplitType.EQUAL.name, displayName = "Equal", isSelected = true),
-                    SplitTypeUiModel(id = SplitType.PERCENT.name, displayName = "Percent", isSelected = false)
+                    SplitTypeUiModel(id = SplitType.EQUAL.name, displayText = "Equal"),
+                    SplitTypeUiModel(id = SplitType.PERCENT.name, displayText = "Percent")
                 ),
                 currencyCode = "EUR"
             )

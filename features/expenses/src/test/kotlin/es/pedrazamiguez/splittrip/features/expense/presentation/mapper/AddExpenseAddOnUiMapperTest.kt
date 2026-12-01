@@ -79,7 +79,7 @@ class AddExpenseAddOnUiMapperTest {
         val localeProvider = mockk<LocaleProvider>()
         val resourceProvider = mockk<ResourceProvider>(relaxed = true)
         val formattingHelper = FormattingHelper(localeProvider)
-        val optionsMapper = AddExpenseOptionsUiMapper(resourceProvider)
+        val optionsMapper = AddExpenseOptionsUiMapper(resourceProvider, formattingHelper)
         val addOn = AddOn(
             id = "addon-1",
             type = AddOnType.FEE,
@@ -109,7 +109,7 @@ class AddExpenseAddOnUiMapperTest {
         val localeProvider = mockk<LocaleProvider>()
         val resourceProvider = mockk<ResourceProvider>(relaxed = true)
         val formattingHelper = FormattingHelper(localeProvider)
-        val optionsMapper = AddExpenseOptionsUiMapper(resourceProvider)
+        val optionsMapper = AddExpenseOptionsUiMapper(resourceProvider, formattingHelper)
         val addOn = AddOn(
             id = "addon-2",
             type = AddOnType.TIP,
@@ -139,7 +139,7 @@ class AddExpenseAddOnUiMapperTest {
         val localeProvider = mockk<LocaleProvider>()
         val resourceProvider = mockk<ResourceProvider>(relaxed = true)
         val formattingHelper = FormattingHelper(localeProvider)
-        val optionsMapper = AddExpenseOptionsUiMapper(resourceProvider)
+        val optionsMapper = AddExpenseOptionsUiMapper(resourceProvider, formattingHelper)
         every { localeProvider.getCurrentLocale() } returns Locale.forLanguageTag("es-ES")
 
         val usdUi = CurrencyUiModel(code = "USD", displayText = "USD ($)", decimalDigits = 2)
