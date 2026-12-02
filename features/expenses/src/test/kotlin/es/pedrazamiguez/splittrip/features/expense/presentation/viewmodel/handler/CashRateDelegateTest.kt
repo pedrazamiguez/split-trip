@@ -6,6 +6,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.Forma
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.CurrencyUiModel
 import es.pedrazamiguez.splittrip.domain.model.CashRatePreview
 import es.pedrazamiguez.splittrip.domain.model.CashRatePreviewResult
+import es.pedrazamiguez.splittrip.domain.model.CashTranche
 import es.pedrazamiguez.splittrip.domain.model.CashTranchePreview
 import es.pedrazamiguez.splittrip.domain.service.impl.ExpenseCalculatorServiceImpl
 import es.pedrazamiguez.splittrip.domain.service.split.impl.SplitPreviewServiceImpl
@@ -20,9 +21,12 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import java.math.BigDecimal
 import java.time.LocalDateTime
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -248,5 +252,84 @@ class CashRateDelegateTest {
         assertTrue(result.isGroupAmountValid)
         assertTrue(result.isNoCashAvailable)
         assertFalse(result.isInsufficientCash)
+    }
+
+    @Test
+    fun `fetchCashRate skips request when selectedPaymentMethod is not CASH`() = runTest {
+        val nonCashState = foreignCashState.copy(
+            selectedPaymentMethod = PaymentMethodUiModel("DEBIT_CARD", "Debit Card")
+        )
+        uiState.value = nonCashState
+
+        delegate.setup(uiState, this)
+        delegate.fetchCashRate()
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) {
+            previewCashExchangeRateUseCase(any(), any(), any(), any(), any(), any(), any(), any())
+        }
+        assertEquals(nonCashState, uiState.value)
+    }
+
+    @Test
+    fun `fetchCashRate ignores stale async result when payment method switches away from CASH while in-flight`() =
+        runTest {
+            val deferred = CompletableDeferred<CashRatePreviewResult>()
+            coEvery {
+                previewCashExchangeRateUseCase(any(), any(), any(), any(), any(), any(), any(), any())
+            } coAnswers { deferred.await() }
+
+            delegate.setup(uiState, this)
+            delegate.fetchCashRate()
+            runCurrent()
+
+            uiState.value = uiState.value.copy(
+                selectedPaymentMethod = PaymentMethodUiModel("DEBIT_CARD", "Debit Card"),
+                displayExchangeRate = "1.09",
+                isExchangeRateValid = true,
+                isGroupAmountValid = true,
+                isExchangeRateLocked = false,
+                isNoCashAvailable = false
+            )
+
+            deferred.complete(CashRatePreviewResult.NoWithdrawals)
+            advanceUntilIdle()
+
+            val state = uiState.value
+            assertFalse(state.isNoCashAvailable)
+            assertTrue(state.isExchangeRateValid)
+            assertTrue(state.isGroupAmountValid)
+            assertEquals("1.09", state.displayExchangeRate)
+            assertFalse(state.isLoadingRate)
+        }
+
+    @Test
+    fun `fetchCashRate forwards originalCashTranches to PreviewCashExchangeRateUseCase`() = runTest {
+        val tranches = listOf(CashTranche("w-1", 5000L))
+        uiState.value = foreignCashState.copy(
+            originalCashTranches = persistentListOf(CashTranche("w-1", 5000L))
+        )
+        coEvery {
+            previewCashExchangeRateUseCase(any(), any(), any(), any(), any(), any(), any(), any())
+        } returns CashRatePreviewResult.Available(
+            CashRatePreview(displayRate = BigDecimal("37.00"), groupAmountCents = 270L)
+        )
+
+        delegate.setup(uiState, this)
+        delegate.fetchCashRate()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) {
+            previewCashExchangeRateUseCase(
+                groupId = any(),
+                sourceCurrency = any(),
+                sourceAmountCents = any(),
+                payerType = any(),
+                payerId = any(),
+                preferredWithdrawalScope = any(),
+                preferredWithdrawalOwnerId = any(),
+                refundedTranches = tranches
+            )
+        }
     }
 }

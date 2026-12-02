@@ -263,6 +263,13 @@
     <string name="expense_review_split_type">Split type</string>
     <string name="expense_review_add_ons">Add-ons</string>
     <string name="expense_review_effective_total">Effective total</string>
+    <string name="expense_review_error_title">Enter a title in the Title step to save this expense.</string>
+    <string name="expense_review_error_amount">Enter a valid amount greater than zero in the Amount step.</string>
+    <string name="expense_review_error_insufficient_cash">Not enough cash available for this amount. Adjust the amount or switch payment method.</string>
+    <string name="expense_review_error_exchange_rate">Enter a valid exchange rate greater than zero in the Rate step.</string>
+    <string name="expense_review_error_group_amount">Enter a valid converted amount greater than zero in the Rate step.</string>
+    <string name="expense_review_error_due_date">Select a due date in the Status step to save this scheduled expense.</string>
+    <string name="expense_review_error_add_ons">Fix invalid add-on amounts in the Add-ons step before saving.</string>
 
     
     <string name="add_on_type_tip">Tip</string>

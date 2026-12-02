@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import es.pedrazamiguez.splittrip.core.designsystem.extension.asString
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.form.FormErrorBanner
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.layout.SectionCard
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.rememberLocale
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.wizard.WizardReviewRow
@@ -28,6 +29,10 @@ fun ReviewStep(
     val locale = rememberLocale()
 
     WizardStepLayout(modifier = modifier) {
+        uiState.reviewValidationError?.let { validationError ->
+            FormErrorBanner(error = validationError)
+        }
+
         SectionCard(
             title = stringResource(R.string.expense_review_title)
         ) {

@@ -14,12 +14,14 @@ import es.pedrazamiguez.splittrip.domain.enums.GroupContext
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.enums.SplitType
 import es.pedrazamiguez.splittrip.domain.exception.InsufficientCashException
 import es.pedrazamiguez.splittrip.domain.model.CashRatePreview
 import es.pedrazamiguez.splittrip.domain.model.CashRatePreviewResult
 import es.pedrazamiguez.splittrip.domain.model.CategorySuggestion
 import es.pedrazamiguez.splittrip.domain.model.Currency
 import es.pedrazamiguez.splittrip.domain.model.DeviceCompatibilityResult
+import es.pedrazamiguez.splittrip.domain.model.Expense
 import es.pedrazamiguez.splittrip.domain.model.ExtractedReceipt
 import es.pedrazamiguez.splittrip.domain.model.ExtractionCapability
 import es.pedrazamiguez.splittrip.domain.model.ExtractionConfidence
@@ -157,6 +159,10 @@ class AddExpenseViewModelTest {
     private lateinit var receiptExtractionService: ReceiptExtractionService
     private lateinit var observeLocalAiModelPackStateUseCase: ObserveLocalAiModelPackStateUseCase
     private lateinit var localAiPackBannerUiMapper: LocalAiPackBannerUiMapper
+
+    private lateinit var getExpenseByIdUseCase: GetExpenseByIdUseCase
+    private lateinit var getContributionByExpenseIdUseCase: GetContributionByExpenseIdUseCase
+    private lateinit var getGroupSubunitsUseCase: GetGroupSubunitsUseCase
 
     private lateinit var configHandler: ConfigEventHandler
     private lateinit var currencyHandler: CurrencyEventHandler
@@ -444,9 +450,9 @@ class AddExpenseViewModelTest {
         )
 
         val updateExpenseUseCase = mockk<UpdateExpenseUseCase>(relaxed = true)
-        val getExpenseByIdUseCase = mockk<GetExpenseByIdUseCase>(relaxed = true)
-        val getContributionByExpenseIdUseCase = mockk<GetContributionByExpenseIdUseCase>(relaxed = true)
-        val getGroupSubunitsUseCase = mockk<GetGroupSubunitsUseCase>(relaxed = true)
+        getExpenseByIdUseCase = mockk(relaxed = true)
+        getContributionByExpenseIdUseCase = mockk(relaxed = true)
+        getGroupSubunitsUseCase = mockk(relaxed = true)
 
         strategyFactory = ExpenseFlowStrategyFactory(
             configEventHandler = configHandler,
@@ -457,7 +463,8 @@ class AddExpenseViewModelTest {
             addExpenseUiMapper = addExpenseUiMapper,
             getMemberProfilesUseCase = getMemberProfilesUseCase,
             getGroupSubunitsUseCase = getGroupSubunitsUseCase,
-            addOnEventHandler = addOnHandler
+            addOnEventHandler = addOnHandler,
+            currencyEventHandler = currencyHandler
         )
 
         viewModel = createViewModel()
@@ -2927,5 +2934,53 @@ class AddExpenseViewModelTest {
             assertNull(localViewModel.uiState.value.localAiPackBanner)
             job.cancel()
         }
+    }
+
+    @Nested
+    inner class EditModePostConfigRace {
+
+        @Test
+        fun `edit mode foreign non-CASH expense stays form-valid when last-used method is CASH with no withdrawals`() =
+            runTest {
+                coEvery { getGroupExpenseConfigUseCase("group-eur", any()) } returns Result.success(configEur)
+                every { getGroupLastUsedCurrencyUseCase("group-eur") } returns flowOf("USD")
+                every { getGroupLastUsedPaymentMethodUseCase("group-eur") } returns flowOf(
+                    listOf(PaymentMethod.CASH.name)
+                )
+                coEvery {
+                    previewCashExchangeRateUseCase(any(), any(), any(), any(), any(), any(), any(), any())
+                } returns CashRatePreviewResult.NoWithdrawals
+                coEvery { getExchangeRateUseCase(any(), any()) } returns null
+
+                val savedRate = BigDecimal("0.9090909091")
+                val expense = Expense(
+                    id = "exp-1",
+                    groupId = "group-eur",
+                    title = "Hotel NYC",
+                    sourceAmount = 11000L,
+                    sourceCurrency = "USD",
+                    groupAmount = 10000L,
+                    groupCurrency = "EUR",
+                    exchangeRate = savedRate,
+                    paymentMethod = PaymentMethod.CREDIT_CARD,
+                    paymentStatus = PaymentStatus.FINISHED,
+                    splitType = SplitType.EQUAL
+                )
+                coEvery { getExpenseByIdUseCase("exp-1") } returns expense
+                coEvery { getContributionByExpenseIdUseCase("group-eur", "exp-1") } returns null
+                coEvery { getGroupSubunitsUseCase("group-eur") } returns emptyList()
+
+                val editViewModel = createViewModel(expenseId = "exp-1")
+                editViewModel.onEvent(AddExpenseUiEvent.LoadGroupConfig("group-eur"))
+                advanceUntilIdle()
+
+                val state = editViewModel.uiState.value
+                assertTrue(state.isFormValid)
+                assertNull(state.reviewValidationError)
+                assertFalse(state.isNoCashAvailable)
+                assertTrue(state.isExchangeRateValid)
+                assertTrue(state.isGroupAmountValid)
+                assertEquals("1.1", state.displayExchangeRate)
+            }
     }
 }

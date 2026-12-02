@@ -16,6 +16,7 @@ import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -53,6 +54,9 @@ class CurrencyEventHandler(
      * Explicit user selections are handled directly in the ViewModel's [onEvent] router.
      */
     private var poolResolvedCallback: ((PayerType, String?) -> Unit)? = null
+
+    /** Tracked coroutine for in-flight non-CASH exchange rate fetch. */
+    private var rateFetchJob: Job? = null
 
     override fun bind(
         stateFlow: MutableStateFlow<AddExpenseUiState>,
@@ -114,13 +118,20 @@ class CurrencyEventHandler(
     private fun dispatchCurrencySideEffects(isForeign: Boolean, isCash: Boolean) {
         if (isForeign) {
             if (isCash) {
+                rateFetchJob?.cancel()
+                rateFetchJob = null
                 withdrawalPoolSelectionDelegate.clearPoolState(_uiState)
                 fetchPoolsIfNeeded()
             } else {
-                fetchRate()
+                fetchRate(isUserInitiated = true)
             }
         } else if (isCash) {
+            rateFetchJob?.cancel()
+            rateFetchJob = null
             fetchPoolsIfNeeded()
+        } else {
+            rateFetchJob?.cancel()
+            rateFetchJob = null
         }
     }
 
@@ -196,8 +207,9 @@ class CurrencyEventHandler(
         }
     }
 
-    fun fetchRate() {
+    fun fetchRate(isUserInitiated: Boolean = false) {
         val state = _uiState.value
+        if (state.isEditMode && !isUserInitiated) return
         val groupCurrency = state.groupCurrency
         val selectedCurrency = state.selectedCurrency
 
@@ -209,31 +221,15 @@ class CurrencyEventHandler(
         val requestedBaseCode = groupCurrency.code
         val requestedTargetCode = selectedCurrency.code
 
-        scope.launch {
+        rateFetchJob?.cancel()
+        rateFetchJob = scope.launch {
             _uiState.update { it.copy(isLoadingRate = true) }
 
-            try {
-                val rateResult = getExchangeRateUseCase(
+            val rateResult = try {
+                getExchangeRateUseCase(
                     baseCurrencyCode = requestedBaseCode,
                     targetCurrencyCode = requestedTargetCode
                 )
-
-                var applied = false
-                _uiState.update { current ->
-                    applied = current.groupCurrency?.code == requestedBaseCode &&
-                        current.selectedCurrency?.code == requestedTargetCode
-                    current.updateRateResult(
-                        requestedBaseCode = requestedBaseCode,
-                        requestedTargetCode = requestedTargetCode,
-                        rateResult = rateResult,
-                        isError = rateResult == null
-                    )
-                }
-
-                recalculateForward()
-                if (applied) {
-                    emitRateFetchOutcome(rateResult)
-                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -241,23 +237,45 @@ class CurrencyEventHandler(
                     e,
                     "Failed to fetch exchange rate for $requestedBaseCode -> $requestedTargetCode"
                 )
-                var applied = false
-                _uiState.update { current ->
-                    applied = current.groupCurrency?.code == requestedBaseCode &&
-                        current.selectedCurrency?.code == requestedTargetCode
-                    current.updateRateResult(
-                        requestedBaseCode = requestedBaseCode,
-                        requestedTargetCode = requestedTargetCode,
-                        rateResult = null,
-                        isError = true
-                    )
-                }
+                null
+            }
+
+            val applied = applyRateFetchResult(
+                requestedBaseCode = requestedBaseCode,
+                requestedTargetCode = requestedTargetCode,
+                isUserInitiated = isUserInitiated,
+                rateResult = rateResult
+            )
+            if (applied) {
                 recalculateForward()
-                if (applied) {
-                    emitRateFetchOutcome(null)
-                }
+                emitRateFetchOutcome(rateResult)
             }
         }
+    }
+
+    private fun applyRateFetchResult(
+        requestedBaseCode: String,
+        requestedTargetCode: String,
+        isUserInitiated: Boolean,
+        rateResult: ExchangeRateWithStaleness?
+    ): Boolean {
+        var applied = false
+        _uiState.update { current ->
+            val isEligible = current.groupCurrency?.code == requestedBaseCode &&
+                current.selectedCurrency?.code == requestedTargetCode &&
+                !current.isExchangeRateLocked &&
+                (!current.isEditMode || isUserInitiated)
+            applied = isEligible
+            if (isEligible) {
+                current.updateRateResult(
+                    rateResult = rateResult,
+                    isError = rateResult == null
+                )
+            } else {
+                current.copy(isLoadingRate = false)
+            }
+        }
+        return applied
     }
 
     private suspend fun emitRateFetchOutcome(rateResult: ExchangeRateWithStaleness?) {
@@ -298,6 +316,8 @@ class CurrencyEventHandler(
     }
 
     private fun switchToCashPayment(isForeign: Boolean, isGroupPocket: Boolean) {
+        rateFetchJob?.cancel()
+        rateFetchJob = null
         if (isForeign && isGroupPocket) {
             // GROUP pocket CASH: save current rate, lock fields, then probe pools.
             _uiState.update {
@@ -340,7 +360,7 @@ class CurrencyEventHandler(
                 _uiState.update { it.copy(displayExchangeRate = savedRate, preCashExchangeRate = null) }
                 recalculateForward()
             } else {
-                fetchRate()
+                fetchRate(isUserInitiated = true)
             }
         }
     }
@@ -439,6 +459,30 @@ class CurrencyEventHandler(
         }
     }
 
+    /**
+     * Loads withdrawal pools and cash rate/tranche previews synchronously (suspending) for an
+     * active CASH expense in edit mode, without triggering [poolResolvedCallback] so the
+     * edited expense's persisted splits and subunit mode are never overwritten.
+     */
+    suspend fun loadCashPoolsForEdit() {
+        if (!isCashPaymentMethod()) return
+        val state = _uiState.value
+        val groupId = state.loadedGroupId ?: return
+        val currency = state.selectedCurrency?.code ?: return
+        var poolResolved = false
+        withdrawalPoolSelectionDelegate.suspendFetchPools(
+            groupId = groupId,
+            currency = currency,
+            payerType = currentPayerType(),
+            payerId = currentPayerId(),
+            stateFlow = _uiState,
+            onPoolResolved = { poolResolved = true }
+        )
+        if (poolResolved && isCashPaymentMethod()) {
+            cashRateDelegate.suspendFetchCashRate()
+        }
+    }
+
     internal fun fetchPoolsIfNeeded() {
         val state = _uiState.value
         val groupId = state.loadedGroupId ?: return
@@ -505,16 +549,9 @@ class CurrencyEventHandler(
     }
 
     private fun AddExpenseUiState.updateRateResult(
-        requestedBaseCode: String,
-        requestedTargetCode: String,
         rateResult: ExchangeRateWithStaleness?,
         isError: Boolean
     ): AddExpenseUiState {
-        if (groupCurrency?.code != requestedBaseCode ||
-            selectedCurrency?.code != requestedTargetCode
-        ) {
-            return copy(isLoadingRate = false)
-        }
         val rateStr = rateResult?.rate?.stripTrailingZeros()?.toPlainString() ?: displayExchangeRate
         val isValid = CurrencyConverter.isPositiveAmount(rateStr) && !isError
         return copy(

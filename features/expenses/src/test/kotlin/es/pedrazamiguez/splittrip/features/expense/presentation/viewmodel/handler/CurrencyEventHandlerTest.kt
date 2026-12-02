@@ -28,6 +28,7 @@ import io.mockk.mockk
 import java.math.BigDecimal
 import java.util.Locale
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -417,8 +418,8 @@ class CurrencyEventHandlerTest {
 
         @Test
         fun `switching to CASH saves current rate and locks exchange rate`() = runTest {
-            // Given: user has a custom rate of "35.5"
-            uiState.value = nonCashForeignState
+            // Given: user had a custom rate of "35.5" and FormEventHandler updates method to CASH
+            uiState.value = nonCashForeignState.copy(selectedPaymentMethod = cashPaymentMethod)
             coEvery {
                 previewCashExchangeRateUseCase(any(), any(), any(), any(), any())
             } returns CashRatePreviewResult.Available(
@@ -491,8 +492,8 @@ class CurrencyEventHandlerTest {
 
         @Test
         fun `round trip CASH and back preserves original custom rate`() = runTest {
-            // Given: user has a custom rate of "35.5" on DEBIT_CARD
-            uiState.value = nonCashForeignState
+            // Given: user had a custom rate of "35.5" and FormEventHandler switches to CASH
+            uiState.value = nonCashForeignState.copy(selectedPaymentMethod = cashPaymentMethod)
             coEvery {
                 previewCashExchangeRateUseCase(any(), any(), any(), any(), any())
             } returns CashRatePreviewResult.Available(
@@ -595,8 +596,8 @@ class CurrencyEventHandlerTest {
 
         @Test
         fun `CASH with isGroupPocket true locks exchange rate and fetches cash rate`() = runTest {
-            // Given: user has a custom rate of "35.5"
-            uiState.value = nonCashForeignState
+            // Given: user had a custom rate of "35.5" and FormEventHandler switches to CASH
+            uiState.value = nonCashForeignState.copy(selectedPaymentMethod = cashPaymentMethod)
             coEvery {
                 previewCashExchangeRateUseCase(any(), any(), any(), any(), any())
             } returns CashRatePreviewResult.Available(
@@ -1083,5 +1084,127 @@ class CurrencyEventHandlerTest {
             advanceUntilIdle()
             assertFalse(uiState.value.isNoCashAvailable)
         }
+
+        @Test
+        fun `fetchRate with default isUserInitiated = false does not overwrite saved rate in edit mode`() =
+            runTest {
+                uiState.value = nonCashForeignState.copy(
+                    isEditMode = true,
+                    displayExchangeRate = "35.5",
+                    isExchangeRateValid = true
+                )
+                handler.bind(uiState, actions, this)
+
+                handler.fetchRate()
+                advanceUntilIdle()
+
+                coVerify(exactly = 0) { getExchangeRateUseCase(any(), any()) }
+                assertEquals("35.5", uiState.value.displayExchangeRate)
+                assertTrue(uiState.value.isExchangeRateValid)
+            }
+
+        @Test
+        fun `fetchRate with isUserInitiated = true updates rate in edit mode when explicitly requested`() =
+            runTest {
+                val usdCurrency = CurrencyUiModel(code = "USD", displayText = "USD ($)", decimalDigits = 2)
+                uiState.value = nonCashForeignState.copy(
+                    isEditMode = true,
+                    availableCurrencies = persistentListOf(eurCurrency, thbCurrency, usdCurrency),
+                    displayExchangeRate = "35.5"
+                )
+                coEvery {
+                    getExchangeRateUseCase(baseCurrencyCode = "EUR", targetCurrencyCode = "USD")
+                } returns ExchangeRateWithStaleness(rate = BigDecimal("1.12"), isStale = false)
+                handler.bind(uiState, actions, this)
+
+                handler.handleCurrencySelected("USD") {}
+                advanceUntilIdle()
+
+                coVerify(exactly = 1) { getExchangeRateUseCase("EUR", "USD") }
+                assertEquals("1.12", uiState.value.displayExchangeRate)
+            }
+
+        @Test
+        fun `stale fetchRate after switching to CASH does not overwrite locked cash state or recalculate forward`() =
+            runTest {
+                val emittedActions = mutableListOf<AddExpenseUiAction>()
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                    actions.collect { emittedActions.add(it) }
+                }
+                val deferred = CompletableDeferred<ExchangeRateWithStaleness?>()
+                uiState.value = nonCashForeignState.copy(
+                    displayExchangeRate = "35.5",
+                    calculatedGroupAmount = "28.17",
+                    isExchangeRateValid = true
+                )
+                coEvery {
+                    getExchangeRateUseCase(baseCurrencyCode = "EUR", targetCurrencyCode = "THB")
+                } coAnswers { deferred.await() }
+                handler.bind(uiState, actions, this)
+
+                handler.fetchRate(isUserInitiated = true)
+                runCurrent()
+
+                // Simulate user switching to CASH (rate locked to 37.0) before fetchRate resolves
+                uiState.value = uiState.value.copy(
+                    selectedPaymentMethod = cashPaymentMethod,
+                    isExchangeRateLocked = true,
+                    displayExchangeRate = "37.0",
+                    calculatedGroupAmount = "27.03",
+                    isExchangeRateValid = true
+                )
+
+                deferred.complete(null)
+                advanceUntilIdle()
+
+                assertEquals("37.0", uiState.value.displayExchangeRate)
+                assertTrue(uiState.value.isExchangeRateValid)
+                assertFalse(uiState.value.isLoadingRate)
+                assertTrue(emittedActions.none { it is AddExpenseUiAction.ShowError })
+            }
+
+        @Test
+        fun `loadCashPoolsForEdit resolves pools and cash rate without invoking poolResolvedCallback`() =
+            runTest {
+                var poolCallbackInvoked = false
+                uiState.value = cashForeignState.copy(sourceAmount = "100")
+                coEvery {
+                    withdrawalPoolSelectionDelegate.suspendFetchPools(
+                        groupId = "group-1",
+                        currency = "THB",
+                        payerType = any(),
+                        payerId = any(),
+                        stateFlow = uiState,
+                        onPoolResolved = any()
+                    )
+                } coAnswers {
+                    arg<() -> Unit>(5).invoke()
+                }
+                coEvery {
+                    previewCashExchangeRateUseCase(any(), any(), any(), any(), any(), any(), any(), any())
+                } returns CashRatePreviewResult.Available(
+                    CashRatePreview(displayRate = BigDecimal("37.0"), groupAmountCents = 270L)
+                )
+
+                handler.bind(uiState, actions, this)
+                handler.setOnPoolResolvedCallback { _, _ -> poolCallbackInvoked = true }
+
+                handler.loadCashPoolsForEdit()
+
+                coVerify(exactly = 1) {
+                    withdrawalPoolSelectionDelegate.suspendFetchPools(
+                        groupId = "group-1",
+                        currency = "THB",
+                        payerType = any(),
+                        payerId = any(),
+                        stateFlow = uiState,
+                        onPoolResolved = any()
+                    )
+                }
+                coVerify(exactly = 1) {
+                    previewCashExchangeRateUseCase(any(), any(), any(), any(), any(), any(), any(), any())
+                }
+                assertFalse(poolCallbackInvoked)
+            }
     }
 }

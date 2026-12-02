@@ -4,12 +4,14 @@ import es.pedrazamiguez.splittrip.domain.constant.DomainConstants
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.model.CashRatePreview
 import es.pedrazamiguez.splittrip.domain.model.CashRatePreviewResult
+import es.pedrazamiguez.splittrip.domain.model.CashTranche
 import es.pedrazamiguez.splittrip.domain.model.CashTranchePreview
 import es.pedrazamiguez.splittrip.domain.model.CashWithdrawal
 import es.pedrazamiguez.splittrip.domain.repository.CashWithdrawalRepository
 import es.pedrazamiguez.splittrip.domain.service.ExchangeRateCalculationService
 import es.pedrazamiguez.splittrip.domain.service.ExpenseCalculatorService
 import es.pedrazamiguez.splittrip.domain.usecase.expense.PreviewCashExchangeRateUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.expense.support.CashWithdrawalRefundMerger
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -19,6 +21,8 @@ class PreviewCashExchangeRateUseCaseImpl(
     private val exchangeRateCalculationService: ExchangeRateCalculationService
 ) : PreviewCashExchangeRateUseCase {
 
+    // Override inherits default parameters from PreviewCashExchangeRateUseCase interface
+    @Suppress("LongParameterList")
     override suspend operator fun invoke(
         groupId: String,
         sourceCurrency: String,
@@ -26,9 +30,10 @@ class PreviewCashExchangeRateUseCaseImpl(
         payerType: PayerType,
         payerId: String?,
         preferredWithdrawalScope: PayerType?,
-        preferredWithdrawalOwnerId: String?
+        preferredWithdrawalOwnerId: String?,
+        refundedTranches: List<CashTranche>
     ): CashRatePreviewResult {
-        val withdrawals = if (preferredWithdrawalScope != null) {
+        val dbWithdrawals = if (preferredWithdrawalScope != null) {
             cashWithdrawalRepository.getAvailableWithdrawalsByExactScope(
                 groupId = groupId,
                 currency = sourceCurrency,
@@ -43,6 +48,37 @@ class PreviewCashExchangeRateUseCaseImpl(
                 payerId
             )
         }
+
+        val refundByWithdrawalId = CashWithdrawalRefundMerger.sumRefundsByWithdrawalId(refundedTranches)
+        val withdrawals = if (refundByWithdrawalId.isNotEmpty()) {
+            val refundedWithdrawals = cashWithdrawalRepository.getWithdrawalsByIds(
+                refundByWithdrawalId.keys.toList()
+            )
+            if (preferredWithdrawalScope != null) {
+                CashWithdrawalRefundMerger.mergeForExactScope(
+                    availableWithdrawals = dbWithdrawals,
+                    refundedWithdrawals = refundedWithdrawals,
+                    refundByWithdrawalId = refundByWithdrawalId,
+                    groupId = groupId,
+                    currency = sourceCurrency,
+                    scope = preferredWithdrawalScope,
+                    scopeOwnerId = preferredWithdrawalOwnerId
+                )
+            } else {
+                CashWithdrawalRefundMerger.mergeForPriorityScope(
+                    availableWithdrawals = dbWithdrawals,
+                    refundedWithdrawals = refundedWithdrawals,
+                    refundByWithdrawalId = refundByWithdrawalId,
+                    groupId = groupId,
+                    currency = sourceCurrency,
+                    payerType = payerType,
+                    payerId = payerId
+                )
+            }
+        } else {
+            dbWithdrawals
+        }
+
         if (withdrawals.isEmpty()) return CashRatePreviewResult.NoWithdrawals
         if (sourceAmountCents <= 0) return previewWithoutAmount(withdrawals)
         return previewWithAmount(sourceAmountCents, withdrawals)

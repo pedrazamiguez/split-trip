@@ -263,6 +263,13 @@
     <string name="expense_review_split_type">Tipo de reparto</string>
     <string name="expense_review_add_ons">Extras</string>
     <string name="expense_review_effective_total">Total resultante</string>
+    <string name="expense_review_error_title">Introduce un título en el paso Título para guardar este gasto.</string>
+    <string name="expense_review_error_amount">Introduce un importe válido mayor que cero en el paso Importe.</string>
+    <string name="expense_review_error_insufficient_cash">No hay suficiente efectivo disponible para este importe. Ajusta el importe o cambia el método de pago.</string>
+    <string name="expense_review_error_exchange_rate">Introduce un tipo de cambio válido mayor que cero en el paso Tipo.</string>
+    <string name="expense_review_error_group_amount">Introduce un importe convertido válido mayor que cero en el paso Tipo.</string>
+    <string name="expense_review_error_due_date">Selecciona una fecha de vencimiento en el paso Estado para guardar este gasto programado.</string>
+    <string name="expense_review_error_add_ons">Corrige los importes no válidos en el paso Extras antes de guardar.</string>
 
     
     <string name="add_on_type_tip">Propina</string>

@@ -1,10 +1,13 @@
 package es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handler
 
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.CurrencyUiModel
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.SubunitOptionUiModel
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
+import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.model.WithdrawalPoolOption
 import es.pedrazamiguez.splittrip.domain.usecase.expense.GetAvailableWithdrawalPoolsUseCase
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AddExpenseOptionsUiMapper
+import es.pedrazamiguez.splittrip.features.expense.presentation.model.PaymentMethodUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.WithdrawalPoolOptionUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.AddExpenseUiState
 import io.mockk.coEvery
@@ -13,11 +16,13 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -59,6 +64,18 @@ class WithdrawalPoolSelectionDelegateTest {
         ownerId = "sub-1",
         displayLabel = "Alpha cash"
     )
+    private val cashMethod = PaymentMethodUiModel(id = PaymentMethod.CASH.name, displayText = "Cash")
+    private val eurCurrency = CurrencyUiModel(code = "EUR", displayText = "EUR (€)", decimalDigits = 2)
+    private val usdCurrency = CurrencyUiModel(code = "USD", displayText = "USD ($)", decimalDigits = 2)
+
+    private fun cashState(
+        loadedGroupId: String? = "group-1",
+        selectedCurrency: CurrencyUiModel? = eurCurrency
+    ) = AddExpenseUiState(
+        loadedGroupId = loadedGroupId,
+        selectedCurrency = selectedCurrency,
+        selectedPaymentMethod = cashMethod
+    )
 
     @BeforeEach
     fun setUp() {
@@ -79,11 +96,11 @@ class WithdrawalPoolSelectionDelegateTest {
         @Test
         fun `when use case returns empty list - clears pool state and invokes callback`() =
             runTest(testDispatcher) {
-                val stateFlow = MutableStateFlow(AddExpenseUiState())
+                val stateFlow = MutableStateFlow(cashState())
                 var callbackInvoked = false
 
                 coEvery {
-                    getAvailableWithdrawalPoolsUseCase(any(), any(), any(), any(), any())
+                    getAvailableWithdrawalPoolsUseCase(any(), any(), any(), any(), any(), any())
                 } returns emptyList()
 
                 every {
@@ -109,11 +126,11 @@ class WithdrawalPoolSelectionDelegateTest {
         @Test
         fun `when use case returns single pool - auto-selects silently and invokes callback`() =
             runTest(testDispatcher) {
-                val stateFlow = MutableStateFlow(AddExpenseUiState())
+                val stateFlow = MutableStateFlow(cashState())
                 var callbackInvoked = false
 
                 coEvery {
-                    getAvailableWithdrawalPoolsUseCase(any(), any(), any(), any(), any())
+                    getAvailableWithdrawalPoolsUseCase(any(), any(), any(), any(), any(), any())
                 } returns listOf(groupPoolDomain)
 
                 every {
@@ -140,11 +157,11 @@ class WithdrawalPoolSelectionDelegateTest {
         @Test
         fun `when use case returns multiple pools - populates list, pre-selects first, invokes callback`() =
             runTest(testDispatcher) {
-                val stateFlow = MutableStateFlow(AddExpenseUiState())
+                val stateFlow = MutableStateFlow(cashState())
                 var callbackInvoked = false
 
                 coEvery {
-                    getAvailableWithdrawalPoolsUseCase(any(), any(), any(), any(), any())
+                    getAvailableWithdrawalPoolsUseCase(any(), any(), any(), any(), any(), any())
                 } returns listOf(groupPoolDomain, userPoolDomain)
 
                 every {
@@ -174,7 +191,7 @@ class WithdrawalPoolSelectionDelegateTest {
         fun `when use case throws - clears pool state without invoking callback`() =
             runTest(testDispatcher) {
                 val stateFlow = MutableStateFlow(
-                    AddExpenseUiState(
+                    cashState().copy(
                         selectedWithdrawalPool = groupPoolUi,
                         availableWithdrawalPools = listOf(groupPoolUi, userPoolUi).toImmutableList()
                     )
@@ -182,7 +199,7 @@ class WithdrawalPoolSelectionDelegateTest {
                 var callbackInvoked = false
 
                 coEvery {
-                    getAvailableWithdrawalPoolsUseCase(any(), any(), any(), any(), any())
+                    getAvailableWithdrawalPoolsUseCase(any(), any(), any(), any(), any(), any())
                 } throws RuntimeException("network error")
 
                 delegate.fetchPools(
@@ -206,7 +223,7 @@ class WithdrawalPoolSelectionDelegateTest {
             runTest(testDispatcher) {
                 val subunitOption = SubunitOptionUiModel(id = "sub-1", name = "Alpha")
                 val stateFlow = MutableStateFlow(
-                    AddExpenseUiState(
+                    cashState().copy(
                         contributionSubunitOptions = listOf(subunitOption).toImmutableList()
                     )
                 )
@@ -249,6 +266,107 @@ class WithdrawalPoolSelectionDelegateTest {
                 // Single subunit pool → auto-selected without showing the selector widget
                 assertEquals(subunitPoolUi, stateFlow.value.selectedWithdrawalPool)
                 assertTrue(stateFlow.value.availableWithdrawalPools.isEmpty())
+            }
+
+        @Test
+        fun `when selectedPaymentMethod is not CASH - does not call use case or invoke callback`() =
+            runTest(testDispatcher) {
+                val stateFlow = MutableStateFlow(
+                    cashState().copy(
+                        selectedPaymentMethod = PaymentMethodUiModel("CREDIT_CARD", "Credit Card")
+                    )
+                )
+                var callbackInvoked = false
+
+                delegate.fetchPools(
+                    groupId = "group-1",
+                    currency = "EUR",
+                    payerType = PayerType.GROUP,
+                    payerId = "user-1",
+                    scope = testScope,
+                    stateFlow = stateFlow,
+                    onPoolResolved = { callbackInvoked = true }
+                )
+                advanceUntilIdle()
+
+                coVerify(exactly = 0) {
+                    getAvailableWithdrawalPoolsUseCase(any(), any(), any(), any(), any(), any())
+                }
+                assertFalse(callbackInvoked)
+            }
+
+        @Test
+        fun `when payment method leaves CASH while fetch is in-flight - ignores stale pools and skips callback`() =
+            runTest(testDispatcher) {
+                val stateFlow = MutableStateFlow(cashState())
+                val deferred = CompletableDeferred<List<WithdrawalPoolOption>>()
+                var callbackInvoked = false
+
+                coEvery {
+                    getAvailableWithdrawalPoolsUseCase(any(), any(), any(), any(), any(), any())
+                } coAnswers { deferred.await() }
+
+                every {
+                    addExpenseOptionsMapper.mapWithdrawalPoolOptions(listOf(groupPoolDomain), any())
+                } returns listOf(groupPoolUi).toImmutableList()
+
+                delegate.fetchPools(
+                    groupId = "group-1",
+                    currency = "EUR",
+                    payerType = PayerType.GROUP,
+                    payerId = "user-1",
+                    scope = testScope,
+                    stateFlow = stateFlow,
+                    onPoolResolved = { callbackInvoked = true }
+                )
+                testScope.runCurrent()
+
+                stateFlow.value = stateFlow.value.copy(
+                    selectedPaymentMethod = PaymentMethodUiModel("DEBIT_CARD", "Debit Card")
+                )
+
+                deferred.complete(listOf(groupPoolDomain))
+                testScope.advanceUntilIdle()
+
+                assertTrue(stateFlow.value.availableWithdrawalPools.isEmpty())
+                assertNull(stateFlow.value.selectedWithdrawalPool)
+                assertFalse(callbackInvoked)
+            }
+
+        @Test
+        fun `when currency changes while fetch is in-flight - ignores stale pools and skips callback`() =
+            runTest(testDispatcher) {
+                val stateFlow = MutableStateFlow(cashState(selectedCurrency = eurCurrency))
+                val deferred = CompletableDeferred<List<WithdrawalPoolOption>>()
+                var callbackInvoked = false
+
+                coEvery {
+                    getAvailableWithdrawalPoolsUseCase(any(), any(), any(), any(), any(), any())
+                } coAnswers { deferred.await() }
+
+                every {
+                    addExpenseOptionsMapper.mapWithdrawalPoolOptions(listOf(groupPoolDomain), any())
+                } returns listOf(groupPoolUi).toImmutableList()
+
+                delegate.fetchPools(
+                    groupId = "group-1",
+                    currency = "EUR",
+                    payerType = PayerType.GROUP,
+                    payerId = "user-1",
+                    scope = testScope,
+                    stateFlow = stateFlow,
+                    onPoolResolved = { callbackInvoked = true }
+                )
+                testScope.runCurrent()
+
+                stateFlow.value = stateFlow.value.copy(selectedCurrency = usdCurrency)
+
+                deferred.complete(listOf(groupPoolDomain))
+                testScope.advanceUntilIdle()
+
+                assertTrue(stateFlow.value.availableWithdrawalPools.isEmpty())
+                assertNull(stateFlow.value.selectedWithdrawalPool)
+                assertFalse(callbackInvoked)
             }
     }
 
