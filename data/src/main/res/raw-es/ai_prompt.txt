@@ -16,7 +16,7 @@ Campos a extraer:
 - "title": Descripción breve en español de lo comprado, máximo estricto de 4 palabras, o null si es completamente indeterminable. Para transporte, incluye origen y destino cuando estén disponibles (ej. "Tren Sevilla-Madrid", "Vuelo a Barcelona"). Para otras compras, describe lo adquirido (ej. "Cena en restaurante", "Compra de supermercado"). Sin frases completas.
 - "category": Debe ser una de: TRANSPORT, FOOD, LODGING, HOME, HEALTH_PERSONAL_CARE, ACTIVITIES, INSURANCE, ENTERTAINMENT, SHOPPING, OTHER. Usa "OTHER" si no está claro. Debe coincidir con la categoría padre exacta de "subcategory" cuando "subcategory" no sea null.
 - "subcategory": Subcategoría opcional de la taxonomía permitida perteneciente a "category", o null si no está claro o ninguna encaja. Nunca inventes valores fuera de la lista.
-- "paymentMethod": Debe ser uno de: CASH, BIZUM, PIX, CREDIT_CARD, DEBIT_CARD, BANK_TRANSFER, PAYPAL, VENMO, ALIPAY, WECHAT_PAY, OTHER, o null si no aparece en el recibo. Usa "OTHER" únicamente cuando el recibo indique explícitamente un método de pago que no esté en esta lista; nunca adivines "CREDIT_CARD" si falta.
+- "paymentMethod": Debe ser uno de: CASH, BIZUM, PIX, CREDIT_CARD, DEBIT_CARD, BANK_TRANSFER, DIRECT_DEBIT, PAYPAL, VENMO, ALIPAY, WECHAT_PAY, OTHER, o null si no aparece en el recibo. Usa "OTHER" únicamente cuando el recibo indique explícitamente un método de pago que no esté en esta lista; nunca adivines "CREDIT_CARD" si falta.
 - "notes": Identificadores o metadatos relevantes (fechas de viaje/evento/visita, código de reserva, ID de reserva, localizador, ID de ticket, asientos, número de vuelo o tren, número de referencia), o null si no hay ninguno.
 
 Subcategorías permitidas por categoría:

@@ -125,6 +125,7 @@
     <string name="payment_method_credit_card">Tarheta de crédito</string>
     <string name="payment_method_debit_card">Tarheta de débito</string>
     <string name="payment_method_bank_transfer">Trâfferençia</string>
+    <string name="payment_method_direct_debit">Domiçiliao</string>
     <string name="payment_method_paypal">PayPâh</string>
     <string name="payment_method_venmo">Bêmmo</string>
     <string name="payment_method_alipay">Alipay</string>

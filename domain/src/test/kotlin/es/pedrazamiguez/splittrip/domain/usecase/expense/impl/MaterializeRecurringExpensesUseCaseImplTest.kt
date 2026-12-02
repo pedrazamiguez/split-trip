@@ -312,4 +312,35 @@ class MaterializeRecurringExpensesUseCaseImplTest {
         assertTrue(expenses.all { it.lastMaterializedAt == null })
         assertNull(expenses.first().recurringSourceExpenseId)
     }
+
+    @Test
+    fun `materializes recurring template paid by DIRECT_DEBIT`() = runTest {
+        val anchor = LocalDateTime.of(2026, 10, 15, 9, 0)
+        val today = LocalDate.of(2026, 11, 20)
+        val template = Expense(
+            id = "tmpl-dd",
+            groupId = "g1",
+            title = "Electricity bill",
+            groupAmount = 6500L,
+            groupCurrency = "EUR",
+            payerType = PayerType.GROUP,
+            paymentMethod = PaymentMethod.DIRECT_DEBIT,
+            paymentStatus = PaymentStatus.FINISHED,
+            operationDate = anchor,
+            recurrenceFrequency = RecurrenceFrequency.MONTHLY
+        )
+        coEvery { groupRepository.getGroupByIdLocal("g1") } returns Group(id = "g1", status = GroupStatus.ACTIVE)
+        every { expenseRepository.getGroupExpensesFlow("g1") } returns flowOf(listOf(template))
+
+        val savedExpenses = mutableListOf<Expense>()
+        coEvery { expenseRepository.addExpense("g1", capture(savedExpenses)) } returns Unit
+
+        val count = useCase("g1", today).getOrThrow()
+
+        assertEquals(1, count)
+        val expectedOccurrenceId =
+            UUID.nameUUIDFromBytes("recurring_expense:tmpl-dd:2026-11-15".toByteArray(Charsets.UTF_8)).toString()
+        val materializedOccurrence = savedExpenses.firstOrNull { it.id == expectedOccurrenceId }
+        assertEquals(PaymentMethod.DIRECT_DEBIT, materializedOccurrence?.paymentMethod)
+    }
 }

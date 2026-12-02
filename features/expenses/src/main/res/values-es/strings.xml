@@ -133,6 +133,7 @@
     <string name="payment_method_credit_card">Tarjeta de crédito</string>
     <string name="payment_method_debit_card">Tarjeta de débito</string>
     <string name="payment_method_bank_transfer">Transferencia</string>
+    <string name="payment_method_direct_debit">Domiciliado</string>
     <string name="payment_method_paypal">PayPal</string>
     <string name="payment_method_venmo">Venmo</string>
     <string name="payment_method_alipay">Alipay</string>

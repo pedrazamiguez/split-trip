@@ -4,6 +4,7 @@ import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.CurrencyUiModel
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.SubunitOptionUiModel
 import es.pedrazamiguez.splittrip.domain.enums.ExpenseCategory
+import es.pedrazamiguez.splittrip.domain.enums.GroupContext
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
@@ -302,9 +303,9 @@ class ConfigEventHandler(
     ): ConfigDefaults {
         val mappedCurrencies = addExpenseOptionsMapper.mapCurrencies(config.availableCurrencies)
         val mappedGroupCurrency = addExpenseOptionsMapper.mapCurrency(config.groupCurrency)
-        val paymentDefaults = resolvePaymentDefaults(recentPaymentMethodIds)
-
         val groupContext = config.group.context
+        val paymentDefaults = resolvePaymentDefaults(recentPaymentMethodIds, groupContext)
+
         val mappedCategories = addExpenseOptionsMapper.mapCategoriesForContext(
             context = groupContext,
             showAll = false
@@ -370,8 +371,13 @@ class ConfigEventHandler(
     } ?: mappedCategories.find { it.id == ExpenseCategory.OTHER.name }
         ?: mappedCategories.lastOrNull()
 
-    private fun resolvePaymentDefaults(recentPaymentMethodIds: List<String>): PaymentDefaults {
-        val mappedPaymentMethods = addExpenseOptionsMapper.mapPaymentMethods(PaymentMethod.entries)
+    private fun resolvePaymentDefaults(
+        recentPaymentMethodIds: List<String>,
+        groupContext: GroupContext
+    ): PaymentDefaults {
+        val mappedPaymentMethods = addExpenseOptionsMapper.mapPaymentMethods(
+            PaymentMethod.orderedForContext(groupContext)
+        )
         val reorderedPaymentMethods =
             reorderByRecent(mappedPaymentMethods, recentPaymentMethodIds) { it.id }
         val defaultPaymentMethod =
