@@ -11,20 +11,20 @@ This document is the **Spec-Driven Development (SDD) Runbook** for human develop
 ## Overview: Codebase Deliverables vs. Console Actions
 
 ```
-┌────────────────────────────────────────────────────────────────────────┐
-│                   REPOSITORY ASSETS (Ready to Upload)                  │
-│                                                                        │
-│  - Text Copy: docs/release/assets/{en-GB, en-US, es-ES}/               │
-│  - App Icon: docs/release/assets/icon.png (512x512 PNG)                │
-│  - Feature Graphic: docs/release/assets/feature-graphic.png (1024x500) │
-│  - Screenshots: docs/release/assets/screenshots/phone/                 │
-└───────────────────────────────────┬────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│                   REPOSITORY ASSETS (Ready to Upload)                   │
+│                                                                         │
+│  - Text Copy: docs/release/assets/{en-GB, en-US, es-ES}/                │
+│  - App Icon: docs/release/assets/icon.png (512x512 PNG)                 │
+│  - Feature Graphics: docs/release/assets/{en-GB, es-ES}/billboard_*.png │
+│  - Screenshots: docs/release/assets/{en-GB, es-ES}/phone_screenshot_*   │
+└───────────────────────────────────┬─────────────────────────────────────┘
                                     │ (Developer upload & entry)
                                     ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│                     GOOGLE PLAY CONSOLE OPERATIONS                     │
-│               (Manual Execution via Web UI per this Runbook)           │
-└────────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│                     GOOGLE PLAY CONSOLE OPERATIONS                      │
+│               (Manual Execution via Web UI per this Runbook)            │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
@@ -156,7 +156,7 @@ Follow this exact mapping:
    - ¿Lenguaje ofensivo? -> **No**
    - ¿Sustancias controladas (drogas, tabaco, alcohol)? -> **No**
    - ¿Venta de artículos con restricción de edad? -> **No**
-   - ¿Permite a los usuarios interactuar o intercambiar contenido? -> **Sí** (permite registrar y compartir gastos comunes en viajes)
+   - ¿Permite a los usuarios interactuar o intercambiar contenido? -> **Sí** (permite registrar y compartir gastos comunes en grupos y viajes)
    - ¿Comparte ubicación física exacta? -> **No**
    - ¿Permite comprar bienes digitales? -> **No** (las suscripciones Pro se gestionarán a través de Google Play Billing)
 4. Submit questionnaire -> Rating awarded: **PEGI 3 / ESRB Everyone**.
@@ -180,7 +180,7 @@ Copy directly from repository files:
 - **Descripción breve (Short Description) [max 80 chars]:**  
   File: `docs/release/assets/en-GB/short_description.txt`
   ```text
-  Split travel expenses offline & multi-currency. Fair debts, zero stress.
+  Split group & travel expenses offline, multi-currency. Fair debts, zero stress.
   ```
 
 - **Descripción completa (Full Description) [max 4,000 chars]:**  
@@ -193,19 +193,20 @@ Upload directly from repository:
 1. **Icono de la aplicación (App Icon - 512x512):**  
    Upload `docs/release/assets/icon.png`
 2. **Gráfico de funciones (Feature Graphic - 1024x500):**  
-   Upload `docs/release/assets/feature-graphic.png`
+   Upload `docs/release/assets/en-GB/billboard_en.png`
 3. **Vídeo:**  
    Leave blank (optional field).
-4. **Capturas de pantalla del teléfono (Phone Screenshots):**  
-   Upload the 6 PNG captures from `docs/release/assets/screenshots/phone/`:
-   - `01_trips_hub.png`
-   - `02_expense_log.png`
-   - `03_fair_splits.png`
-   - `04_group_pocket.png`
-   - `05_settlement_consensus.png`
-   - `06_receipt_scanner.png`
+4. **Capturas de pantalla del teléfono (Phone Screenshots - 1080x2160):**  
+   Upload the PNG captures from `docs/release/assets/en-GB/` in exact numerical order:
+   - `phone_screenshot_01_en.png`
+   - `phone_screenshot_02_en.png`
+   - `phone_screenshot_03_en.png`
+   - `phone_screenshot_04_en.png`
+   - `phone_screenshot_05_en.png`
+   - `phone_screenshot_06_en.png`
+   - `phone_screenshot_07_en.png` *(optional 7th poster; Play Store allows up to 8)*
 5. **Capturas de pantalla de tablets (7" y 10"):**  
-   Upload tablet captures from `docs/release/assets/screenshots/tablet-7/` and `tablet-10/`.
+   Upload refreshed 7" (`1200x1920`) / 10" (`1600x2560`) captures if maintained, or remove stale legacy tablet captures.
 
 *Action:* Click **Guardar**.
 
@@ -214,27 +215,41 @@ Upload directly from repository:
 ## Phase 4: Traducción de la ficha de Play Store (Spanish - `es-ES`)
 
 In the same Main store listing screen:
-1. Click **Gestionar traducciones > Añadir tu propia traducción** (Manage translations > Add your own translation).
+1. Click **Gestionar traducciones > Añadir tu propia traducción** (Manage translations > Add your own translation) or switch the language dropdown to **Español (España) (`es-ES`)**.
 2. Select language: **Español (España) (es-ES)**.
-3. Enter values from repository files:
+3. Enter text values from repository files:
 
 - **Nombre de la aplicación:**  
   File: `docs/release/assets/es-ES/title.txt`
   ```text
-  SplitTrip: Gastos de viaje
+  SplitTrip: Gastos compartidos
   ```
 
 - **Descripción breve:**  
   File: `docs/release/assets/es-ES/short_description.txt`
   ```text
-  Divide gastos de viaje sin conexión y multidivisa. Cuentas claras sin estrés.
+  Divide gastos en grupo y viajes sin conexión y multidivisa. Cuentas claras.
   ```
 
 - **Descripción completa:**  
   File: `docs/release/assets/es-ES/full_description.txt`  
   *(Open file and paste entire content)*
 
+4. Replace localized Spanish graphic assets inside the `es-ES` translation tab:
+   - **Gráfico de funciones (Feature Graphic - 1024x500):** upload `docs/release/assets/es-ES/billboard_es.png`
+   - **Capturas de pantalla del teléfono (Phone Screenshots - 1080x2160):** remove outdated Spanish captures and upload `docs/release/assets/es-ES/phone_screenshot_01_es.png` through `phone_screenshot_06_es.png` *(plus optional `phone_screenshot_07_es.png`)* in exact numerical order.
+
 *Action:* Click **Guardar**.
+
+---
+
+## Store Listing Refresh Procedure (Post-Launch Updates)
+
+Whenever store copy or screenshots are updated after initial launch:
+1. Run `python3 scripts/validate_store_listing.py` locally to verify zero emojis, zero em-dashes, character limits, `en-GB`/`en-US` parity, and valid PNG screenshots.
+2. Update both the **Default Listing (`en-GB`)** (and `en-US` if present) and the **Spanish Translation (`es-ES`)** in *Main store listing*, saving each tab separately.
+3. Open **Descripción general de la publicación** (*Publishing overview*) and click **Enviar cambios a revisión** (*Send changes for review*).
+4. If **Managed Publishing** is enabled, publish the approved changes once Google Play review completes, then spot-check the live Play Store page in both English and Spanish.
 
 ---
 
