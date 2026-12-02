@@ -9,6 +9,7 @@ import es.pedrazamiguez.splittrip.domain.usecase.user.GetMemberProfilesUseCase
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AddExpenseUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handler.AddOnEventHandler
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handler.ConfigEventHandler
+import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handler.CurrencyEventHandler
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -29,7 +30,8 @@ class ExpenseFlowStrategyFactoryTest {
             addExpenseUiMapper = mockk<AddExpenseUiMapper>(relaxed = true),
             getMemberProfilesUseCase = mockk<GetMemberProfilesUseCase>(relaxed = true),
             getGroupSubunitsUseCase = mockk<GetGroupSubunitsUseCase>(relaxed = true),
-            addOnEventHandler = mockk<AddOnEventHandler>(relaxed = true)
+            addOnEventHandler = mockk<AddOnEventHandler>(relaxed = true),
+            currencyEventHandler = mockk<CurrencyEventHandler>(relaxed = true)
         )
     }
 

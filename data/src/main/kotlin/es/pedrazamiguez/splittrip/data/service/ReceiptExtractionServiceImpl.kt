@@ -13,6 +13,7 @@ import es.pedrazamiguez.splittrip.domain.repository.AppConfigRepository
 import es.pedrazamiguez.splittrip.domain.service.AiModelResolverService
 import es.pedrazamiguez.splittrip.domain.service.LocalAiModelPackService
 import es.pedrazamiguez.splittrip.domain.service.ReceiptExtractionService
+import java.util.concurrent.TimeoutException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +35,8 @@ internal class ReceiptExtractionServiceImpl(
     private val aiModelResolver: AiModelResolverService,
     private val localAiModelPackService: LocalAiModelPackService,
     private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    private val liteRtInferenceTimeoutMs: Long = DEFAULT_LITE_RT_INFERENCE_TIMEOUT_MS
+    private val liteRtInferenceTimeoutMs: Long = DEFAULT_LITE_RT_INFERENCE_TIMEOUT_MS,
+    private val aiCoreInferenceTimeoutMs: Long = DEFAULT_AI_CORE_INFERENCE_TIMEOUT_MS
 ) : ReceiptExtractionService, AutoCloseable {
 
     private val serviceJob = SupervisorJob()
@@ -151,7 +153,6 @@ internal class ReceiptExtractionServiceImpl(
 
         val aggressiveText = aggressiveTruncate(sanitizedText)
         val shouldRetry = shouldRetryWithAggressiveTruncation(
-            executionEngine = executionEngine,
             error = error,
             primaryText = primaryText,
             aggressiveText = aggressiveText,
@@ -181,14 +182,13 @@ internal class ReceiptExtractionServiceImpl(
 
     @Suppress("ReturnCount")
     private fun shouldRetryWithAggressiveTruncation(
-        executionEngine: AiEngineType,
         error: Throwable?,
         primaryText: String,
         aggressiveText: String,
         timedOut: Boolean
     ): Boolean {
-        if (executionEngine == AiEngineType.AI_CORE_GEMMA_4) return true
         if (timedOut) return false
+        if (error is TimeoutException) return false
         if (aggressiveText.length >= primaryText.length) return false
         if (error is LocalAiModelNotEntitledException) return false
         if (error is LocalAiModelUnavailableException && !isInputLengthError(error)) return false
@@ -225,36 +225,41 @@ internal class ReceiptExtractionServiceImpl(
         activeEngine: AiEngineType,
         prompt: String
     ): InferenceAttemptResult {
-        return when (activeEngine) {
-            AiEngineType.AI_CORE_GEMMA_4 -> InferenceAttemptResult(
-                result = aiCoreInferenceRepository.value.generateContent(prompt),
-                timedOut = false
-            )
-            AiEngineType.LITE_RT_LM -> {
-                val schema = ReceiptExtractionJsonParser.buildJsonSchema()
-                val timedResult = withTimeoutOrNull(liteRtInferenceTimeoutMs) {
+        val timeoutMs = when (activeEngine) {
+            AiEngineType.AI_CORE_GEMMA_4 -> aiCoreInferenceTimeoutMs
+            AiEngineType.LITE_RT_LM -> liteRtInferenceTimeoutMs
+        }
+        val timedResult = withTimeoutOrNull(timeoutMs) {
+            when (activeEngine) {
+                AiEngineType.AI_CORE_GEMMA_4 ->
+                    aiCoreInferenceRepository.value.generateContent(prompt)
+                AiEngineType.LITE_RT_LM -> {
+                    val schema = ReceiptExtractionJsonParser.buildJsonSchema()
                     liteRtInferenceRepository.value.generateStructuredOutput(prompt, schema)
                 }
-                if (timedResult == null) {
-                    Timber.w(
-                        "ReceiptExtractionService: LITE_RT_LM inference timed out after %dms",
-                        liteRtInferenceTimeoutMs
-                    )
-                    InferenceAttemptResult(
-                        result = Result.failure(
-                            LocalAiModelUnavailableException(
-                                "LiteRT inference timed out after ${liteRtInferenceTimeoutMs}ms"
-                            )
-                        ),
-                        timedOut = true
-                    )
-                } else {
-                    InferenceAttemptResult(
-                        result = timedResult,
-                        timedOut = false
-                    )
-                }
             }
+        }
+        return if (timedResult == null) {
+            Timber.w(
+                "ReceiptExtractionService: %s inference timed out after %dms",
+                activeEngine,
+                timeoutMs
+            )
+            val timeoutException = when (activeEngine) {
+                AiEngineType.AI_CORE_GEMMA_4 ->
+                    TimeoutException("AICore inference timed out after ${timeoutMs}ms")
+                AiEngineType.LITE_RT_LM ->
+                    LocalAiModelUnavailableException("LiteRT inference timed out after ${timeoutMs}ms")
+            }
+            InferenceAttemptResult(
+                result = Result.failure(timeoutException),
+                timedOut = true
+            )
+        } else {
+            InferenceAttemptResult(
+                result = timedResult,
+                timedOut = false
+            )
         }
     }
 
@@ -303,6 +308,7 @@ internal class ReceiptExtractionServiceImpl(
     )
 
     companion object {
+        const val DEFAULT_AI_CORE_INFERENCE_TIMEOUT_MS = 30_000L
         const val DEFAULT_LITE_RT_INFERENCE_TIMEOUT_MS = 30_000L
 
         private const val MAX_OCR_INPUT_CHARS = 8_000
@@ -370,7 +376,7 @@ internal class ReceiptExtractionServiceImpl(
             - "title": Brief English description, max 4 words, or null.
             - "category": Exact parent category from taxonomy below ("OTHER" if uncertain).
             - "subcategory": Exact subcategory under "category" from taxonomy below, or null.
-            - "paymentMethod": CASH, BIZUM, PIX, CREDIT_CARD, DEBIT_CARD, BANK_TRANSFER, PAYPAL, VENMO, ALIPAY, WECHAT_PAY, OTHER, or null if absent (never guess).
+            - "paymentMethod": CASH, BIZUM, PIX, CREDIT_CARD, DEBIT_CARD, BANK_TRANSFER, DIRECT_DEBIT, PAYPAL, VENMO, ALIPAY, WECHAT_PAY, OTHER, or null if absent (never guess).
             - "notes": Booking/locator/seat/flight/train IDs or travel/event dates, or null.
 
             Taxonomy:
@@ -419,7 +425,7 @@ internal class ReceiptExtractionServiceImpl(
             - "title": Brief English description of what was purchased, hard maximum 4 words, or null if completely undeterminable. For transport, include origin and destination when available (e.g., "Train Seville-Madrid", "Flight to Barcelona"). For other purchases, describe what was bought (e.g., "Dinner at restaurant", "Grocery shopping"). No full sentences.
             - "category": Must be one of: TRANSPORT, FOOD, LODGING, HOME, HEALTH_PERSONAL_CARE, ACTIVITIES, INSURANCE, ENTERTAINMENT, SHOPPING, OTHER. Use "OTHER" if uncertain. Must match the exact parent category of "subcategory" when "subcategory" is non-null.
             - "subcategory": Optional subcategory from the allowed taxonomy below belonging to "category", or null if uncertain or none fits. Never invent values outside the list.
-            - "paymentMethod": Must be one of: CASH, BIZUM, PIX, CREDIT_CARD, DEBIT_CARD, BANK_TRANSFER, PAYPAL, VENMO, ALIPAY, WECHAT_PAY, OTHER, or null if not stated on the receipt. Use "OTHER" only when a payment method is explicitly printed but not in this list; never guess "CREDIT_CARD" when absent.
+            - "paymentMethod": Must be one of: CASH, BIZUM, PIX, CREDIT_CARD, DEBIT_CARD, BANK_TRANSFER, DIRECT_DEBIT, PAYPAL, VENMO, ALIPAY, WECHAT_PAY, OTHER, or null if not stated on the receipt. Use "OTHER" only when a payment method is explicitly printed but not in this list; never guess "CREDIT_CARD" when absent.
             - "notes": Relevant identifiers or metadata (travel/event/visit dates, booking code, reservation ID, locator/"localizador", ticket ID, seats, flight or train number, reference number), or null if none are present.
 
             Allowed subcategories per category:

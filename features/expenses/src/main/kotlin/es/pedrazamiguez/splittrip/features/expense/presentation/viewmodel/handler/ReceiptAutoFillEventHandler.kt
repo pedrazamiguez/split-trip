@@ -27,6 +27,7 @@ import es.pedrazamiguez.splittrip.features.expense.R
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AddExpenseUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AiReceiptQuotaUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.LocalAiPackBannerUiMapper
+import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.ReceiptAutoFillErrorUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.CategoryUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.PaymentMethodUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.SubcategoryUiModel
@@ -58,6 +59,7 @@ class ReceiptAutoFillEventHandler(
     private val telemetryTracker: TelemetryTracker,
     private val observeLocalAiModelPackStateUseCase: ObserveLocalAiModelPackStateUseCase,
     private val localAiPackBannerUiMapper: LocalAiPackBannerUiMapper,
+    private val receiptAutoFillErrorUiMapper: ReceiptAutoFillErrorUiMapper = ReceiptAutoFillErrorUiMapper(),
     private val zoneIdProvider: () -> ZoneId = { ZoneId.systemDefault() }
 ) : AddExpenseEventHandler {
 
@@ -230,7 +232,7 @@ class ReceiptAutoFillEventHandler(
                 _uiState.update { it.copy(isAnalyzingReceipt = false) }
                 _actionsFlow.emit(
                     AddExpenseUiAction.ShowPill(
-                        UiText.StringResource(R.string.expense_autofill_failed)
+                        receiptAutoFillErrorUiMapper.mapErrorToMessage(error)
                     )
                 )
             }

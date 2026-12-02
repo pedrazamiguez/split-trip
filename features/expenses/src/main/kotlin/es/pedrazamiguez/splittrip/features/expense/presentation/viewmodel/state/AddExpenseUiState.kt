@@ -7,6 +7,7 @@ import es.pedrazamiguez.splittrip.domain.converter.CurrencyConverter
 import es.pedrazamiguez.splittrip.domain.enums.GroupContext
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
+import es.pedrazamiguez.splittrip.domain.model.CashTranche
 import es.pedrazamiguez.splittrip.domain.model.ExtractionSource
 import es.pedrazamiguez.splittrip.domain.model.ReceiptAttachment
 import es.pedrazamiguez.splittrip.features.expense.R
@@ -103,6 +104,13 @@ data class AddExpenseUiState(
      * Cleared on currency change, payment method change, or insufficient cash.
      */
     val cashTranchePreviews: ImmutableList<CashTranchePreviewUiModel> = persistentListOf(),
+    /**
+     * Original cash tranches persisted on the expense being edited.
+     * Passed to cash pool/rate preview use cases as virtually refunded tranches
+     * so edit-mode previews mirror UpdateExpensePersistStrategy's refund-before-FIFO behavior.
+     * Always empty in create mode.
+     */
+    val originalCashTranches: ImmutableList<CashTranche> = persistentListOf(),
     /**
      * Available cash withdrawal pools for the current expense's scope and currency.
      *
@@ -235,25 +243,61 @@ data class AddExpenseUiState(
         get() = isConfigLoaded && !configLoadFailed && !isLoading
 
     /**
+     * Returns a localized [UiText] explaining the first blocking validation issue for
+     * [AddExpenseStep.REVIEW], or `null` when the form is valid and ready to submit.
+     */
+    val reviewValidationError: UiText?
+        get() = when {
+            !isTitleValid || expenseTitle.isBlank() ->
+                UiText.StringResource(R.string.expense_review_error_title)
+
+            !isAmountValid || sourceAmount.isBlank() ->
+                UiText.StringResource(R.string.expense_review_error_amount)
+
+            isNoCashAvailable -> noCashReviewError()
+
+            isInsufficientCash ->
+                UiText.StringResource(R.string.expense_review_error_insufficient_cash)
+
+            showExchangeRateSection ->
+                exchangeRateValidationError() ?: secondaryValidationError()
+
+            else -> secondaryValidationError()
+        }
+
+    /**
      * Returns true when the form inputs are valid and ready for submission.
      */
     val isFormValid: Boolean
-        get() = isTitleValid &&
-            isAmountValid &&
-            isDueDateValid &&
-            !isNoCashAvailable &&
-            !isInsufficientCash &&
-            addOns.all { it.isAmountValid } &&
-            expenseTitle.isNotBlank() &&
-            sourceAmount.isNotBlank() &&
-            isExchangeRateSectionValid()
+        get() = reviewValidationError == null
 
-    private fun isExchangeRateSectionValid(): Boolean {
-        if (!showExchangeRateSection) return true
-        return isExchangeRateValid &&
-            isGroupAmountValid &&
-            CurrencyConverter.isPositiveAmount(displayExchangeRate) &&
-            CurrencyConverter.isPositiveAmount(calculatedGroupAmount)
+    private fun noCashReviewError(): UiText {
+        val currencyCode = selectedCurrency?.code
+        return if (!currencyCode.isNullOrBlank()) {
+            UiText.StringResource(R.string.add_expense_cash_no_cash_available, currencyCode)
+        } else {
+            UiText.StringResource(R.string.add_expense_cash_no_cash_available_generic)
+        }
+    }
+
+    private fun exchangeRateValidationError(): UiText? = when {
+        !isExchangeRateValid || !CurrencyConverter.isPositiveAmount(displayExchangeRate) ->
+            UiText.StringResource(R.string.expense_review_error_exchange_rate)
+
+        !isGroupAmountValid || !CurrencyConverter.isPositiveAmount(calculatedGroupAmount) ->
+            UiText.StringResource(R.string.expense_review_error_group_amount)
+
+        else -> null
+    }
+
+    private fun secondaryValidationError(): UiText? = when {
+        !isDueDateValid ->
+            UiText.StringResource(R.string.expense_review_error_due_date)
+
+        addOns.any { !it.isAmountValid } ->
+            UiText.StringResource(R.string.expense_review_error_add_ons)
+
+        else -> null
     }
 
     // ── Dirty tracking ──────────────────────────────────────────────────

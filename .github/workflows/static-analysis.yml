@@ -372,7 +372,7 @@ jobs:
             build/reports/cpd/**
 
   no-emoji-in-strings:
-    name: No Emoji in String Resources
+    name: No Emoji & Store Listing Validation
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     permissions:
@@ -396,6 +396,12 @@ jobs:
             echo "❌ Failed to scan strings.xml files for emoji characters (grep exit code: $grep_exit_code)."
             exit "$grep_exit_code"
           fi
+
+      - name: Validate Play Store listing metadata (zero emojis, char limits, parity)
+        run: python3 scripts/validate_store_listing.py
+
+      - name: Run store listing validator unit tests
+        run: python3 -m unittest scripts/test_validate_store_listing.py -v
 
   android-lint:
     name: Android Lint

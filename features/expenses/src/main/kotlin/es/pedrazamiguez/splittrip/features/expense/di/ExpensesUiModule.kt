@@ -68,6 +68,7 @@ import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.ExpensesF
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.LocalAiPackBannerUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.ManualReceiptQuotaUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.PaymentStatusBadgeUiMapper
+import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.ReceiptAutoFillErrorUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.screen.impl.AddExpenseScreenUiProviderImpl
 import es.pedrazamiguez.splittrip.features.expense.presentation.screen.impl.ExpenseDetailScreenUiProviderImpl
 import es.pedrazamiguez.splittrip.features.expense.presentation.screen.impl.ExpensesFilterScreenUiProviderImpl
@@ -152,6 +153,8 @@ val expensesUiModule = module {
             localeProvider = get<LocaleProvider>()
         )
     }
+
+    single { ReceiptAutoFillErrorUiMapper() }
 
     single {
         AddExpenseUiMapper(
@@ -336,6 +339,7 @@ val expensesUiModule = module {
 
         val observeLocalAiModelPackStateUseCase = get<ObserveLocalAiModelPackStateUseCase>()
         val localAiPackBannerUiMapper = get<LocalAiPackBannerUiMapper>()
+        val receiptAutoFillErrorUiMapper = get<ReceiptAutoFillErrorUiMapper>()
         val receiptAutoFillEventHandler = ReceiptAutoFillEventHandler(
             extractReceiptFieldsUseCase = get<ExtractReceiptFieldsUseCase>(),
             receiptExtractionService = get<ReceiptExtractionService>(),
@@ -345,7 +349,8 @@ val expensesUiModule = module {
             aiReceiptQuotaUiMapper = aiReceiptQuotaUiMapper,
             telemetryTracker = get<TelemetryTracker>(),
             observeLocalAiModelPackStateUseCase = observeLocalAiModelPackStateUseCase,
-            localAiPackBannerUiMapper = localAiPackBannerUiMapper
+            localAiPackBannerUiMapper = localAiPackBannerUiMapper,
+            receiptAutoFillErrorUiMapper = receiptAutoFillErrorUiMapper
         )
 
         val categorySuggestionEventHandler = CategorySuggestionEventHandler(
@@ -362,7 +367,8 @@ val expensesUiModule = module {
             addExpenseUiMapper = addExpenseUiMapper,
             getMemberProfilesUseCase = get<GetMemberProfilesUseCase>(),
             getGroupSubunitsUseCase = get<GetGroupSubunitsUseCase>(),
-            addOnEventHandler = addOnEventHandler
+            addOnEventHandler = addOnEventHandler,
+            currencyEventHandler = currencyEventHandler
         )
 
         AddExpenseViewModel(
@@ -417,7 +423,8 @@ val expensesUiModule = module {
     factory {
         ExpensesFilterUiMapper(
             formattingHelper = get<FormattingHelper>(),
-            userUiMapper = get<UserUiMapper>()
+            userUiMapper = get<UserUiMapper>(),
+            expenseFilterService = get<ExpenseFilterService>()
         )
     }
 

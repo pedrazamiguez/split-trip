@@ -388,6 +388,9 @@ class ExpensesFilterScreenTest {
             var uiState by remember {
                 mutableStateOf(
                     ExpensesFilterUiState(
+                        availablePaymentMethods = persistentListOf(PaymentMethod.CASH, PaymentMethod.BIZUM),
+                        availablePaymentStatuses = persistentListOf(PaymentStatus.FINISHED),
+                        availableAttributes = persistentListOf(ExpenseAttribute.HAS_RECEIPT),
                         draftCriteria = ExpenseFilterCriteria(
                             selectedPaymentMethods = setOf(PaymentMethod.CASH),
                             selectedPaymentStatuses = setOf(PaymentStatus.FINISHED),
@@ -414,5 +417,105 @@ class ExpensesFilterScreenTest {
         composeRule.onNodeWithText(paidLabel).performScrollTo().assertIsSelected()
         composeRule.onNodeWithText(hasReceiptLabel).performScrollTo().assertIsSelected()
         composeRule.onAllNodesWithText("1").assertCountEquals(2)
+    }
+
+    @Test
+    fun rendersOnlyAvailablePaymentMethodsStatusesAndAttributes_andHidesUnusedOnes() {
+        val cashLabel = context.getString(PaymentMethod.CASH.toStringRes())
+        val alipayLabel = context.getString(PaymentMethod.ALIPAY.toStringRes())
+        val finishedLabel = context.getString(PaymentStatus.FINISHED.toStringRes())
+        val cancelledLabel = context.getString(PaymentStatus.CANCELLED.toStringRes())
+        val hasReceiptLabel = context.getString(ExpenseAttribute.HAS_RECEIPT.toStringRes())
+        val hasExtrasLabel = context.getString(ExpenseAttribute.HAS_EXTRAS.toStringRes())
+
+        composeRule.setContent {
+            SplitTripTheme {
+                ExpensesFilterScreen(
+                    uiState = ExpensesFilterUiState(
+                        availablePaymentMethods = persistentListOf(PaymentMethod.CASH),
+                        availablePaymentStatuses = persistentListOf(PaymentStatus.FINISHED),
+                        availableAttributes = persistentListOf(ExpenseAttribute.HAS_RECEIPT)
+                    )
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(cashLabel).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(alipayLabel).assertDoesNotExist()
+        composeRule.onNodeWithText(finishedLabel).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(cancelledLabel).assertDoesNotExist()
+        composeRule.onNodeWithText(hasReceiptLabel).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(hasExtrasLabel).assertDoesNotExist()
+    }
+
+    @Test
+    fun hidesPaymentMethodStatusAndAttributeSections_whenNoAvailableOrSelectedOptions() {
+        val paymentMethodTitle = context.getString(R.string.expenses_filter_section_payment_method)
+        val paymentStatusTitle = context.getString(R.string.expenses_filter_section_payment_status)
+        val attributesTitle = context.getString(R.string.expenses_filter_section_attributes)
+
+        composeRule.setContent {
+            SplitTripTheme {
+                ExpensesFilterScreen(
+                    uiState = ExpensesFilterUiState()
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(paymentMethodTitle).assertDoesNotExist()
+        composeRule.onNodeWithText(paymentStatusTitle).assertDoesNotExist()
+        composeRule.onNodeWithText(attributesTitle).assertDoesNotExist()
+    }
+
+    @Test
+    fun retainsPreSelectedMissingPaymentMethodStatusAndAttribute_soUserCanDeselect() {
+        val paypalLabel = context.getString(PaymentMethod.PAYPAL.toStringRes())
+        val cancelledLabel = context.getString(PaymentStatus.CANCELLED.toStringRes())
+        val hasExtrasLabel = context.getString(ExpenseAttribute.HAS_EXTRAS.toStringRes())
+        var latestCriteria = ExpenseFilterCriteria(
+            selectedPaymentMethods = setOf(PaymentMethod.PAYPAL),
+            selectedPaymentStatuses = setOf(PaymentStatus.CANCELLED),
+            selectedAttributes = setOf(ExpenseAttribute.HAS_EXTRAS)
+        )
+
+        composeRule.setContent {
+            var uiState by remember {
+                mutableStateOf(
+                    ExpensesFilterUiState(
+                        draftCriteria = latestCriteria,
+                        availablePaymentMethods = persistentListOf(PaymentMethod.CASH),
+                        availablePaymentStatuses = persistentListOf(PaymentStatus.FINISHED),
+                        availableAttributes = persistentListOf(ExpenseAttribute.HAS_RECEIPT)
+                    )
+                )
+            }
+            SplitTripTheme {
+                ExpensesFilterScreen(
+                    uiState = uiState,
+                    onUpdateDraft = { criteria ->
+                        latestCriteria = criteria
+                        uiState = uiState.copy(draftCriteria = criteria)
+                    }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNode(hasText(paypalLabel).and(isSelected())).performScrollTo().assertIsDisplayed()
+        composeRule.onNode(hasText(cancelledLabel).and(isSelected())).performScrollTo().assertIsDisplayed()
+        composeRule.onNode(hasText(hasExtrasLabel).and(isSelected())).performScrollTo().assertIsDisplayed()
+
+        composeRule.onNode(hasText(paypalLabel).and(isSelected())).performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNode(hasText(cancelledLabel).and(isSelected())).performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNode(hasText(hasExtrasLabel).and(isSelected())).performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        assertTrue(latestCriteria.selectedPaymentMethods.isEmpty())
+        assertTrue(latestCriteria.selectedPaymentStatuses.isEmpty())
+        assertTrue(latestCriteria.selectedAttributes.isEmpty())
     }
 }

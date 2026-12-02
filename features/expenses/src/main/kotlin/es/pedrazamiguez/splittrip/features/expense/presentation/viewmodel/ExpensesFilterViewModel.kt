@@ -89,6 +89,9 @@ class ExpensesFilterViewModel(
 
                 val availableCategories = expensesFilterUiMapper.extractAvailableCategories(expenses)
                 val availableSubcategories = expensesFilterUiMapper.extractAvailableSubcategories(expenses)
+                val availablePaymentMethods = expensesFilterUiMapper.extractAvailablePaymentMethods(expenses)
+                val availablePaymentStatuses = expensesFilterUiMapper.extractAvailablePaymentStatuses(expenses)
+                val availableAttributes = expensesFilterUiMapper.extractAvailableAttributes(expenses)
                 val dateBounds = expensesFilterUiMapper.extractDateBounds(expenses)
                 val formattedStartDate = expensesFilterUiMapper.formatFilterDate(draft.startDate)
                 val formattedEndDate = expensesFilterUiMapper.formatFilterDate(draft.endDate)
@@ -99,6 +102,9 @@ class ExpensesFilterViewModel(
                     availableMembers = availableMembers,
                     availableCategories = availableCategories,
                     availableSubcategories = availableSubcategories,
+                    availablePaymentMethods = availablePaymentMethods,
+                    availablePaymentStatuses = availablePaymentStatuses,
+                    availableAttributes = availableAttributes,
                     matchingExpensesCount = matchingExpenses.size,
                     totalExpensesCount = totalExpensesCount,
                     isLoading = false,

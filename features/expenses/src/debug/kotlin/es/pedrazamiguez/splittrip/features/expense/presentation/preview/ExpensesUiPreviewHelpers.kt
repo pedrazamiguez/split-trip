@@ -6,13 +6,18 @@ import es.pedrazamiguez.splittrip.core.common.provider.ResourceProvider
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.FormattingHelper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.UserUiMapper
 import es.pedrazamiguez.splittrip.core.designsystem.preview.MappedPreview
+import es.pedrazamiguez.splittrip.domain.enums.ExpenseAttribute
 import es.pedrazamiguez.splittrip.domain.enums.ExpenseCategory
 import es.pedrazamiguez.splittrip.domain.enums.ExpenseSubcategory
+import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
+import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
 import es.pedrazamiguez.splittrip.domain.model.Contribution
 import es.pedrazamiguez.splittrip.domain.model.Expense
 import es.pedrazamiguez.splittrip.domain.model.ExpenseFilterCriteria
 import es.pedrazamiguez.splittrip.domain.model.Subunit
 import es.pedrazamiguez.splittrip.domain.model.User
+import es.pedrazamiguez.splittrip.domain.service.impl.ExpenseFilterServiceImpl
+import es.pedrazamiguez.splittrip.domain.service.impl.ExpenseSearchServiceImpl
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.ExpenseUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.ExpensesFilterUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.PaymentStatusBadgeUiMapper
@@ -40,7 +45,8 @@ private fun buildExpensesFilterUiMapper(
     resourceProvider: ResourceProvider
 ): ExpensesFilterUiMapper = ExpensesFilterUiMapper(
     formattingHelper = FormattingHelper(localeProvider),
-    userUiMapper = UserUiMapper(resourceProvider)
+    userUiMapper = UserUiMapper(resourceProvider),
+    expenseFilterService = ExpenseFilterServiceImpl(expenseSearchService = ExpenseSearchServiceImpl())
 )
 
 @Composable
@@ -110,6 +116,22 @@ fun ExpensesFilterPreviewHelper(
         ExpenseSubcategory.CAFE_BREAKFAST,
         ExpenseSubcategory.HOTEL
     ),
+    availablePaymentMethods: ImmutableList<PaymentMethod> = persistentListOf(
+        PaymentMethod.CASH,
+        PaymentMethod.CREDIT_CARD,
+        PaymentMethod.BIZUM,
+        PaymentMethod.ALIPAY
+    ),
+    availablePaymentStatuses: ImmutableList<PaymentStatus> = persistentListOf(
+        PaymentStatus.FINISHED,
+        PaymentStatus.SCHEDULED,
+        PaymentStatus.REFUNDABLE
+    ),
+    availableAttributes: ImmutableList<ExpenseAttribute> = persistentListOf(
+        ExpenseAttribute.HAS_RECEIPT,
+        ExpenseAttribute.HAS_NOTE,
+        ExpenseAttribute.HAS_EXTRAS
+    ),
     matchingExpensesCount: Int = 10,
     totalExpensesCount: Int = 10,
     allUserIds: List<String> = listOf("user-1", "user-2", "user-3"),
@@ -142,6 +164,9 @@ fun ExpensesFilterPreviewHelper(
                 availableMembers = availableMembers,
                 availableCategories = availableCategories,
                 availableSubcategories = availableSubcategories,
+                availablePaymentMethods = availablePaymentMethods,
+                availablePaymentStatuses = availablePaymentStatuses,
+                availableAttributes = availableAttributes,
                 matchingExpensesCount = matchingExpensesCount,
                 totalExpensesCount = totalExpensesCount,
                 isLoading = false,

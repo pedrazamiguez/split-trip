@@ -125,6 +125,7 @@
     <string name="payment_method_credit_card">Tarheta de crédito</string>
     <string name="payment_method_debit_card">Tarheta de débito</string>
     <string name="payment_method_bank_transfer">Trâfferençia</string>
+    <string name="payment_method_direct_debit">Domiçiliao</string>
     <string name="payment_method_paypal">PayPâh</string>
     <string name="payment_method_venmo">Bêmmo</string>
     <string name="payment_method_alipay">Alipay</string>
@@ -234,6 +235,13 @@
     <string name="expense_review_split_type">Tipo de reparto</string>
     <string name="expense_review_add_ons">Êttrâ</string>
     <string name="expense_review_effective_total">Totâh reçurtante</string>
+    <string name="expense_review_error_title">Introduçe un título en er paço Título pa guardâh êtte gâtto.</string>
+    <string name="expense_review_error_amount">Introduçe un importe bálido mayôh que çero en er paço Importe.</string>
+    <string name="expense_review_error_insufficient_cash">No ay çufiçiente efêttibo dîpponible pa êtte importe. Ahûtta el importe o cambia er método de pago.</string>
+    <string name="expense_review_error_exchange_rate">Introduçe un tipo de cambio bálido mayôh que çero en er paço Tipo.</string>
+    <string name="expense_review_error_group_amount">Introduçe un importe combertío bálido mayôh que çero en er paço Tipo.</string>
+    <string name="expense_review_error_due_date">Çelêççiona una fexa de bençimiento en er paço Êttao pa guardâh êtte gâtto programao.</string>
+    <string name="expense_review_error_add_ons">Corrihe lô importê no bálidô en er paço Êttrâ antê de guardâh.</string>
     <string name="add_on_type_tip">Propina</string>
     <string name="add_on_type_fee">Comiçión</string>
     <string name="add_on_type_discount">Dêccuento</string>
@@ -331,6 +339,11 @@
     <string name="expense_autofill_in_progress">Analiçando reçibo…</string>
     <string name="expense_autofill_success">Reçibo êccaneao con éççito</string>
     <string name="expense_autofill_failed">No çe pudieron leêh lô campô del reçibo</string>
+    <string name="expense_autofill_aicore_model_unavailable">Er modelo de IA der dîppoçitibo no êttá lîtto o çige dêccargándoçe. Inténtalo mâh tarde.</string>
+    <string name="expense_autofill_aicore_insufficient_storage">No ay çufiçiente êppaçio de armaçenamiento pa preparâh la IA der dîppoçitibo. Libera êppaçio e inténtalo de nuebo.</string>
+    <string name="expense_autofill_aicore_update_required">Çe requiere una âttualiçaçión der çîttema o de Androîh AICore pa uçâh la IA der dîppoçitibo.</string>
+    <string name="expense_autofill_aicore_busy">La IA der dîppoçitibo êttá ocupá en êtte momento. Inténtalo de nuebo en unô îttantê.</string>
+    <string name="expense_autofill_aicore_service_disconnected">Er çerbiçio de IA der dîppoçitibo çe a dêcconêttao. Inténtalo de nuebo.</string>
     <string name="expense_autofill_unavailable">Lâ funçionê de IA no çon compatiblê con êtte dîppoçitibo</string>
     <string name="expense_autofill_pro_required">El êccaneo de reçibô con IA requiere una çûccrîççión a SplîTTrîh Pro.</string>
     <string name="expense_autofill_banner_title">Reyenao automáticamente dêdde el reçibo</string>

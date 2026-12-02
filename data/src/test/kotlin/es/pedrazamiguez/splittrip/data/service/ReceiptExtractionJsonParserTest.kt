@@ -238,6 +238,23 @@ class ReceiptExtractionJsonParserTest {
         assertTrue(exampleJsons.any { json -> json.isNull("notes") }, "Expected null notes example in $path")
     }
 
+    @Test
+    fun `parse resolves DIRECT_DEBIT payment method from extracted JSON`() {
+        val rawJson = """{"amounts":["65.00"],"currency":"EUR","paymentMethod":"DIRECT_DEBIT"}"""
+        val receipt = ReceiptExtractionJsonParser.parse(rawJson, AiEngineType.AI_CORE_GEMMA_4)
+        assertEquals("DIRECT_DEBIT", receipt.paymentMethod)
+    }
+
+    @Test
+    fun `COMPACT_LITE_RT_PROMPT_TEMPLATE contains all PaymentMethod entries`() {
+        PaymentMethod.entries.forEach { method ->
+            assertTrue(
+                ReceiptExtractionServiceImpl.COMPACT_LITE_RT_PROMPT_TEMPLATE.contains(method.name),
+                "Missing ${method.name} in COMPACT_LITE_RT_PROMPT_TEMPLATE"
+            )
+        }
+    }
+
     private fun resolveDataResourceFile(relativePath: String): File {
         val fromRoot = File(relativePath)
         return if (fromRoot.exists()) fromRoot else File("..", relativePath)

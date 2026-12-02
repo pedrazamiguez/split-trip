@@ -24,7 +24,7 @@ YELLOW := \033[1;33m
 CYAN   := \033[0;36m
 NC     := \033[0m
 
-.PHONY: help setup hooks local-props doctor fast-check check ktlint detekt test konsist coverage build clean andaluz andaluz-lenient catalog-update firebase prune-branches ai-setup remoteconfig-validate remoteconfig-diff remoteconfig-deploy remoteconfig-rollback
+.PHONY: help setup hooks local-props doctor fast-check check ktlint detekt test konsist coverage build clean andaluz andaluz-lenient catalog-update firebase prune-branches ai-setup remoteconfig-validate remoteconfig-diff remoteconfig-deploy remoteconfig-rollback store-listing-validate
 
 # ─── Default: show help ───────────────────────────────────────────────────────
 help: ## Show this help message
@@ -223,22 +223,24 @@ doctor: ## Check that required files and tools are present
 	@echo ""
 
 # ─── Quality gates (mirrors CI) ───────────────────────────────────────────────
-fast-check: andaluz-lenient remoteconfig-validate ## Fast incremental check using Gradle daemon & build cache (for rapid iteration)
+fast-check: andaluz-lenient remoteconfig-validate store-listing-validate ## Fast incremental check using Gradle daemon & build cache (for rapid iteration)
 	@printf "$(YELLOW)⏳  Running GitHub MCP guard & AI config tests...$(NC)\n"
 	@python3 -m unittest scripts/test_github_mcp_guard.py -v
 	@python3 -m unittest scripts/test_merge_remote_config.py -v
 	@python3 -m unittest scripts/test_sync_wiki.py -v
+	@python3 -m unittest scripts/test_validate_store_listing.py -v
 	@printf "$(YELLOW)⏳  Running fast incremental quality checks...$(NC)\n"
 	@$(FAST_GRADLEW) ktlintCheck detekt lintDebug :konsist-tests:test --continue
 	@$(FAST_GRADLEW) jacocoMergedReport --continue
 	@printf "$(YELLOW)⏳  Checking LINE coverage gates (overall + per-file, ≥ 80%%)...$(NC)\n"
 	@python3 scripts/check_coverage.py
 
-check: clean andaluz-lenient remoteconfig-validate ## Run all local quality gates from a 100% cold state before pushing (single-pass Gradle execution, mirrors CI)
+check: clean andaluz-lenient remoteconfig-validate store-listing-validate ## Run all local quality gates from a 100% cold state before pushing (single-pass Gradle execution, mirrors CI)
 	@printf "$(YELLOW)⏳  Running GitHub MCP guard & AI config tests...$(NC)\n"
 	@python3 -m unittest scripts/test_github_mcp_guard.py -v
 	@python3 -m unittest scripts/test_merge_remote_config.py -v
 	@python3 -m unittest scripts/test_sync_wiki.py -v
+	@python3 -m unittest scripts/test_validate_store_listing.py -v
 	@printf "$(YELLOW)⏳  Running full cold quality gates (single-pass Gradle execution)...$(NC)\n"
 	@$(GRADLEW) ktlintFormat ktlintCheck detekt lintDebug :konsist-tests:test --continue
 	@$(GRADLEW) jacocoMergedReport --continue
@@ -303,6 +305,10 @@ firebase: ## Deploy all configured resources to Firebase (functions, firestore, 
 remoteconfig-validate: ## Validate consistency between in-app defaults and Remote Config template
 	@printf "$(YELLOW)⏳  Validating Remote Config template consistency...$(NC)\n"
 	@python3 scripts/validate_remote_config.py
+
+store-listing-validate: ## Validate Google Play Store listing copy, char limits, zero-emoji policy, and screenshot assets
+	@printf "$(YELLOW)⏳  Validating Google Play Store listing metadata & assets...$(NC)\n"
+	@python3 scripts/validate_store_listing.py
 
 remoteconfig-diff: ## Diff local Remote Config template against live cloud configuration
 	@./scripts/deploy-remote-config.sh diff

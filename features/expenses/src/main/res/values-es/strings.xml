@@ -133,6 +133,7 @@
     <string name="payment_method_credit_card">Tarjeta de crédito</string>
     <string name="payment_method_debit_card">Tarjeta de débito</string>
     <string name="payment_method_bank_transfer">Transferencia</string>
+    <string name="payment_method_direct_debit">Domiciliado</string>
     <string name="payment_method_paypal">PayPal</string>
     <string name="payment_method_venmo">Venmo</string>
     <string name="payment_method_alipay">Alipay</string>
@@ -262,6 +263,13 @@
     <string name="expense_review_split_type">Tipo de reparto</string>
     <string name="expense_review_add_ons">Extras</string>
     <string name="expense_review_effective_total">Total resultante</string>
+    <string name="expense_review_error_title">Introduce un título en el paso Título para guardar este gasto.</string>
+    <string name="expense_review_error_amount">Introduce un importe válido mayor que cero en el paso Importe.</string>
+    <string name="expense_review_error_insufficient_cash">No hay suficiente efectivo disponible para este importe. Ajusta el importe o cambia el método de pago.</string>
+    <string name="expense_review_error_exchange_rate">Introduce un tipo de cambio válido mayor que cero en el paso Tipo.</string>
+    <string name="expense_review_error_group_amount">Introduce un importe convertido válido mayor que cero en el paso Tipo.</string>
+    <string name="expense_review_error_due_date">Selecciona una fecha de vencimiento en el paso Estado para guardar este gasto programado.</string>
+    <string name="expense_review_error_add_ons">Corrige los importes no válidos en el paso Extras antes de guardar.</string>
 
     
     <string name="add_on_type_tip">Propina</string>
@@ -394,6 +402,11 @@
     <string name="expense_autofill_in_progress">Analizando recibo…</string>
     <string name="expense_autofill_success">Recibo escaneado con éxito</string>
     <string name="expense_autofill_failed">No se pudieron leer los campos del recibo</string>
+    <string name="expense_autofill_aicore_model_unavailable">El modelo de IA del dispositivo no está listo o sigue descargándose. Inténtalo más tarde.</string>
+    <string name="expense_autofill_aicore_insufficient_storage">No hay suficiente espacio de almacenamiento para preparar la IA del dispositivo. Libera espacio e inténtalo de nuevo.</string>
+    <string name="expense_autofill_aicore_update_required">Se requiere una actualización del sistema o de Android AICore para usar la IA del dispositivo.</string>
+    <string name="expense_autofill_aicore_busy">La IA del dispositivo está ocupada en este momento. Inténtalo de nuevo en unos instantes.</string>
+    <string name="expense_autofill_aicore_service_disconnected">El servicio de IA del dispositivo se ha desconectado. Inténtalo de nuevo.</string>
     <string name="expense_autofill_unavailable">Las funciones de IA no son compatibles con este dispositivo</string>
     <string name="expense_autofill_pro_required">El escaneo de recibos con IA requiere una suscripción a SplitTrip Pro.</string>
     <string name="expense_autofill_banner_title">Rellenado automáticamente desde el recibo</string>

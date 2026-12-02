@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.spacing
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.LocalBottomPadding
@@ -65,87 +67,29 @@ fun ExpensesFilterScreen(
         loadingContent = { ShimmerLoadingList(modifier = Modifier.padding(top = topPadding)) }
     ) {
         Box(modifier = modifier.fillMaxSize()) {
+            val horizontalPadding = MaterialTheme.spacing.Default
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .imePadding(),
                 contentPadding = PaddingValues(
-                    start = MaterialTheme.spacing.Default,
-                    top = MaterialTheme.spacing.Default + topPadding,
-                    end = MaterialTheme.spacing.Default,
+                    start = horizontalPadding,
+                    top = horizontalPadding + topPadding,
+                    end = horizontalPadding,
                     bottom = STICKY_ACTION_BAR_BOTTOM_SPACING + bottomPadding + navBarInset
                 ),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.ExtraLarge)
             ) {
-                if (uiState.hasVisibleCategories) {
-                    item(key = "category_section") {
-                        CategoryFilterSection(
-                            availableCategories = uiState.availableCategories,
-                            availableSubcategories = uiState.availableSubcategories,
-                            criteria = uiState.draftCriteria,
-                            onCriteriaChange = onUpdateDraft,
-                            carouselEdgePadding = MaterialTheme.spacing.Default,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-
-                item(key = "payment_method_section") {
-                    PaymentMethodFilterSection(
-                        criteria = uiState.draftCriteria,
-                        onCriteriaChange = onUpdateDraft,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                item(key = "payment_status_section") {
-                    PaymentStatusFilterSection(
-                        criteria = uiState.draftCriteria,
-                        onCriteriaChange = onUpdateDraft,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                item(key = "attributes_section") {
-                    AttributesFilterSection(
-                        criteria = uiState.draftCriteria,
-                        onCriteriaChange = onUpdateDraft,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                item(key = "amount_section") {
-                    AmountFilterSection(
-                        criteria = uiState.draftCriteria,
-                        groupCurrencies = uiState.groupCurrencies,
-                        defaultCurrency = uiState.groupCurrency,
-                        onCriteriaChange = onUpdateDraft,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                item(key = "member_section") {
-                    MemberFilterSection(
-                        availableMembers = uiState.availableMembers,
-                        criteria = uiState.draftCriteria,
-                        onCriteriaChange = onUpdateDraft,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                item(key = "date_range_section") {
-                    DateRangeFilterSection(
-                        criteria = uiState.draftCriteria,
-                        activePreset = uiState.activePreset,
-                        onPresetSelected = onPresetSelected,
-                        onCriteriaChange = onUpdateDraft,
-                        oldestExpenseDate = uiState.oldestExpenseDate,
-                        newestExpenseDate = uiState.newestExpenseDate,
-                        formattedStartDate = uiState.formattedStartDate,
-                        formattedEndDate = uiState.formattedEndDate,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                dynamicOptionFilterSections(
+                    uiState = uiState,
+                    onUpdateDraft = onUpdateDraft,
+                    carouselEdgePadding = horizontalPadding
+                )
+                rangeAndMemberFilterSections(
+                    uiState = uiState,
+                    onUpdateDraft = onUpdateDraft,
+                    onPresetSelected = onPresetSelected
+                )
             }
 
             FilterActionFooter(
@@ -167,6 +111,97 @@ fun ExpensesFilterScreen(
                 onResetFilters()
                 showResetFiltersDialog = false
             }
+        )
+    }
+}
+
+private fun LazyListScope.dynamicOptionFilterSections(
+    uiState: ExpensesFilterUiState,
+    onUpdateDraft: (ExpenseFilterCriteria) -> Unit,
+    carouselEdgePadding: Dp
+) {
+    if (uiState.hasVisibleCategories) {
+        item(key = "category_section") {
+            CategoryFilterSection(
+                availableCategories = uiState.availableCategories,
+                availableSubcategories = uiState.availableSubcategories,
+                criteria = uiState.draftCriteria,
+                onCriteriaChange = onUpdateDraft,
+                carouselEdgePadding = carouselEdgePadding,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+
+    if (uiState.hasVisiblePaymentMethods) {
+        item(key = "payment_method_section") {
+            PaymentMethodFilterSection(
+                availablePaymentMethods = uiState.availablePaymentMethods,
+                criteria = uiState.draftCriteria,
+                onCriteriaChange = onUpdateDraft,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+
+    if (uiState.hasVisiblePaymentStatuses) {
+        item(key = "payment_status_section") {
+            PaymentStatusFilterSection(
+                availablePaymentStatuses = uiState.availablePaymentStatuses,
+                criteria = uiState.draftCriteria,
+                onCriteriaChange = onUpdateDraft,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+
+    if (uiState.hasVisibleAttributes) {
+        item(key = "attributes_section") {
+            AttributesFilterSection(
+                availableAttributes = uiState.availableAttributes,
+                criteria = uiState.draftCriteria,
+                onCriteriaChange = onUpdateDraft,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+private fun LazyListScope.rangeAndMemberFilterSections(
+    uiState: ExpensesFilterUiState,
+    onUpdateDraft: (ExpenseFilterCriteria) -> Unit,
+    onPresetSelected: (DateRangePreset) -> Unit
+) {
+    item(key = "amount_section") {
+        AmountFilterSection(
+            criteria = uiState.draftCriteria,
+            groupCurrencies = uiState.groupCurrencies,
+            defaultCurrency = uiState.groupCurrency,
+            onCriteriaChange = onUpdateDraft,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+
+    item(key = "member_section") {
+        MemberFilterSection(
+            availableMembers = uiState.availableMembers,
+            criteria = uiState.draftCriteria,
+            onCriteriaChange = onUpdateDraft,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+
+    item(key = "date_range_section") {
+        DateRangeFilterSection(
+            criteria = uiState.draftCriteria,
+            activePreset = uiState.activePreset,
+            onPresetSelected = onPresetSelected,
+            onCriteriaChange = onUpdateDraft,
+            oldestExpenseDate = uiState.oldestExpenseDate,
+            newestExpenseDate = uiState.newestExpenseDate,
+            formattedStartDate = uiState.formattedStartDate,
+            formattedEndDate = uiState.formattedEndDate,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
