@@ -9,6 +9,7 @@ import es.pedrazamiguez.splittrip.domain.usecase.user.GetMemberProfilesUseCase
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AddExpenseUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handler.AddOnEventHandler
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handler.ConfigEventHandler
+import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handler.CurrencyEventHandler
 
 /**
  * Factory class that creates the appropriate ExpenseFlowStrategy.
@@ -17,6 +18,7 @@ import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handle
  * EditExpenseFlowStrategy when an expenseId is present, or AddExpenseFlowStrategy
  * when creating a new expense.
  */
+@Suppress("LongParameterList")
 class ExpenseFlowStrategyFactory(
     private val configEventHandler: ConfigEventHandler,
     private val addExpenseUseCase: AddExpenseUseCase,
@@ -26,7 +28,8 @@ class ExpenseFlowStrategyFactory(
     private val addExpenseUiMapper: AddExpenseUiMapper,
     private val getMemberProfilesUseCase: GetMemberProfilesUseCase,
     private val getGroupSubunitsUseCase: GetGroupSubunitsUseCase,
-    private val addOnEventHandler: AddOnEventHandler
+    private val addOnEventHandler: AddOnEventHandler,
+    private val currencyEventHandler: CurrencyEventHandler
 ) {
     fun create(expenseId: String?): ExpenseFlowStrategy {
         return if (!expenseId.isNullOrBlank()) {
@@ -39,7 +42,8 @@ class ExpenseFlowStrategyFactory(
                 addExpenseUiMapper = addExpenseUiMapper,
                 getMemberProfilesUseCase = getMemberProfilesUseCase,
                 getGroupSubunitsUseCase = getGroupSubunitsUseCase,
-                addOnEventHandler = addOnEventHandler
+                addOnEventHandler = addOnEventHandler,
+                currencyEventHandler = currencyEventHandler
             )
         } else {
             AddExpenseFlowStrategy(

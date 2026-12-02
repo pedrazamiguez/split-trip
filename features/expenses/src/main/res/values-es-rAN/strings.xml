@@ -235,6 +235,13 @@
     <string name="expense_review_split_type">Tipo de reparto</string>
     <string name="expense_review_add_ons">Êttrâ</string>
     <string name="expense_review_effective_total">Totâh reçurtante</string>
+    <string name="expense_review_error_title">Introduçe un título en er paço Título pa guardâh êtte gâtto.</string>
+    <string name="expense_review_error_amount">Introduçe un importe bálido mayôh que çero en er paço Importe.</string>
+    <string name="expense_review_error_insufficient_cash">No ay çufiçiente efêttibo dîpponible pa êtte importe. Ahûtta el importe o cambia er método de pago.</string>
+    <string name="expense_review_error_exchange_rate">Introduçe un tipo de cambio bálido mayôh que çero en er paço Tipo.</string>
+    <string name="expense_review_error_group_amount">Introduçe un importe combertío bálido mayôh que çero en er paço Tipo.</string>
+    <string name="expense_review_error_due_date">Çelêççiona una fexa de bençimiento en er paço Êttao pa guardâh êtte gâtto programao.</string>
+    <string name="expense_review_error_add_ons">Corrihe lô importê no bálidô en er paço Êttrâ antê de guardâh.</string>
     <string name="add_on_type_tip">Propina</string>
     <string name="add_on_type_fee">Comiçión</string>
     <string name="add_on_type_discount">Dêccuento</string>

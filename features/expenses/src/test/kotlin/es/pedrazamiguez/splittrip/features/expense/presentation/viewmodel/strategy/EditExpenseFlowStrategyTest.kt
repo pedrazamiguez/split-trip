@@ -2,6 +2,7 @@ package es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.strat
 
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
+import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
 import es.pedrazamiguez.splittrip.domain.model.Contribution
 import es.pedrazamiguez.splittrip.domain.model.Expense
 import es.pedrazamiguez.splittrip.domain.model.Subunit
@@ -16,6 +17,7 @@ import es.pedrazamiguez.splittrip.features.expense.presentation.model.Withdrawal
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.action.AddExpenseUiAction
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handler.AddOnEventHandler
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handler.ConfigEventHandler
+import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handler.CurrencyEventHandler
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.AddExpenseStep
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.AddExpenseUiState
 import io.mockk.Runs
@@ -29,6 +31,7 @@ import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -52,6 +55,7 @@ class EditExpenseFlowStrategyTest {
     private lateinit var getMemberProfilesUseCase: GetMemberProfilesUseCase
     private lateinit var getGroupSubunitsUseCase: GetGroupSubunitsUseCase
     private lateinit var addOnEventHandler: AddOnEventHandler
+    private lateinit var currencyEventHandler: CurrencyEventHandler
     private lateinit var strategy: EditExpenseFlowStrategy
 
     private lateinit var uiState: MutableStateFlow<AddExpenseUiState>
@@ -77,6 +81,7 @@ class EditExpenseFlowStrategyTest {
         getMemberProfilesUseCase = mockk()
         getGroupSubunitsUseCase = mockk()
         addOnEventHandler = mockk(relaxed = true)
+        currencyEventHandler = mockk(relaxed = true)
 
         strategy = EditExpenseFlowStrategy(
             expenseId = expenseId,
@@ -87,7 +92,8 @@ class EditExpenseFlowStrategyTest {
             addExpenseUiMapper = addExpenseUiMapper,
             getMemberProfilesUseCase = getMemberProfilesUseCase,
             getGroupSubunitsUseCase = getGroupSubunitsUseCase,
-            addOnEventHandler = addOnEventHandler
+            addOnEventHandler = addOnEventHandler,
+            currencyEventHandler = currencyEventHandler
         )
 
         uiState = MutableStateFlow(AddExpenseUiState())
@@ -345,6 +351,76 @@ class EditExpenseFlowStrategyTest {
             assertTrue(onLoadedCalled)
             coVerify(exactly = 1) { configEventHandler.suspendLoadGroupConfig(newGroupId, false) }
             coVerify(exactly = 1) { getExpenseByIdUseCase(expenseId) }
+        }
+
+        @Test
+        fun `does not load cash pools when edited expense is non-CASH`() = runTest {
+            val foreignCardExpense = sampleExpense.copy(
+                sourceCurrency = "USD",
+                paymentMethod = PaymentMethod.CREDIT_CARD
+            )
+            coEvery { configEventHandler.suspendLoadGroupConfig(groupId, false) } just Runs
+            coEvery { getExpenseByIdUseCase(expenseId) } returns foreignCardExpense
+            coEvery { getContributionByExpenseIdUseCase(groupId, expenseId) } returns null
+            coEvery { getMemberProfilesUseCase(any()) } returns emptyMap()
+            coEvery { getGroupSubunitsUseCase(groupId) } returns emptyList()
+            every {
+                addExpenseUiMapper.mapExpenseToState(any(), any(), any(), any(), any())
+            } returns AddExpenseUiState(expenseTitle = "Dinner")
+
+            strategy.loadInitialData(groupId, uiState, actions, this) {}
+            advanceUntilIdle()
+
+            coVerify(exactly = 0) { currencyEventHandler.loadCashPoolsForEdit() }
+            assertFalse(uiState.value.isLoading)
+        }
+
+        @Test
+        fun `loads cash pools for active CASH expense after mapping`() = runTest {
+            val cashExpense = sampleExpense.copy(
+                paymentMethod = PaymentMethod.CASH,
+                paymentStatus = PaymentStatus.FINISHED
+            )
+            coEvery { configEventHandler.suspendLoadGroupConfig(groupId, false) } just Runs
+            coEvery { getExpenseByIdUseCase(expenseId) } returns cashExpense
+            coEvery { getContributionByExpenseIdUseCase(groupId, expenseId) } returns null
+            coEvery { getMemberProfilesUseCase(any()) } returns emptyMap()
+            coEvery { getGroupSubunitsUseCase(groupId) } returns emptyList()
+            every {
+                addExpenseUiMapper.mapExpenseToState(any(), any(), any(), any(), any())
+            } returns AddExpenseUiState(expenseTitle = "Cash Dinner")
+            coEvery { currencyEventHandler.loadCashPoolsForEdit() } coAnswers {
+                uiState.update { it.copy(displayExchangeRate = "37.0") }
+            }
+
+            strategy.loadInitialData(groupId, uiState, actions, this) {}
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { currencyEventHandler.loadCashPoolsForEdit() }
+            assertFalse(uiState.value.isLoading)
+            assertEquals("37.0", uiState.value.initialFormSnapshot?.displayExchangeRate)
+        }
+
+        @Test
+        fun `does not load cash pools for CANCELLED CASH expense`() = runTest {
+            val cancelledCashExpense = sampleExpense.copy(
+                paymentMethod = PaymentMethod.CASH,
+                paymentStatus = PaymentStatus.CANCELLED
+            )
+            coEvery { configEventHandler.suspendLoadGroupConfig(groupId, false) } just Runs
+            coEvery { getExpenseByIdUseCase(expenseId) } returns cancelledCashExpense
+            coEvery { getContributionByExpenseIdUseCase(groupId, expenseId) } returns null
+            coEvery { getMemberProfilesUseCase(any()) } returns emptyMap()
+            coEvery { getGroupSubunitsUseCase(groupId) } returns emptyList()
+            every {
+                addExpenseUiMapper.mapExpenseToState(any(), any(), any(), any(), any())
+            } returns AddExpenseUiState(expenseTitle = "Cancelled Cash")
+
+            strategy.loadInitialData(groupId, uiState, actions, this) {}
+            advanceUntilIdle()
+
+            coVerify(exactly = 0) { currencyEventHandler.loadCashPoolsForEdit() }
+            assertFalse(uiState.value.isLoading)
         }
     }
 

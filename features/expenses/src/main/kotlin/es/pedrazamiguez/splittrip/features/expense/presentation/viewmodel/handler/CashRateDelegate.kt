@@ -3,13 +3,16 @@ package es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handl
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.domain.converter.CurrencyConverter
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
+import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.model.CashRatePreviewResult
+import es.pedrazamiguez.splittrip.domain.model.CashTranche
 import es.pedrazamiguez.splittrip.domain.service.ExpenseCalculatorService
 import es.pedrazamiguez.splittrip.domain.service.split.SplitPreviewService
 import es.pedrazamiguez.splittrip.domain.usecase.expense.PreviewCashExchangeRateUseCase
 import es.pedrazamiguez.splittrip.features.expense.R
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AddExpenseOptionsUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.AddExpenseUiState
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -83,53 +86,74 @@ class CashRateDelegate(
      * uses the automatic scope-priority logic (personal pool first, GROUP fallback).
      */
     fun fetchCashRate() {
-        val ctx = buildCashRateRequest(_uiState.value) ?: return
+        if (buildCashRateRequest(_uiState.value) == null) return
 
         cashPreviewJob?.cancel()
         cashRateJob?.cancel()
         cashRateJob = scope.launch {
-            _uiState.update { it.copy(isLoadingRate = true) }
-            try {
-                val result = previewCashExchangeRateUseCase(
-                    groupId = ctx.groupId,
-                    sourceCurrency = ctx.sourceCurrency,
-                    sourceAmountCents = ctx.sourceAmountCents,
-                    payerType = ctx.payerType,
-                    payerId = ctx.payerId,
-                    preferredWithdrawalScope = ctx.preferredScope,
-                    preferredWithdrawalOwnerId = ctx.preferredOwnerId
-                )
-
-                _uiState.update { current ->
-                    // Stale-result check: ignore if the user changed group or currency
-                    // while the request was in-flight.
-                    if (current.loadedGroupId != ctx.groupId ||
-                        current.selectedCurrency?.code != ctx.sourceCurrency
-                    ) {
-                        return@update current.copy(isLoadingRate = false)
-                    }
-
-                    mapCashRateResult(
-                        current,
-                        result,
-                        ctx.targetDecimalDigits,
-                        ctx.sourceCurrency,
-                        !ctx.isSameCurrency
-                    )
-                }
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to preview cash exchange rate for ${ctx.groupId}")
-                _uiState.update { it.copy(isLoadingRate = false) }
-            }
+            suspendFetchCashRate()
         }
     }
 
     /**
+     * Suspends while fetching and applying the blended ATM exchange rate preview.
+     * Shared by [fetchCashRate] and [CurrencyEventHandler.loadCashPoolsForEdit].
+     */
+    internal suspend fun suspendFetchCashRate() {
+        val ctx = buildCashRateRequest(_uiState.value) ?: return
+
+        _uiState.update { it.copy(isLoadingRate = true) }
+        try {
+            val result = previewCashExchangeRateUseCase(
+                groupId = ctx.groupId,
+                sourceCurrency = ctx.sourceCurrency,
+                sourceAmountCents = ctx.sourceAmountCents,
+                payerType = ctx.payerType,
+                payerId = ctx.payerId,
+                preferredWithdrawalScope = ctx.preferredScope,
+                preferredWithdrawalOwnerId = ctx.preferredOwnerId,
+                refundedTranches = ctx.refundedTranches
+            )
+
+            _uiState.update { current ->
+                // Stale-result check: ignore if group, currency, or payment method changed
+                // while the request was in-flight.
+                if (current.loadedGroupId != ctx.groupId ||
+                    current.selectedCurrency?.code != ctx.sourceCurrency ||
+                    !isCashPaymentMethod(current)
+                ) {
+                    return@update current.copy(isLoadingRate = false)
+                }
+
+                mapCashRateResult(
+                    current,
+                    result,
+                    ctx.targetDecimalDigits,
+                    ctx.sourceCurrency,
+                    !ctx.isSameCurrency
+                )
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to preview cash exchange rate for ${ctx.groupId}")
+            _uiState.update { it.copy(isLoadingRate = false) }
+        }
+    }
+
+    private fun isCashPaymentMethod(state: AddExpenseUiState): Boolean {
+        val methodId = state.selectedPaymentMethod?.id ?: return false
+        return runCatching { PaymentMethod.fromString(methodId) == PaymentMethod.CASH }
+            .getOrDefault(false)
+    }
+
+    /**
      * Collects all input values needed for a cash rate preview call.
-     * Returns `null` when the request should be skipped (missing required state or
-     * the pool selector is visible but no pool has been chosen yet).
+     * Returns `null` when the request should be skipped (not CASH payment, missing required
+     * state, or the pool selector is visible but no pool has been chosen yet).
      */
     private fun buildCashRateRequest(state: AddExpenseUiState): CashRateRequestContext? {
+        if (!isCashPaymentMethod(state)) return null
         val groupId = state.loadedGroupId ?: return null
         val selectedCurrency = state.selectedCurrency ?: return null
         val groupCurrency = state.groupCurrency ?: return null
@@ -169,7 +193,8 @@ class CashRateDelegate(
             preferredScope = selectedPool?.scope,
             preferredOwnerId = selectedPool?.ownerId,
             isSameCurrency = isSameCurrency,
-            targetDecimalDigits = targetDecimalDigits
+            targetDecimalDigits = targetDecimalDigits,
+            refundedTranches = state.originalCashTranches
         )
     }
 
@@ -183,7 +208,8 @@ class CashRateDelegate(
         val preferredScope: PayerType?,
         val preferredOwnerId: String?,
         val isSameCurrency: Boolean,
-        val targetDecimalDigits: Int
+        val targetDecimalDigits: Int,
+        val refundedTranches: List<CashTranche>
     )
 
     /**
@@ -336,9 +362,13 @@ class CashRateDelegate(
      * re-locking the exchange rate after the user has switched away.
      */
     fun cancelPendingCashJobs() {
+        val hadActiveCashRateJob = cashRateJob?.isActive == true
         cashRateJob?.cancel()
         cashRateJob = null
         cashPreviewJob?.cancel()
         cashPreviewJob = null
+        if (hadActiveCashRateJob && ::_uiState.isInitialized) {
+            _uiState.update { it.copy(isLoadingRate = false) }
+        }
     }
 }

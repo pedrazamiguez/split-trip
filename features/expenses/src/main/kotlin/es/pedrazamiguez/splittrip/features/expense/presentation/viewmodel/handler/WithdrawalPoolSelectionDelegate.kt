@@ -1,11 +1,14 @@
 package es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handler
 
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
+import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.usecase.expense.GetAvailableWithdrawalPoolsUseCase
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AddExpenseOptionsUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.AddExpenseUiState
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -32,6 +35,22 @@ class WithdrawalPoolSelectionDelegate(
     private val addExpenseOptionsMapper: AddExpenseOptionsUiMapper
 ) {
 
+    private var poolsJob: Job? = null
+
+    private fun isCashPaymentMethod(state: AddExpenseUiState): Boolean {
+        val methodId = state.selectedPaymentMethod?.id ?: return false
+        return runCatching { PaymentMethod.fromString(methodId) == PaymentMethod.CASH }
+            .getOrDefault(false)
+    }
+
+    private fun isStillValidRequest(
+        state: AddExpenseUiState,
+        groupId: String,
+        currency: String
+    ): Boolean = isCashPaymentMethod(state) &&
+        (state.loadedGroupId == null || state.loadedGroupId == groupId) &&
+        (state.selectedCurrency == null || state.selectedCurrency.code == currency)
+
     /**
      * Queries available withdrawal pools for [groupId] / [currency] / [payerType] and updates
      * [stateFlow] accordingly.
@@ -50,6 +69,7 @@ class WithdrawalPoolSelectionDelegate(
      * For GROUP payer type, also probes the personal (USER-scoped) pool when a [payerId]
      * is provided, surfacing it as a supplement when the GROUP pool is insufficient.
      */
+    @Suppress("LongParameterList")
     fun fetchPools(
         groupId: String,
         currency: String,
@@ -59,60 +79,92 @@ class WithdrawalPoolSelectionDelegate(
         stateFlow: MutableStateFlow<AddExpenseUiState>,
         onPoolResolved: () -> Unit
     ) {
+        if (!isCashPaymentMethod(stateFlow.value)) return
+
+        poolsJob?.cancel()
+        poolsJob = scope.launch {
+            suspendFetchPools(
+                groupId = groupId,
+                currency = currency,
+                payerType = payerType,
+                payerId = payerId,
+                stateFlow = stateFlow,
+                onPoolResolved = onPoolResolved
+            )
+        }
+    }
+
+    @Suppress("LongParameterList")
+    internal suspend fun suspendFetchPools(
+        groupId: String,
+        currency: String,
+        payerType: PayerType,
+        payerId: String?,
+        stateFlow: MutableStateFlow<AddExpenseUiState>,
+        onPoolResolved: () -> Unit
+    ) {
+        if (!isCashPaymentMethod(stateFlow.value)) return
+
         val subunitOptions = stateFlow.value.contributionSubunitOptions
         val subunitNameLookup = subunitOptions.associate { it.id to it.name }
         val subunitIds = subunitOptions.map { it.id }
+        val refundedTranches = stateFlow.value.originalCashTranches
 
-        scope.launch {
-            try {
-                val pools = getAvailableWithdrawalPoolsUseCase(
-                    groupId = groupId,
-                    currency = currency,
-                    payerType = payerType,
-                    payerId = payerId,
-                    subunitIds = subunitIds
-                )
+        try {
+            val pools = getAvailableWithdrawalPoolsUseCase(
+                groupId = groupId,
+                currency = currency,
+                payerType = payerType,
+                payerId = payerId,
+                subunitIds = subunitIds,
+                refundedTranches = refundedTranches
+            )
 
-                val uiPools = addExpenseOptionsMapper.mapWithdrawalPoolOptions(
-                    pools = pools,
-                    subunitNameLookup = subunitNameLookup
-                )
+            if (!isStillValidRequest(stateFlow.value, groupId, currency)) return
 
-                when {
-                    uiPools.isEmpty() -> {
-                        clearPoolState(stateFlow)
-                        // Invoke callback even with no pools so the rate preview refreshes
-                        // and surfaces NoWithdrawals / InsufficientCash to the user.
-                        onPoolResolved()
-                    }
+            val uiPools = addExpenseOptionsMapper.mapWithdrawalPoolOptions(
+                pools = pools,
+                subunitNameLookup = subunitNameLookup
+            )
 
-                    uiPools.size == 1 -> {
-                        stateFlow.update { state ->
-                            state.copy(
-                                availableWithdrawalPools = persistentListOf(),
-                                selectedWithdrawalPool = uiPools.first()
-                            )
-                        }
-                        onPoolResolved()
-                    }
-
-                    else -> {
-                        // Pre-select the first pool — the use case returns pools in priority order:
-                        // GROUP first for GROUP payerType; personal/subunit first for USER/SUBUNIT.
-                        // This matches the documented FIFO priority chain while saving the user a tap.
-                        val defaultPool = uiPools.first()
-                        stateFlow.update { state ->
-                            state.copy(
-                                availableWithdrawalPools = uiPools,
-                                selectedWithdrawalPool = defaultPool
-                            )
-                        }
-                        onPoolResolved()
-                    }
+            when {
+                uiPools.isEmpty() -> {
+                    resetPoolFields(stateFlow)
+                    // Invoke callback even with no pools so the rate preview refreshes
+                    // and surfaces NoWithdrawals / InsufficientCash to the user.
+                    onPoolResolved()
                 }
-            } catch (e: Exception) {
-                Timber.w(e, "Failed to fetch available withdrawal pools")
-                clearPoolState(stateFlow)
+
+                uiPools.size == 1 -> {
+                    stateFlow.update { state ->
+                        state.copy(
+                            availableWithdrawalPools = persistentListOf(),
+                            selectedWithdrawalPool = uiPools.first()
+                        )
+                    }
+                    onPoolResolved()
+                }
+
+                else -> {
+                    // Pre-select the first pool — the use case returns pools in priority order:
+                    // GROUP first for GROUP payerType; personal/subunit first for USER/SUBUNIT.
+                    // This matches the documented FIFO priority chain while saving the user a tap.
+                    val defaultPool = uiPools.first()
+                    stateFlow.update { state ->
+                        state.copy(
+                            availableWithdrawalPools = uiPools,
+                            selectedWithdrawalPool = defaultPool
+                        )
+                    }
+                    onPoolResolved()
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Failed to fetch available withdrawal pools")
+            if (isStillValidRequest(stateFlow.value, groupId, currency)) {
+                resetPoolFields(stateFlow)
             }
         }
     }
@@ -137,11 +189,17 @@ class WithdrawalPoolSelectionDelegate(
     }
 
     /**
-     * Clears pool discovery and selection state.
+     * Clears pool discovery and selection state and cancels any in-flight pool query.
      * Called when the expense is not CASH, the funding source switches to GROUP,
      * or no pools have available funds.
      */
     fun clearPoolState(stateFlow: MutableStateFlow<AddExpenseUiState>) {
+        poolsJob?.cancel()
+        poolsJob = null
+        resetPoolFields(stateFlow)
+    }
+
+    private fun resetPoolFields(stateFlow: MutableStateFlow<AddExpenseUiState>) {
         stateFlow.update { state ->
             state.copy(
                 availableWithdrawalPools = persistentListOf(),

@@ -430,23 +430,25 @@ class ConfigEventHandler(
         memberIds: List<String>,
         memberProfiles: Map<String, User>
     ) {
-        val isCash = defaultPaymentMethod?.let {
-            try {
-                PaymentMethod.fromString(it.id) == PaymentMethod.CASH
-            } catch (_: IllegalArgumentException) {
-                false
-            }
-        } ?: false
+        if (!_uiState.value.isEditMode) {
+            val isCash = defaultPaymentMethod?.let {
+                try {
+                    PaymentMethod.fromString(it.id) == PaymentMethod.CASH
+                } catch (_: IllegalArgumentException) {
+                    false
+                }
+            } ?: false
 
-        if (isForeign) {
-            if (isCash) {
+            if (isForeign) {
+                if (isCash) {
+                    postConfigCallback?.invoke(PostConfigAction.FetchCashRate)
+                } else {
+                    postConfigCallback?.invoke(PostConfigAction.FetchRate)
+                }
+            } else if (isCash) {
+                // Same-currency CASH: fetch tranche preview for the "Funded from" section on AmountStep
                 postConfigCallback?.invoke(PostConfigAction.FetchCashRate)
-            } else {
-                postConfigCallback?.invoke(PostConfigAction.FetchRate)
             }
-        } else if (isCash) {
-            // Same-currency CASH: fetch tranche preview for the "Funded from" section on AmountStep
-            postConfigCallback?.invoke(PostConfigAction.FetchCashRate)
         }
 
         if (config.subunits.isNotEmpty()) {

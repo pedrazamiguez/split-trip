@@ -2,6 +2,7 @@ package es.pedrazamiguez.splittrip.domain.usecase.expense
 
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.model.CashRatePreviewResult
+import es.pedrazamiguez.splittrip.domain.model.CashTranche
 import es.pedrazamiguez.splittrip.domain.model.CashWithdrawal
 import es.pedrazamiguez.splittrip.domain.repository.CashWithdrawalRepository
 import es.pedrazamiguez.splittrip.domain.service.ExchangeRateCalculationService
@@ -506,6 +507,119 @@ class PreviewCashExchangeRateUseCaseTest {
 
             // withdrawal1 has 1_000_000 remaining > 500_000 requested → should succeed
             assertTrue(result is CashRatePreviewResult.Available)
+        }
+    }
+
+    // ── Virtual tranche refund (edit mode) ────────────────────────────────────
+
+    @Nested
+    inner class RefundedTranchesEditMode {
+
+        @Test
+        fun `when refundedTranches restores a depleted withdrawal - returns Available instead of NoWithdrawals`() =
+            runTest {
+                val depletedWithdrawal = CashWithdrawal(
+                    id = "w-1",
+                    groupId = groupId,
+                    withdrawalScope = PayerType.GROUP,
+                    amountWithdrawn = 10000L,
+                    remainingAmount = 0L,
+                    currency = currency,
+                    deductedBaseAmount = 270L,
+                    exchangeRate = BigDecimal("37.037037"),
+                    createdAt = LocalDateTime.of(2026, 1, 10, 12, 0)
+                )
+                coEvery {
+                    cashWithdrawalRepository.getAvailableWithdrawalsByExactScope(
+                        groupId,
+                        currency,
+                        PayerType.GROUP,
+                        null
+                    )
+                } returns emptyList()
+                coEvery {
+                    cashWithdrawalRepository.getWithdrawalsByIds(listOf("w-1"))
+                } returns listOf(depletedWithdrawal)
+
+                val result = useCase(
+                    groupId = groupId,
+                    sourceCurrency = currency,
+                    sourceAmountCents = 10000L,
+                    preferredWithdrawalScope = PayerType.GROUP,
+                    preferredWithdrawalOwnerId = null,
+                    refundedTranches = listOf(CashTranche(withdrawalId = "w-1", amountConsumed = 10000L))
+                )
+
+                assertTrue(result is CashRatePreviewResult.Available)
+                val preview = (result as CashRatePreviewResult.Available).preview
+                assertEquals(1, preview.tranches.size)
+                assertEquals(10000L, preview.tranches.first().amountConsumedCents)
+                assertEquals(0L, preview.tranches.first().remainingAfterCents)
+            }
+
+        @Test
+        fun `when refundedTranches tops up a partially depleted withdrawal - avoids false InsufficientCash`() =
+            runTest {
+                val partialWithdrawal = CashWithdrawal(
+                    id = "w-1",
+                    groupId = groupId,
+                    withdrawalScope = PayerType.GROUP,
+                    amountWithdrawn = 10000L,
+                    remainingAmount = 4000L,
+                    currency = currency,
+                    deductedBaseAmount = 270L,
+                    exchangeRate = BigDecimal("37.037037"),
+                    createdAt = LocalDateTime.of(2026, 1, 10, 12, 0)
+                )
+                coEvery {
+                    cashWithdrawalRepository.getAvailableWithdrawals(groupId, currency, PayerType.GROUP, null)
+                } returns listOf(partialWithdrawal)
+                coEvery {
+                    cashWithdrawalRepository.getWithdrawalsByIds(listOf("w-1"))
+                } returns listOf(partialWithdrawal)
+
+                val result = useCase(
+                    groupId = groupId,
+                    sourceCurrency = currency,
+                    sourceAmountCents = 6000L,
+                    refundedTranches = listOf(CashTranche(withdrawalId = "w-1", amountConsumed = 6000L))
+                )
+
+                assertTrue(result is CashRatePreviewResult.Available)
+                val preview = (result as CashRatePreviewResult.Available).preview
+                assertEquals(1, preview.tranches.size)
+                assertEquals(6000L, preview.tranches.first().amountConsumedCents)
+                assertEquals(4000L, preview.tranches.first().remainingAfterCents)
+            }
+
+        @Test
+        fun `when refundedTranches belongs to a different currency or scope - ignores it`() = runTest {
+            val usdWithdrawal = CashWithdrawal(
+                id = "w-usd",
+                groupId = groupId,
+                withdrawalScope = PayerType.GROUP,
+                amountWithdrawn = 10000L,
+                remainingAmount = 0L,
+                currency = "USD",
+                deductedBaseAmount = 9000L,
+                exchangeRate = BigDecimal("1.111111"),
+                createdAt = LocalDateTime.of(2026, 1, 10, 12, 0)
+            )
+            coEvery {
+                cashWithdrawalRepository.getAvailableWithdrawals(groupId, currency, PayerType.GROUP, null)
+            } returns emptyList()
+            coEvery {
+                cashWithdrawalRepository.getWithdrawalsByIds(listOf("w-usd"))
+            } returns listOf(usdWithdrawal)
+
+            val result = useCase(
+                groupId = groupId,
+                sourceCurrency = currency,
+                sourceAmountCents = 5000L,
+                refundedTranches = listOf(CashTranche(withdrawalId = "w-usd", amountConsumed = 5000L))
+            )
+
+            assertEquals(CashRatePreviewResult.NoWithdrawals, result)
         }
     }
 }

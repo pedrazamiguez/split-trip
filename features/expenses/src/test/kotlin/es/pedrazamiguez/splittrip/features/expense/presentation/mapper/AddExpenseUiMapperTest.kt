@@ -22,6 +22,7 @@ import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.enums.SplitType
 import es.pedrazamiguez.splittrip.domain.exception.ValidationException
 import es.pedrazamiguez.splittrip.domain.model.AddOn
+import es.pedrazamiguez.splittrip.domain.model.CashTranche
 import es.pedrazamiguez.splittrip.domain.model.Contribution
 import es.pedrazamiguez.splittrip.domain.model.Expense
 import es.pedrazamiguez.splittrip.domain.model.ExpenseSplit
@@ -33,12 +34,14 @@ import es.pedrazamiguez.splittrip.domain.service.impl.RemainderDistributionServi
 import es.pedrazamiguez.splittrip.domain.service.split.ExpenseSplitCalculatorFactory
 import es.pedrazamiguez.splittrip.domain.service.split.impl.SplitPreviewServiceImpl
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.AddOnUiModel
+import es.pedrazamiguez.splittrip.features.expense.presentation.model.CashTranchePreviewUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.CategoryUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.FundingSourceUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.PaymentMethodUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.PaymentStatusUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.SplitTypeUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.SubcategoryUiModel
+import es.pedrazamiguez.splittrip.features.expense.presentation.model.WithdrawalPoolOptionUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handler.EntitySplitFlattenDelegate
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handler.SubmitEventHandler
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handler.SubmitResultDelegate
@@ -1887,6 +1890,125 @@ class AddExpenseUiMapperTest {
             assertEquals(savedExpense.addOns.first().groupAmountCents, reSavedExpense.addOns.first().groupAmountCents)
             assertEquals(savedExpense.splits[0].amountCents, reSavedExpense.splits[0].amountCents)
             assertEquals(savedExpense.splits[1].amountCents, reSavedExpense.splits[1].amountCents)
+        }
+    }
+
+    @Nested
+    inner class MapExpenseToStateResetAndValidity {
+
+        private fun poisonedEditState(): AddExpenseUiState {
+            val poolUi = WithdrawalPoolOptionUiModel(
+                scope = PayerType.GROUP,
+                ownerId = null,
+                displayLabel = "Group cash"
+            )
+            val tranchePreviewUi = CashTranchePreviewUiModel(
+                withdrawalLabel = "ATM — Jan 10",
+                formattedAmountConsumed = "50 USD",
+                formattedRemainingAfter = "50 USD",
+                formattedRate = "1.1"
+            )
+            return baseEditState().copy(
+                isTitleValid = false,
+                isAmountValid = false,
+                isExchangeRateValid = false,
+                isGroupAmountValid = false,
+                isDueDateValid = false,
+                isNoCashAvailable = true,
+                isInsufficientCash = true,
+                isLoadingRate = true,
+                availableWithdrawalPools = persistentListOf(poolUi),
+                selectedWithdrawalPool = poolUi,
+                cashTranchePreviews = persistentListOf(tranchePreviewUi),
+                error = UiText.DynamicString("old error"),
+                splitError = UiText.DynamicString("old split error"),
+                addOnError = UiText.DynamicString("old addon error"),
+                preCashExchangeRate = "35.0"
+            )
+        }
+
+        @Test
+        fun `resets poisoned validity, loading, error, and cash-pool flags for foreign non-CASH expense`() {
+            every { resourceProvider.getString(any(), any(), any()) } returns "1 EUR = ? USD"
+            val expense = Expense(
+                id = "exp-foreign",
+                groupId = "group-1",
+                title = "Hotel",
+                sourceAmount = 11000L,
+                sourceCurrency = "USD",
+                groupAmount = 10000L,
+                groupCurrency = "EUR",
+                exchangeRate = BigDecimal("0.909091"),
+                paymentMethod = PaymentMethod.CREDIT_CARD,
+                paymentStatus = PaymentStatus.FINISHED,
+                splitType = SplitType.EQUAL
+            )
+
+            val result = mapper.mapExpenseToState(expense, null, poisonedEditState(), emptyMap(), emptyList())
+
+            assertTrue(result.isTitleValid)
+            assertTrue(result.isAmountValid)
+            assertTrue(result.isExchangeRateValid)
+            assertTrue(result.isGroupAmountValid)
+            assertTrue(result.isDueDateValid)
+            assertFalse(result.isNoCashAvailable)
+            assertFalse(result.isInsufficientCash)
+            assertFalse(result.isLoadingRate)
+            assertTrue(result.availableWithdrawalPools.isEmpty())
+            assertNull(result.selectedWithdrawalPool)
+            assertTrue(result.cashTranchePreviews.isEmpty())
+            assertNull(result.preCashExchangeRate)
+            assertNull(result.error)
+            assertNull(result.splitError)
+            assertNull(result.addOnError)
+            assertTrue(result.isFormValid)
+            assertTrue(result.exchangeRateLabel.isNotBlank())
+        }
+
+        @Test
+        fun `derives isDueDateValid = false when mapping a SCHEDULED expense without dueDate`() {
+            val expense = Expense(
+                id = "exp-scheduled",
+                groupId = "group-1",
+                title = "Flight",
+                sourceAmount = 20000L,
+                sourceCurrency = "EUR",
+                groupAmount = 20000L,
+                groupCurrency = "EUR",
+                exchangeRate = BigDecimal.ONE,
+                paymentMethod = PaymentMethod.CREDIT_CARD,
+                paymentStatus = PaymentStatus.SCHEDULED,
+                dueDate = null,
+                splitType = SplitType.EQUAL
+            )
+
+            val result = mapper.mapExpenseToState(expense, null, baseEditState(), emptyMap(), emptyList())
+
+            assertFalse(result.isDueDateValid)
+            assertFalse(result.isFormValid)
+        }
+
+        @Test
+        fun `copies expense cashTranches into originalCashTranches`() {
+            val tranches = listOf(CashTranche(withdrawalId = "w-1", amountConsumed = 5000L))
+            val expense = Expense(
+                id = "exp-cash-tranches",
+                groupId = "group-1",
+                title = "Street Food",
+                sourceAmount = 5000L,
+                sourceCurrency = "EUR",
+                groupAmount = 5000L,
+                groupCurrency = "EUR",
+                exchangeRate = BigDecimal.ONE,
+                paymentMethod = PaymentMethod.CASH,
+                paymentStatus = PaymentStatus.FINISHED,
+                cashTranches = tranches,
+                splitType = SplitType.EQUAL
+            )
+
+            val result = mapper.mapExpenseToState(expense, null, baseEditState(), emptyMap(), emptyList())
+
+            assertEquals(persistentListOf(CashTranche("w-1", 5000L)), result.originalCashTranches)
         }
     }
 

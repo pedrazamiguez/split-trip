@@ -362,7 +362,8 @@ val expensesUiModule = module {
             addExpenseUiMapper = addExpenseUiMapper,
             getMemberProfilesUseCase = get<GetMemberProfilesUseCase>(),
             getGroupSubunitsUseCase = get<GetGroupSubunitsUseCase>(),
-            addOnEventHandler = addOnEventHandler
+            addOnEventHandler = addOnEventHandler,
+            currencyEventHandler = currencyEventHandler
         )
 
         AddExpenseViewModel(

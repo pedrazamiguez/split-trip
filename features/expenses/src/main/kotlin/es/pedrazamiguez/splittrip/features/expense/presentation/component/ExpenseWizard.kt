@@ -72,16 +72,31 @@ fun ExpenseWizard(
     val nextLabel = stringResource(R.string.expense_wizard_next)
     val submitLabel = stringResource(uiState.submitLabelRes)
 
-    LaunchedEffect(uiState.isOnReviewStep, uiState.isFormValid, uiState.isLoading) {
+    LaunchedEffect(
+        uiState.isOnReviewStep,
+        uiState.isFormValid,
+        uiState.isLoading,
+        uiState.isLoadingRate
+    ) {
         if (uiState.isOnReviewStep) {
             Timber.d(
                 "AddExpenseScreen REVIEW: formValid=%s titleValid=%s amountValid=%s dueValid=%s " +
-                    "addOnsValid=%s title='%s' amount='%s' loading=%s",
+                    "addOnsValid=%s showRate=%s rateValid=%s groupAmountValid=%s noCash=%s " +
+                    "insufficientCash=%s loadingRate=%s rate='%s' groupAmount='%s' " +
+                    "title='%s' amount='%s' loading=%s",
                 uiState.isFormValid,
                 uiState.isTitleValid,
                 uiState.isAmountValid,
                 uiState.isDueDateValid,
                 uiState.addOns.all { it.isAmountValid },
+                uiState.showExchangeRateSection,
+                uiState.isExchangeRateValid,
+                uiState.isGroupAmountValid,
+                uiState.isNoCashAvailable,
+                uiState.isInsufficientCash,
+                uiState.isLoadingRate,
+                uiState.displayExchangeRate,
+                uiState.calculatedGroupAmount,
                 uiState.expenseTitle,
                 uiState.sourceAmount,
                 uiState.isLoading

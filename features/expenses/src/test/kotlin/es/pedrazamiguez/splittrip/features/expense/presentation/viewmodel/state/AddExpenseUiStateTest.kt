@@ -1,7 +1,9 @@
 package es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state
 
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.CurrencyUiModel
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
+import es.pedrazamiguez.splittrip.features.expense.R
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.AddOnUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.FundingSourceUiModel
 import kotlinx.collections.immutable.persistentListOf
@@ -1185,6 +1187,182 @@ class AddExpenseUiStateTest {
             assertTrue(state.isAiGated)
             assertTrue(state.isAiProFeature)
             assertEquals("0 free scans left this month", state.aiRemainingScansLabel)
+        }
+    }
+
+    @Nested
+    @DisplayName("reviewValidationError")
+    inner class ReviewValidationError {
+
+        private fun validState() = AddExpenseUiState(
+            isTitleValid = true,
+            isAmountValid = true,
+            isDueDateValid = true,
+            expenseTitle = "Dinner",
+            sourceAmount = "50.00"
+        )
+
+        @Test
+        fun `returns null when form is valid`() {
+            val state = validState()
+            assertTrue(state.isFormValid)
+            assertNull(state.reviewValidationError)
+        }
+
+        @Test
+        fun `returns title error when title is blank or isTitleValid is false`() {
+            assertEquals(
+                UiText.StringResource(R.string.expense_review_error_title),
+                validState().copy(expenseTitle = "").reviewValidationError
+            )
+            assertEquals(
+                UiText.StringResource(R.string.expense_review_error_title),
+                validState().copy(isTitleValid = false).reviewValidationError
+            )
+        }
+
+        @Test
+        fun `returns amount error when sourceAmount is blank or isAmountValid is false`() {
+            assertEquals(
+                UiText.StringResource(R.string.expense_review_error_amount),
+                validState().copy(sourceAmount = "").reviewValidationError
+            )
+            assertEquals(
+                UiText.StringResource(R.string.expense_review_error_amount),
+                validState().copy(isAmountValid = false).reviewValidationError
+            )
+        }
+
+        @Test
+        fun `returns currency-specific no-cash error when isNoCashAvailable and selectedCurrency is set`() {
+            val state = validState().copy(
+                isNoCashAvailable = true,
+                selectedCurrency = CurrencyUiModel(code = "THB", displayText = "THB (฿)", decimalDigits = 2)
+            )
+            assertEquals(
+                UiText.StringResource(R.string.add_expense_cash_no_cash_available, "THB"),
+                state.reviewValidationError
+            )
+        }
+
+        @Test
+        fun `returns generic no-cash error when isNoCashAvailable and selectedCurrency is null`() {
+            val state = validState().copy(
+                isNoCashAvailable = true,
+                selectedCurrency = null
+            )
+            assertEquals(
+                UiText.StringResource(R.string.add_expense_cash_no_cash_available_generic),
+                state.reviewValidationError
+            )
+        }
+
+        @Test
+        fun `returns insufficient-cash error when isInsufficientCash is true`() {
+            val state = validState().copy(isInsufficientCash = true)
+            assertEquals(
+                UiText.StringResource(R.string.expense_review_error_insufficient_cash),
+                state.reviewValidationError
+            )
+        }
+
+        @Test
+        fun `returns exchange-rate error when showExchangeRateSection is true and rate is invalid or non-positive`() {
+            val invalidFlag = validState().copy(
+                showExchangeRateSection = true,
+                isExchangeRateValid = false,
+                displayExchangeRate = "1.1",
+                calculatedGroupAmount = "45.45"
+            )
+            val zeroRate = validState().copy(
+                showExchangeRateSection = true,
+                isExchangeRateValid = true,
+                displayExchangeRate = "0",
+                calculatedGroupAmount = "45.45"
+            )
+            assertEquals(
+                UiText.StringResource(R.string.expense_review_error_exchange_rate),
+                invalidFlag.reviewValidationError
+            )
+            assertEquals(
+                UiText.StringResource(R.string.expense_review_error_exchange_rate),
+                zeroRate.reviewValidationError
+            )
+        }
+
+        @Test
+        fun `returns group-amount error when showExchangeRateSection is true and group amount is invalid`() {
+            val invalidFlag = validState().copy(
+                showExchangeRateSection = true,
+                isExchangeRateValid = true,
+                isGroupAmountValid = false,
+                displayExchangeRate = "1.1",
+                calculatedGroupAmount = "45.45"
+            )
+            val nonPositive = validState().copy(
+                showExchangeRateSection = true,
+                isExchangeRateValid = true,
+                isGroupAmountValid = true,
+                displayExchangeRate = "1.1",
+                calculatedGroupAmount = "0"
+            )
+            assertEquals(
+                UiText.StringResource(R.string.expense_review_error_group_amount),
+                invalidFlag.reviewValidationError
+            )
+            assertEquals(
+                UiText.StringResource(R.string.expense_review_error_group_amount),
+                nonPositive.reviewValidationError
+            )
+        }
+
+        @Test
+        fun `returns due-date error when isDueDateValid is false`() {
+            val state = validState().copy(isDueDateValid = false)
+            assertEquals(
+                UiText.StringResource(R.string.expense_review_error_due_date),
+                state.reviewValidationError
+            )
+        }
+
+        @Test
+        fun `returns add-ons error when any add-on has isAmountValid = false`() {
+            val state = validState().copy(
+                addOns = persistentListOf(AddOnUiModel(id = "addon-1", isAmountValid = false))
+            )
+            assertEquals(
+                UiText.StringResource(R.string.expense_review_error_add_ons),
+                state.reviewValidationError
+            )
+        }
+
+        @Test
+        fun `isFormValid is always false whenever reviewValidationError is non-null`() {
+            val invalidStates = listOf(
+                validState().copy(expenseTitle = ""),
+                validState().copy(isTitleValid = false),
+                validState().copy(sourceAmount = ""),
+                validState().copy(isAmountValid = false),
+                validState().copy(isNoCashAvailable = true),
+                validState().copy(isInsufficientCash = true),
+                validState().copy(
+                    showExchangeRateSection = true,
+                    displayExchangeRate = "0",
+                    calculatedGroupAmount = "10"
+                ),
+                validState().copy(
+                    showExchangeRateSection = true,
+                    displayExchangeRate = "1.2",
+                    calculatedGroupAmount = "0"
+                ),
+                validState().copy(isDueDateValid = false),
+                validState().copy(addOns = persistentListOf(AddOnUiModel(id = "a1", isAmountValid = false)))
+            )
+
+            invalidStates.forEach { state ->
+                assertFalse(state.isFormValid)
+                assertTrue(state.reviewValidationError != null)
+            }
         }
     }
 }

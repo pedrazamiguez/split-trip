@@ -1,7 +1,12 @@
 package es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.strategy
 
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
+import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
+import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.model.Contribution
 import es.pedrazamiguez.splittrip.domain.model.Expense
+import es.pedrazamiguez.splittrip.domain.model.Subunit
+import es.pedrazamiguez.splittrip.domain.model.User
 import es.pedrazamiguez.splittrip.domain.usecase.balance.GetContributionByExpenseIdUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.GetExpenseByIdUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.UpdateExpenseUseCase
@@ -12,6 +17,7 @@ import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AddExpens
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.action.AddExpenseUiAction
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handler.AddOnEventHandler
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handler.ConfigEventHandler
+import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handler.CurrencyEventHandler
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.AddExpenseStep
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.AddExpenseUiState
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +34,7 @@ import timber.log.Timber
  * initiates config loading followed by fetching the target expense & contribution,
  * and delegates save calls to the UpdateExpenseUseCase.
  */
+@Suppress("LongParameterList")
 class EditExpenseFlowStrategy(
     private val expenseId: String,
     private val configEventHandler: ConfigEventHandler,
@@ -37,7 +44,8 @@ class EditExpenseFlowStrategy(
     private val addExpenseUiMapper: AddExpenseUiMapper,
     private val getMemberProfilesUseCase: GetMemberProfilesUseCase,
     private val getGroupSubunitsUseCase: GetGroupSubunitsUseCase,
-    private val addOnEventHandler: AddOnEventHandler
+    private val addOnEventHandler: AddOnEventHandler,
+    private val currencyEventHandler: CurrencyEventHandler
 ) : ExpenseFlowStrategy {
 
     override val screenTitleRes: Int = R.string.edit_expense_title
@@ -87,26 +95,14 @@ class EditExpenseFlowStrategy(
                 val memberProfiles = getMemberProfilesUseCase(uiState.value.memberIds)
                 val subunits = getGroupSubunitsUseCase(groupId)
 
-                // 5. Map everything back to UI State
-                uiState.update { state ->
-                    val mappedState = addExpenseUiMapper.mapExpenseToState(
-                        expense = expense,
-                        contribution = contribution,
-                        currentState = state,
-                        memberProfiles = memberProfiles,
-                        subunits = subunits
-                    )
-                    // Belt-and-suspenders: reaffirm the edit-mode contract after the mapper.
-                    mappedState.copy(
-                        currentStep = AddExpenseStep.TITLE,
-                        isConfigLoaded = true,
-                        isLoading = false,
-                        isEditMode = true,
-                        screenTitleRes = R.string.edit_expense_title,
-                        submitLabelRes = R.string.edit_expense_submit_button,
-                        isAiModeActive = false
-                    )
-                }
+                // 5. Map expense to UI state and load edit-mode cash pools if applicable
+                mapLoadedExpenseAndPools(
+                    expense = expense,
+                    contribution = contribution,
+                    memberProfiles = memberProfiles,
+                    subunits = subunits,
+                    uiState = uiState
+                )
 
                 addOnEventHandler.recalculateEffectiveTotal()
 
@@ -124,6 +120,41 @@ class EditExpenseFlowStrategy(
                     )
                 }
             }
+        }
+    }
+
+    private suspend fun mapLoadedExpenseAndPools(
+        expense: Expense,
+        contribution: Contribution?,
+        memberProfiles: Map<String, User>,
+        subunits: List<Subunit>,
+        uiState: MutableStateFlow<AddExpenseUiState>
+    ) {
+        val shouldLoadCashPools = expense.paymentMethod == PaymentMethod.CASH &&
+            expense.paymentStatus != PaymentStatus.CANCELLED
+        uiState.update { state ->
+            val mappedState = addExpenseUiMapper.mapExpenseToState(
+                expense = expense,
+                contribution = contribution,
+                currentState = state,
+                memberProfiles = memberProfiles,
+                subunits = subunits
+            )
+            // Belt-and-suspenders: reaffirm the edit-mode contract after the mapper.
+            mappedState.copy(
+                currentStep = AddExpenseStep.TITLE,
+                isConfigLoaded = true,
+                isLoading = shouldLoadCashPools,
+                isEditMode = true,
+                screenTitleRes = R.string.edit_expense_title,
+                submitLabelRes = R.string.edit_expense_submit_button,
+                isAiModeActive = false
+            )
+        }
+
+        if (shouldLoadCashPools) {
+            currencyEventHandler.loadCashPoolsForEdit()
+            uiState.update { it.copy(isLoading = false) }
         }
     }
 

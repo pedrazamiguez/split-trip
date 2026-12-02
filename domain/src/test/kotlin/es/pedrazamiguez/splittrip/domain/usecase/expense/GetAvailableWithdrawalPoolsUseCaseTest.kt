@@ -1,6 +1,7 @@
 package es.pedrazamiguez.splittrip.domain.usecase.expense
 
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
+import es.pedrazamiguez.splittrip.domain.model.CashTranche
 import es.pedrazamiguez.splittrip.domain.model.CashWithdrawal
 import es.pedrazamiguez.splittrip.domain.model.WithdrawalPoolOption
 import es.pedrazamiguez.splittrip.domain.repository.CashWithdrawalRepository
@@ -528,6 +529,56 @@ class GetAvailableWithdrawalPoolsUseCaseTest {
                     any()
                 )
             }
+        }
+    }
+
+    // ── Virtual tranche refund (edit mode) ────────────────────────────────────
+
+    @Nested
+    inner class RefundedTranchesEditMode {
+
+        @Test
+        fun `when refundedTranches restores a depleted GROUP withdrawal - includes GROUP pool`() = runTest {
+            val depletedGroupWithdrawal = sampleWithdrawal.copy(
+                id = "w-1",
+                withdrawalScope = PayerType.GROUP,
+                remainingAmount = 0L
+            )
+            coEvery {
+                cashWithdrawalRepository.getWithdrawalsByIds(listOf("w-1"))
+            } returns listOf(depletedGroupWithdrawal)
+
+            val result = useCase(
+                groupId = groupId,
+                currency = currency,
+                payerType = PayerType.GROUP,
+                refundedTranches = listOf(CashTranche(withdrawalId = "w-1", amountConsumed = 5000L))
+            )
+
+            assertEquals(listOf(WithdrawalPoolOption(PayerType.GROUP, null)), result)
+        }
+
+        @Test
+        fun `when refundedTranches restores a depleted USER withdrawal - includes USER pool`() = runTest {
+            val depletedUserWithdrawal = sampleWithdrawal.copy(
+                id = "w-user",
+                withdrawalScope = PayerType.USER,
+                withdrawnBy = userId,
+                remainingAmount = 0L
+            )
+            coEvery {
+                cashWithdrawalRepository.getWithdrawalsByIds(listOf("w-user"))
+            } returns listOf(depletedUserWithdrawal)
+
+            val result = useCase(
+                groupId = groupId,
+                currency = currency,
+                payerType = PayerType.USER,
+                payerId = userId,
+                refundedTranches = listOf(CashTranche(withdrawalId = "w-user", amountConsumed = 5000L))
+            )
+
+            assertEquals(listOf(WithdrawalPoolOption(PayerType.USER, userId)), result)
         }
     }
 }

@@ -1,5 +1,6 @@
 package es.pedrazamiguez.splittrip.features.expense.presentation.mapper
 
+import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.common.provider.LocaleProvider
 import es.pedrazamiguez.splittrip.core.common.provider.ResourceProvider
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.FormattingHelper
@@ -20,6 +21,7 @@ import es.pedrazamiguez.splittrip.domain.model.Subunit
 import es.pedrazamiguez.splittrip.domain.model.User
 import es.pedrazamiguez.splittrip.domain.service.RemainderDistributionService
 import es.pedrazamiguez.splittrip.domain.service.split.SplitPreviewService
+import es.pedrazamiguez.splittrip.features.expense.R
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.CategorizedExpenseSplits
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.AddExpenseUiState
 import java.math.BigDecimal
@@ -30,6 +32,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /**
@@ -371,6 +374,23 @@ class AddExpenseUiMapper(
         val contributionScope = contribution?.contributionScope ?: PayerType.USER
         val selectedContributionSubunitId = contribution?.subunitId
 
+        val isExchangeRateLocked = expense.paymentMethod == PaymentMethod.CASH && isForeign
+        val exchangeRateLockedHint = if (isExchangeRateLocked) {
+            UiText.StringResource(R.string.add_expense_cash_rate_locked_hint)
+        } else {
+            null
+        }
+        val exchangeRateLabel = if (isForeign && currentState.groupCurrency != null && selectedCurrency != null) {
+            addExpenseOptionsUiMapper.buildExchangeRateLabel(currentState.groupCurrency, selectedCurrency)
+        } else {
+            ""
+        }
+        val isTitleValid = expense.title.isNotBlank()
+        val isAmountValid = CurrencyConverter.isPositiveAmount(sourceAmountString)
+        val isExchangeRateValid = !isForeign || CurrencyConverter.isPositiveAmount(displayRate)
+        val isGroupAmountValid = !isForeign || CurrencyConverter.isPositiveAmount(calculatedGroupAmountString)
+        val isDueDateValid = expense.paymentStatus != PaymentStatus.SCHEDULED || dueDateMillis != null
+
         return currentState.copy(
             expenseTitle = expense.title,
             sourceAmount = sourceAmountString,
@@ -394,7 +414,15 @@ class AddExpenseUiMapper(
             calculatedGroupAmount = calculatedGroupAmountString,
             expectedGroupAmount = expense.expectedGroupAmount,
             showExchangeRateSection = isForeign,
-            isExchangeRateLocked = expense.paymentMethod == PaymentMethod.CASH && isForeign,
+            isExchangeRateLocked = isExchangeRateLocked,
+            exchangeRateLockedHint = exchangeRateLockedHint,
+            exchangeRateLabel = exchangeRateLabel,
+            preCashExchangeRate = null,
+            availableWithdrawalPools = persistentListOf(),
+            selectedWithdrawalPool = null,
+            cashTranchePreviews = persistentListOf(),
+            originalCashTranches = expense.cashTranches.toImmutableList(),
+            personalCashSplitWarning = null,
             dueDateMillis = dueDateMillis,
             formattedDueDate = formattedDueDate,
             showDueDateSection =
@@ -413,7 +441,19 @@ class AddExpenseUiMapper(
             expenseDateMillis = expenseDateMillis,
             formattedExpenseDate = formattedExpenseDate,
             selectedSplitType = selectedSplitType,
-            isAiModeActive = false
+            isAiModeActive = false,
+            isTitleValid = isTitleValid,
+            isAmountValid = isAmountValid,
+            isExchangeRateValid = isExchangeRateValid,
+            isGroupAmountValid = isGroupAmountValid,
+            isDueDateValid = isDueDateValid,
+            isExpenseDateValid = true,
+            isLoadingRate = false,
+            isNoCashAvailable = false,
+            isInsufficientCash = false,
+            error = null,
+            splitError = null,
+            addOnError = null
         )
     }
 
