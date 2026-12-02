@@ -3,7 +3,7 @@
     <string name="your_balance_subtitle">Balance personal y estado de los pagos</string>
     <string name="your_balance_section_personal_position">Tu balance</string>
     <string name="your_balance_label_net_position">Balance</string>
-    <string name="your_balance_label_pocket_balance">En cuenta</string>
+    <string name="your_balance_label_pocket_balance">En el pocket</string>
     <string name="your_balance_label_cash_in_hand">Efectivo en mano</string>
     <string name="your_balance_label_total_contributed">Aportado</string>
     <string name="your_balance_label_total_spent">Gastado</string>
