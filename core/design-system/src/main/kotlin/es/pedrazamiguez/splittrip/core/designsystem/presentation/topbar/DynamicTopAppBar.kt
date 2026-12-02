@@ -16,6 +16,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +33,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.extension.debouncedClickable
 import es.pedrazamiguez.splittrip.core.designsystem.extension.debouncedCombinedClickable
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.GlassmorphismDefaults
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.LocalHazeState
+import es.pedrazamiguez.splittrip.core.designsystem.foundation.LocalStatusBarAppearanceController
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.horizonGlassEffect
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.isAppInDarkTheme
 import es.pedrazamiguez.splittrip.core.designsystem.icon.TablerIcons
@@ -61,6 +63,16 @@ fun DynamicTopAppBar(
     hazeState: HazeState? = LocalHazeState.current,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
+    val statusBarAppearanceController = LocalStatusBarAppearanceController.current
+    val statusBarToken = remember { Any() }
+
+    DisposableEffect(statusBarAppearanceController, statusBarToken) {
+        statusBarAppearanceController?.acquireDarkTopSurface(statusBarToken)
+        onDispose {
+            statusBarAppearanceController?.releaseDarkTopSurface(statusBarToken)
+        }
+    }
+
     val isDark = isAppInDarkTheme()
     val colors = resolveContentColors(isDark)
 

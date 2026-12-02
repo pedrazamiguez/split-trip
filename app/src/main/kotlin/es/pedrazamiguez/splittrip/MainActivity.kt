@@ -9,6 +9,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -17,7 +19,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import es.pedrazamiguez.splittrip.core.designsystem.ad.AdConsentManager
+import es.pedrazamiguez.splittrip.core.designsystem.foundation.LocalStatusBarAppearanceController
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.SplitTripTheme
+import es.pedrazamiguez.splittrip.core.designsystem.foundation.StatusBarAppearanceController
+import es.pedrazamiguez.splittrip.core.designsystem.foundation.rememberStatusBarAppearanceController
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.NavigationUtils
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.NavigationUtils.DeepLinkDispatchAction
 import es.pedrazamiguez.splittrip.core.logging.LogTag
@@ -60,26 +65,47 @@ class MainActivity : AppCompatActivity() {
             val themeState by getAppThemeUseCase().collectAsStateWithLifecycle(initialValue = AppTheme.SYSTEM.code)
 
             val darkTheme = resolveDarkTheme(themeState, isSystemInDarkTheme())
+            val statusBarAppearanceController = rememberStatusBarAppearanceController()
 
-            DisposableEffect(darkTheme) {
-                enableEdgeToEdge(
-                    statusBarStyle = SystemBarStyle.auto(
-                        lightScrim = Color.TRANSPARENT,
-                        darkScrim = Color.TRANSPARENT
-                    ) { darkTheme },
-                    navigationBarStyle = SystemBarStyle.auto(
-                        lightScrim = DefaultLightNavScrim,
-                        darkScrim = DefaultDarkNavScrim
-                    ) { darkTheme }
-                )
-                onDispose {}
-            }
+            SyncSystemBarsEffect(
+                darkTheme = darkTheme,
+                statusBarAppearanceController = statusBarAppearanceController
+            )
 
-            SplitTripTheme(darkTheme = darkTheme) {
-                val navController = rememberNavController()
-                navHostController = navController
-                AppNavHost(navController = navController)
+            CompositionLocalProvider(
+                LocalStatusBarAppearanceController provides statusBarAppearanceController
+            ) {
+                SplitTripTheme(darkTheme = darkTheme) {
+                    val navController = rememberNavController()
+                    navHostController = navController
+                    AppNavHost(navController = navController)
+                }
             }
+        }
+    }
+
+    @Composable
+    private fun SyncSystemBarsEffect(
+        darkTheme: Boolean,
+        statusBarAppearanceController: StatusBarAppearanceController
+    ) {
+        val useDarkStatusBarStyle = resolveDarkStatusBarStyle(
+            darkTheme = darkTheme,
+            hasDarkTopSurface = statusBarAppearanceController.hasDarkTopSurface
+        )
+
+        DisposableEffect(darkTheme, useDarkStatusBarStyle) {
+            enableEdgeToEdge(
+                statusBarStyle = SystemBarStyle.auto(
+                    lightScrim = Color.TRANSPARENT,
+                    darkScrim = Color.TRANSPARENT
+                ) { useDarkStatusBarStyle },
+                navigationBarStyle = SystemBarStyle.auto(
+                    lightScrim = DefaultLightNavScrim,
+                    darkScrim = DefaultDarkNavScrim
+                ) { darkTheme }
+            )
+            onDispose {}
         }
     }
 

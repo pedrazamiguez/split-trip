@@ -2,19 +2,29 @@ package es.pedrazamiguez.splittrip
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.core.view.WindowCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import es.pedrazamiguez.splittrip.core.designsystem.navigation.NavigationProvider
+import es.pedrazamiguez.splittrip.core.designsystem.navigation.Routes
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.layout.BRANDED_LOADING_SCREEN_TEST_TAG
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.security.APP_LOCK_GATE_TEST_TAG
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.screen.ScreenUiProvider
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.topbar.DynamicTopAppBar
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.viewmodel.SharedViewModel
 import es.pedrazamiguez.splittrip.di.createAppNavHostTestModule
 import es.pedrazamiguez.splittrip.domain.enums.AppTheme
 import es.pedrazamiguez.splittrip.domain.enums.BiometricCapability
 import es.pedrazamiguez.splittrip.domain.usecase.setting.GetAppThemeUseCase
 import es.pedrazamiguez.splittrip.features.main.navigation.DeepLinkHolder
+import es.pedrazamiguez.splittrip.features.main.presentation.viewmodel.MainViewModel
+import es.pedrazamiguez.splittrip.helpers.FakeNavigationProvider
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +43,8 @@ import org.junit.runner.RunWith
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.core.module.Module
+import org.koin.core.qualifier.named
+import org.koin.dsl.bind
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatformTools
 
@@ -54,7 +66,8 @@ class MainActivityTest {
 
     private fun startTestKoin(
         navModule: Module,
-        themeFlow: Flow<String> = flowOf(AppTheme.SYSTEM.code)
+        themeFlow: Flow<String> = flowOf(AppTheme.SYSTEM.code),
+        extraModules: List<Module> = emptyList()
     ) {
         val themeModule = module {
             factory<GetAppThemeUseCase> {
@@ -64,7 +77,34 @@ class MainActivityTest {
             }
         }
         startKoin {
-            modules(navModule, themeModule)
+            modules(listOf(navModule, themeModule) + extraModules)
+        }
+    }
+
+    private fun createMainScreenTestModule(
+        screenUiProviders: List<ScreenUiProvider>,
+        navigationProviders: List<NavigationProvider>
+    ): Module = module {
+        single<MainViewModel> {
+            mockk<MainViewModel>(relaxed = true).apply {
+                every { currentUserProfile } returns MutableStateFlow(null)
+                every { isProUser } returns MutableStateFlow(false)
+                every { shouldShowAds } returns MutableStateFlow(false)
+                every { bannerAdUnitId } returns MutableStateFlow("")
+                every { getBundle(any()) } returns null
+            }
+        }
+        single<SharedViewModel> {
+            mockk<SharedViewModel>(relaxed = true).apply {
+                every { selectedGroup } returns MutableStateFlow(null)
+                every { isInitialLoadComplete } returns MutableStateFlow(true)
+            }
+        }
+        navigationProviders.forEachIndexed { index, provider ->
+            factory(qualifier = named("nav_$index")) { provider } bind NavigationProvider::class
+        }
+        screenUiProviders.forEachIndexed { index, provider ->
+            single(qualifier = named("ui_$index")) { provider } bind ScreenUiProvider::class
         }
     }
 
@@ -210,6 +250,287 @@ class MainActivityTest {
             }
 
             themeFlow.value = AppTheme.DARK.code
+            composeRule.waitForIdle()
+
+            scenario.onActivity { activity ->
+                val controller = WindowCompat.getInsetsController(
+                    activity.window,
+                    activity.window.decorView
+                )
+                assertFalse(controller.isAppearanceLightStatusBars)
+                assertFalse(controller.isAppearanceLightNavigationBars)
+            }
+        }
+    }
+
+    @Test
+    fun lightMode_withDynamicTopAppBarScreen_usesWhiteStatusBarIconsAndPreservesLightNavBar() {
+        val groupsProvider = FakeNavigationProvider(
+            route = Routes.GROUPS,
+            order = 10,
+            label = "GroupsTab"
+        )
+        val groupsUiProvider = object : ScreenUiProvider {
+            override val route: String = Routes.GROUPS
+            override val topBar: (@Composable () -> Unit) = {
+                DynamicTopAppBar(title = "Groups")
+            }
+        }
+        startTestKoin(
+            navModule = createAppNavHostTestModule(
+                authStateFlow = flowOf(true),
+                onboardingFlow = flowOf(true)
+            ),
+            themeFlow = flowOf(AppTheme.LIGHT.code),
+            extraModules = listOf(
+                createMainScreenTestModule(
+                    screenUiProviders = listOf(groupsUiProvider),
+                    navigationProviders = listOf(groupsProvider)
+                )
+            )
+        )
+
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            composeRule.waitUntil(timeoutMillis = 5_000L) {
+                runCatching {
+                    composeRule.onNodeWithText("Groups").assertIsDisplayed()
+                }.isSuccess
+            }
+            composeRule.waitForIdle()
+
+            scenario.onActivity { activity ->
+                val controller = WindowCompat.getInsetsController(
+                    activity.window,
+                    activity.window.decorView
+                )
+                assertFalse(controller.isAppearanceLightStatusBars)
+                assertTrue(controller.isAppearanceLightNavigationBars)
+            }
+        }
+    }
+
+    @Test
+    fun lightMode_switchingBetweenTwoDynamicTopAppBarTabs_keepsWhiteStatusBarIcons() {
+        val groupsProvider = FakeNavigationProvider(
+            route = Routes.GROUPS,
+            order = 10,
+            label = "GroupsTab"
+        )
+        val profileProvider = FakeNavigationProvider(
+            route = Routes.PROFILE,
+            order = 20,
+            label = "ProfileTab"
+        )
+        val groupsUiProvider = object : ScreenUiProvider {
+            override val route: String = Routes.GROUPS
+            override val topBar: (@Composable () -> Unit) = {
+                DynamicTopAppBar(title = "Groups")
+            }
+        }
+        val profileUiProvider = object : ScreenUiProvider {
+            override val route: String = Routes.PROFILE
+            override val topBar: (@Composable () -> Unit) = {
+                DynamicTopAppBar(title = "Profile")
+            }
+        }
+        startTestKoin(
+            navModule = createAppNavHostTestModule(
+                authStateFlow = flowOf(true),
+                onboardingFlow = flowOf(true)
+            ),
+            themeFlow = flowOf(AppTheme.LIGHT.code),
+            extraModules = listOf(
+                createMainScreenTestModule(
+                    screenUiProviders = listOf(groupsUiProvider, profileUiProvider),
+                    navigationProviders = listOf(groupsProvider, profileProvider)
+                )
+            )
+        )
+
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            composeRule.waitUntil(timeoutMillis = 5_000L) {
+                runCatching {
+                    composeRule.onNodeWithText("Groups").assertIsDisplayed()
+                }.isSuccess
+            }
+            composeRule.waitForIdle()
+
+            scenario.onActivity { activity ->
+                val controller = WindowCompat.getInsetsController(
+                    activity.window,
+                    activity.window.decorView
+                )
+                assertFalse(controller.isAppearanceLightStatusBars)
+            }
+
+            composeRule.onNodeWithText("ProfileTab").performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000L) {
+                runCatching {
+                    composeRule.onNodeWithText("Profile").assertIsDisplayed()
+                }.isSuccess
+            }
+            composeRule.waitForIdle()
+
+            scenario.onActivity { activity ->
+                val controller = WindowCompat.getInsetsController(
+                    activity.window,
+                    activity.window.decorView
+                )
+                assertFalse(controller.isAppearanceLightStatusBars)
+            }
+        }
+    }
+
+    @Test
+    fun lightMode_switchingFromDynamicTopAppBarToLightCanvasTab_restoresBlackStatusBarIcons() {
+        val groupsProvider = FakeNavigationProvider(
+            route = Routes.GROUPS,
+            order = 10,
+            label = "GroupsTab"
+        )
+        val profileProvider = FakeNavigationProvider(
+            route = Routes.PROFILE,
+            order = 20,
+            label = "ProfileTab"
+        )
+        val groupsUiProvider = object : ScreenUiProvider {
+            override val route: String = Routes.GROUPS
+            override val topBar: (@Composable () -> Unit) = {
+                DynamicTopAppBar(title = "Groups")
+            }
+        }
+        val profileUiProvider = object : ScreenUiProvider {
+            override val route: String = Routes.PROFILE
+            override val topBar: (@Composable () -> Unit) = {}
+        }
+        startTestKoin(
+            navModule = createAppNavHostTestModule(
+                authStateFlow = flowOf(true),
+                onboardingFlow = flowOf(true)
+            ),
+            themeFlow = flowOf(AppTheme.LIGHT.code),
+            extraModules = listOf(
+                createMainScreenTestModule(
+                    screenUiProviders = listOf(groupsUiProvider, profileUiProvider),
+                    navigationProviders = listOf(groupsProvider, profileProvider)
+                )
+            )
+        )
+
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            composeRule.waitUntil(timeoutMillis = 5_000L) {
+                runCatching {
+                    composeRule.onNodeWithText("Groups").assertIsDisplayed()
+                }.isSuccess
+            }
+            composeRule.waitForIdle()
+
+            scenario.onActivity { activity ->
+                val controller = WindowCompat.getInsetsController(
+                    activity.window,
+                    activity.window.decorView
+                )
+                assertFalse(controller.isAppearanceLightStatusBars)
+            }
+
+            composeRule.onNodeWithText("ProfileTab").performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000L) {
+                runCatching {
+                    composeRule.onNodeWithText("Content: ProfileTab").assertIsDisplayed()
+                }.isSuccess
+            }
+            composeRule.waitForIdle()
+
+            scenario.onActivity { activity ->
+                val controller = WindowCompat.getInsetsController(
+                    activity.window,
+                    activity.window.decorView
+                )
+                assertTrue(controller.isAppearanceLightStatusBars)
+            }
+
+            composeRule.onNodeWithText("GroupsTab").performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000L) {
+                runCatching {
+                    composeRule.onNodeWithText("Groups").assertIsDisplayed()
+                }.isSuccess
+            }
+            composeRule.waitForIdle()
+
+            scenario.onActivity { activity ->
+                val controller = WindowCompat.getInsetsController(
+                    activity.window,
+                    activity.window.decorView
+                )
+                assertFalse(controller.isAppearanceLightStatusBars)
+            }
+        }
+    }
+
+    @Test
+    fun lightMode_onAppLockGate_usesBlackStatusBarIcons() {
+        startTestKoin(
+            navModule = createAppNavHostTestModule(
+                authStateFlow = flowOf(true),
+                onboardingFlow = flowOf(true),
+                biometricLockEnabledFlow = flowOf(true),
+                biometricCapability = BiometricCapability.AVAILABLE
+            ),
+            themeFlow = flowOf(AppTheme.LIGHT.code)
+        )
+
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            composeRule.waitUntil(timeoutMillis = 5_000L) {
+                runCatching {
+                    composeRule.onNode(hasTestTag(APP_LOCK_GATE_TEST_TAG)).assertIsDisplayed()
+                }.isSuccess
+            }
+            composeRule.waitForIdle()
+
+            scenario.onActivity { activity ->
+                val controller = WindowCompat.getInsetsController(
+                    activity.window,
+                    activity.window.decorView
+                )
+                assertTrue(controller.isAppearanceLightStatusBars)
+                assertTrue(controller.isAppearanceLightNavigationBars)
+            }
+        }
+    }
+
+    @Test
+    fun darkMode_withDynamicTopAppBarScreen_usesWhiteStatusBarIconsAndDarkNavBar() {
+        val groupsProvider = FakeNavigationProvider(
+            route = Routes.GROUPS,
+            order = 10,
+            label = "GroupsTab"
+        )
+        val groupsUiProvider = object : ScreenUiProvider {
+            override val route: String = Routes.GROUPS
+            override val topBar: (@Composable () -> Unit) = {
+                DynamicTopAppBar(title = "Groups")
+            }
+        }
+        startTestKoin(
+            navModule = createAppNavHostTestModule(
+                authStateFlow = flowOf(true),
+                onboardingFlow = flowOf(true)
+            ),
+            themeFlow = flowOf(AppTheme.DARK.code),
+            extraModules = listOf(
+                createMainScreenTestModule(
+                    screenUiProviders = listOf(groupsUiProvider),
+                    navigationProviders = listOf(groupsProvider)
+                )
+            )
+        )
+
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            composeRule.waitUntil(timeoutMillis = 5_000L) {
+                runCatching {
+                    composeRule.onNodeWithText("Groups").assertIsDisplayed()
+                }.isSuccess
+            }
             composeRule.waitForIdle()
 
             scenario.onActivity { activity ->

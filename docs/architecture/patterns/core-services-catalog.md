@@ -175,6 +175,7 @@ All components are `@Composable` functions following Material 3 design. They acc
 | `LocalBottomPadding` | `navigation/LocalBottomPadding.kt` | Dynamic bottom padding value to account for floating bottom nav bar. **Must be applied** by all tab screens to prevent content from being hidden. |
 | `LocalTopPadding` | `navigation/LocalTopPadding.kt` | Dynamic top padding value for screens inside a floating or translucent top bar layout to allow scroll-under while keeping initial content offset. |
 | `LocalHazeState` | `foundation/LocalHazeState.kt` | Ambient `HazeState` for coordinating top app bars, navigation bars, and overlays with `Modifier.hazeSource`. |
+| `LocalStatusBarAppearanceController` | `foundation/StatusBarAppearanceController.kt` | Ambient `StatusBarAppearanceController` coordinating status bar icon contrast with active dark top-of-screen surfaces (e.g. `DynamicTopAppBar`). |
 | `LocalTopPillController` | `notification/TopPillNotification.kt` | Global top-pill notification controller that survives navigation. Consumed in Feature layer. |
 | `LocalSharedTransitionScope` | `transition/SharedElements.kt` | Shared-element transition scope for container-transform animations. |
 | `LocalAnimatedVisibilityScope` | `transition/SharedElements.kt` | Animated visibility scope for shared-element transitions. |

@@ -55,6 +55,7 @@ import androidx.navigation.compose.rememberNavController
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.LocalHazeState
+import es.pedrazamiguez.splittrip.core.designsystem.foundation.LocalStatusBarAppearanceController
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.LocalBottomPadding
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.LocalTabNavController
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.LocalTopPadding
@@ -374,10 +375,13 @@ private fun TabContent(
     }
 
     val tabModifier = Modifier.tabVisibilityModifier(isSelected)
+    val currentStatusBarController = LocalStatusBarAppearanceController.current
+    val tabStatusBarController = if (isSelected) currentStatusBarController else null
 
     Box(modifier = tabModifier) {
         CompositionLocalProvider(
-            LocalTabNavController provides navController
+            LocalTabNavController provides navController,
+            LocalStatusBarAppearanceController provides tabStatusBarController
         ) {
             SharedTransitionLayout {
                 CompositionLocalProvider(LocalSharedTransitionScope provides this) {
