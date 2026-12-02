@@ -13,6 +13,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.BuildingBank
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CashBanknote
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CashBanknoteShare
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CreditCard
+import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CreditCardHand
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Qrcode
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.features.expense.R
@@ -37,7 +38,7 @@ fun PaymentMethod.toIconVector(): ImageVector = when (this) {
     PaymentMethod.CASH -> TablerIcons.Outline.CashBanknote
     PaymentMethod.BIZUM -> TablerIcons.Outline.BrandBebo
     PaymentMethod.PIX -> TablerIcons.Outline.BrandPaypay
-    PaymentMethod.CREDIT_CARD -> TablerIcons.Outline.CreditCard
+    PaymentMethod.CREDIT_CARD -> TablerIcons.Outline.CreditCardHand
     PaymentMethod.DEBIT_CARD -> TablerIcons.Outline.CreditCard
     PaymentMethod.BANK_TRANSFER -> TablerIcons.Outline.BuildingBank
     PaymentMethod.DIRECT_DEBIT -> TablerIcons.Outline.CashBanknoteShare

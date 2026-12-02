@@ -17,6 +17,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CashBanknote
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CashBanknoteShare
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CircleCheck
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CreditCard
+import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CreditCardHand
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Qrcode
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Receipt
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.ReceiptRefund
@@ -350,12 +351,12 @@ class ExpenseUiMapperTest {
         }
 
         @Test
-        fun `resolves CREDIT_CARD payment method icon to CreditCard`() {
+        fun `resolves CREDIT_CARD payment method icon to CreditCardHand`() {
             val expense = Expense(id = "e-icon-cc", paymentMethod = PaymentMethod.CREDIT_CARD)
 
             val result = mapper.map(expense)
 
-            assertEquals(TablerIcons.Outline.CreditCard, result.paymentMethodIcon)
+            assertEquals(TablerIcons.Outline.CreditCardHand, result.paymentMethodIcon)
         }
 
         @Test

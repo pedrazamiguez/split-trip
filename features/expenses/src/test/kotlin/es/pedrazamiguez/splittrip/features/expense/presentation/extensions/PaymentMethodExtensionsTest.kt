@@ -11,6 +11,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.BuildingBank
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CashBanknote
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CashBanknoteShare
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CreditCard
+import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CreditCardHand
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Qrcode
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.features.expense.R
@@ -111,8 +112,8 @@ class PaymentMethodExtensionsTest {
         }
 
         @Test
-        fun `CREDIT_CARD maps to CreditCard icon`() {
-            assertSame(TablerIcons.Outline.CreditCard, PaymentMethod.CREDIT_CARD.toIconVector())
+        fun `CREDIT_CARD maps to CreditCardHand icon`() {
+            assertSame(TablerIcons.Outline.CreditCardHand, PaymentMethod.CREDIT_CARD.toIconVector())
         }
 
         @Test
