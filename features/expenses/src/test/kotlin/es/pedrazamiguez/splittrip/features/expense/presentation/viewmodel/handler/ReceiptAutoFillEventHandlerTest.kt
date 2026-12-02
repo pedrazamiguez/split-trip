@@ -13,6 +13,11 @@ import es.pedrazamiguez.splittrip.core.logging.MonetizationTelemetry
 import es.pedrazamiguez.splittrip.core.logging.TelemetryTracker
 import es.pedrazamiguez.splittrip.domain.enums.AiEngineType
 import es.pedrazamiguez.splittrip.domain.enums.ExpenseSubcategory
+import es.pedrazamiguez.splittrip.domain.exception.AiCoreBusyException
+import es.pedrazamiguez.splittrip.domain.exception.AiCoreInsufficientStorageException
+import es.pedrazamiguez.splittrip.domain.exception.AiCoreModelUnavailableException
+import es.pedrazamiguez.splittrip.domain.exception.AiCoreServiceDisconnectedException
+import es.pedrazamiguez.splittrip.domain.exception.AiCoreUpdateRequiredException
 import es.pedrazamiguez.splittrip.domain.model.DeviceCompatibilityResult
 import es.pedrazamiguez.splittrip.domain.model.ExtractedReceipt
 import es.pedrazamiguez.splittrip.domain.model.ExtractionCapability
@@ -30,6 +35,7 @@ import es.pedrazamiguez.splittrip.features.expense.R
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AddExpenseUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AiReceiptQuotaUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.LocalAiPackBannerUiMapper
+import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.ReceiptAutoFillErrorUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.CategoryUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.PaymentMethodUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.SubcategoryUiModel
@@ -81,6 +87,7 @@ class ReceiptAutoFillEventHandlerTest {
     private lateinit var telemetryTracker: TelemetryTracker
     private lateinit var observeLocalAiModelPackStateUseCase: ObserveLocalAiModelPackStateUseCase
     private lateinit var localAiPackBannerUiMapper: LocalAiPackBannerUiMapper
+    private lateinit var receiptAutoFillErrorUiMapper: ReceiptAutoFillErrorUiMapper
     private lateinit var uiState: MutableStateFlow<AddExpenseUiState>
     private lateinit var actions: MutableSharedFlow<AddExpenseUiAction>
 
@@ -132,6 +139,7 @@ class ReceiptAutoFillEventHandlerTest {
                 override fun getCurrentLocale(): Locale = Locale.US
             }
         )
+        receiptAutoFillErrorUiMapper = ReceiptAutoFillErrorUiMapper()
         handler = ReceiptAutoFillEventHandler(
             extractReceiptFieldsUseCase = extractReceiptFieldsUseCase,
             receiptExtractionService = receiptExtractionService,
@@ -142,6 +150,7 @@ class ReceiptAutoFillEventHandlerTest {
             telemetryTracker = telemetryTracker,
             observeLocalAiModelPackStateUseCase = observeLocalAiModelPackStateUseCase,
             localAiPackBannerUiMapper = localAiPackBannerUiMapper,
+            receiptAutoFillErrorUiMapper = receiptAutoFillErrorUiMapper,
             zoneIdProvider = { ZoneOffset.UTC }
         )
         handler.setOnCurrencySelected { capturedCurrencySelections.add(it) }
@@ -538,6 +547,7 @@ class ReceiptAutoFillEventHandlerTest {
                 telemetryTracker = telemetryTracker,
                 observeLocalAiModelPackStateUseCase = observeLocalAiModelPackStateUseCase,
                 localAiPackBannerUiMapper = localAiPackBannerUiMapper,
+                receiptAutoFillErrorUiMapper = receiptAutoFillErrorUiMapper,
                 zoneIdProvider = { ZoneId.of("Asia/Shanghai") }
             )
             shanghaiHandler.bind(uiState, actions, TestScope(UnconfinedTestDispatcher()))
@@ -1280,6 +1290,132 @@ class ReceiptAutoFillEventHandlerTest {
             handler.startObservingLocalAiPackState()
 
             assertNull(uiState.value.localAiPackBanner)
+        }
+    }
+
+    @Nested
+    inner class ExtractionErrorFeedback {
+
+        private val attachment = ReceiptAttachment(
+            localUri = "uri",
+            mimeType = "image/webp",
+            capturedAtMillis = 1000L
+        )
+
+        @Test
+        fun `emits model unavailable pill when extraction fails with AiCoreModelUnavailableException`() = runTest {
+            every { receiptExtractionService.capability() } returns ExtractionCapability.ON_DEVICE_AI
+            coEvery { extractReceiptFieldsUseCase(attachment) } returns
+                Result.failure(AiCoreModelUnavailableException())
+
+            handler.handleReceiptAttached(attachment)
+
+            assertFalse(uiState.value.isAnalyzingReceipt)
+            assertEquals(
+                listOf(
+                    AddExpenseUiAction.ShowPill(
+                        UiText.StringResource(R.string.expense_autofill_aicore_model_unavailable)
+                    )
+                ),
+                actions.replayCache
+            )
+        }
+
+        @Test
+        fun `emits insufficient storage pill when extraction fails with AiCoreInsufficientStorageException`() =
+            runTest {
+                every { receiptExtractionService.capability() } returns ExtractionCapability.ON_DEVICE_AI
+                coEvery { extractReceiptFieldsUseCase(attachment) } returns
+                    Result.failure(AiCoreInsufficientStorageException())
+
+                handler.handleReceiptAttached(attachment)
+
+                assertFalse(uiState.value.isAnalyzingReceipt)
+                assertEquals(
+                    listOf(
+                        AddExpenseUiAction.ShowPill(
+                            UiText.StringResource(R.string.expense_autofill_aicore_insufficient_storage)
+                        )
+                    ),
+                    actions.replayCache
+                )
+            }
+
+        @Test
+        fun `emits update required pill when extraction fails with AiCoreUpdateRequiredException`() = runTest {
+            every { receiptExtractionService.capability() } returns ExtractionCapability.ON_DEVICE_AI
+            coEvery { extractReceiptFieldsUseCase(attachment) } returns
+                Result.failure(AiCoreUpdateRequiredException())
+
+            handler.handleReceiptAttached(attachment)
+
+            assertFalse(uiState.value.isAnalyzingReceipt)
+            assertEquals(
+                listOf(
+                    AddExpenseUiAction.ShowPill(
+                        UiText.StringResource(R.string.expense_autofill_aicore_update_required)
+                    )
+                ),
+                actions.replayCache
+            )
+        }
+
+        @Test
+        fun `emits busy pill when extraction fails with AiCoreBusyException`() = runTest {
+            every { receiptExtractionService.capability() } returns ExtractionCapability.ON_DEVICE_AI
+            coEvery { extractReceiptFieldsUseCase(attachment) } returns
+                Result.failure(AiCoreBusyException())
+
+            handler.handleReceiptAttached(attachment)
+
+            assertFalse(uiState.value.isAnalyzingReceipt)
+            assertEquals(
+                listOf(
+                    AddExpenseUiAction.ShowPill(
+                        UiText.StringResource(R.string.expense_autofill_aicore_busy)
+                    )
+                ),
+                actions.replayCache
+            )
+        }
+
+        @Test
+        fun `emits service disconnected pill when extraction fails with AiCoreServiceDisconnectedException`() =
+            runTest {
+                every { receiptExtractionService.capability() } returns ExtractionCapability.ON_DEVICE_AI
+                coEvery { extractReceiptFieldsUseCase(attachment) } returns
+                    Result.failure(AiCoreServiceDisconnectedException())
+
+                handler.handleReceiptAttached(attachment)
+
+                assertFalse(uiState.value.isAnalyzingReceipt)
+                assertEquals(
+                    listOf(
+                        AddExpenseUiAction.ShowPill(
+                            UiText.StringResource(R.string.expense_autofill_aicore_service_disconnected)
+                        )
+                    ),
+                    actions.replayCache
+                )
+            }
+
+        @Test
+        fun `emits generic failed pill when extraction fails with generic RuntimeException`() = runTest {
+            every { receiptExtractionService.capability() } returns ExtractionCapability.ON_DEVICE_AI
+            coEvery { extractReceiptFieldsUseCase(attachment) } returns
+                Result.failure(RuntimeException("boom"))
+
+            handler.handleReceiptAttached(attachment)
+
+            assertFalse(uiState.value.isAnalyzingReceipt)
+            assertEquals(
+                listOf(
+                    AddExpenseUiAction.ShowPill(
+                        UiText.StringResource(R.string.expense_autofill_failed)
+                    )
+                ),
+                actions.replayCache
+            )
         }
     }
 }

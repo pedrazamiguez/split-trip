@@ -339,6 +339,11 @@
     <string name="expense_autofill_in_progress">Analiçando reçibo…</string>
     <string name="expense_autofill_success">Reçibo êccaneao con éççito</string>
     <string name="expense_autofill_failed">No çe pudieron leêh lô campô del reçibo</string>
+    <string name="expense_autofill_aicore_model_unavailable">Er modelo de IA der dîppoçitibo no êttá lîtto o çige dêccargándoçe. Inténtalo mâh tarde.</string>
+    <string name="expense_autofill_aicore_insufficient_storage">No ay çufiçiente êppaçio de armaçenamiento pa preparâh la IA der dîppoçitibo. Libera êppaçio e inténtalo de nuebo.</string>
+    <string name="expense_autofill_aicore_update_required">Çe requiere una âttualiçaçión der çîttema o de Androîh AICore pa uçâh la IA der dîppoçitibo.</string>
+    <string name="expense_autofill_aicore_busy">La IA der dîppoçitibo êttá ocupá en êtte momento. Inténtalo de nuebo en unô îttantê.</string>
+    <string name="expense_autofill_aicore_service_disconnected">Er çerbiçio de IA der dîppoçitibo çe a dêcconêttao. Inténtalo de nuebo.</string>
     <string name="expense_autofill_unavailable">Lâ funçionê de IA no çon compatiblê con êtte dîppoçitibo</string>
     <string name="expense_autofill_pro_required">El êccaneo de reçibô con IA requiere una çûccrîççión a SplîTTrîh Pro.</string>
     <string name="expense_autofill_banner_title">Reyenao automáticamente dêdde el reçibo</string>

@@ -1,9 +1,11 @@
 package es.pedrazamiguez.splittrip.data.di
 
 import androidx.work.WorkManager
+import com.google.ai.edge.aicore.DownloadConfig
 import com.google.ai.edge.aicore.GenerativeModel
 import com.google.ai.edge.aicore.generationConfig
 import es.pedrazamiguez.splittrip.core.performance.PerformanceMonitor
+import es.pedrazamiguez.splittrip.data.aicore.AICoreDownloadStateTracker
 import es.pedrazamiguez.splittrip.data.litert.LiteRtEngineClient
 import es.pedrazamiguez.splittrip.data.litert.LiteRtLmEngineClientImpl
 import es.pedrazamiguez.splittrip.data.local.datastore.LocalAiModelPackPreferences
@@ -75,36 +77,48 @@ val expensesDataModule = module {
         AICoreCapabilityProvider(context = androidContext())
     }
 
+    single<AICoreDownloadStateTracker> {
+        AICoreDownloadStateTracker()
+    }
+
     single<GenerativeModel> {
+        val aiCoreDownloadStateTracker = get<AICoreDownloadStateTracker>()
         GenerativeModel(
             generationConfig = generationConfig {
                 context = androidContext().applicationContext
                 temperature = AICORE_TEMPERATURE
                 maxOutputTokens = AICORE_MAX_OUTPUT_TOKENS
-            }
+            },
+            downloadConfig = DownloadConfig(downloadCallback = aiCoreDownloadStateTracker)
         )
     }
 
     single<AiInferenceRepository>(named("ai_core")) {
+        val aiCoreDownloadStateTracker = get<AICoreDownloadStateTracker>()
         AICoreInferenceRepositoryImpl(
             generativeModel = get<GenerativeModel>(),
+            downloadStateTracker = aiCoreDownloadStateTracker,
             defaultDispatcher = Dispatchers.Default
         )
     }
 
     single<GenerativeModel>(named("ai_core_classifier")) {
+        val aiCoreDownloadStateTracker = get<AICoreDownloadStateTracker>()
         GenerativeModel(
             generationConfig = generationConfig {
                 context = androidContext().applicationContext
                 temperature = AICORE_CLASSIFIER_TEMPERATURE
                 maxOutputTokens = AICORE_CLASSIFIER_MAX_OUTPUT_TOKENS
-            }
+            },
+            downloadConfig = DownloadConfig(downloadCallback = aiCoreDownloadStateTracker)
         )
     }
 
     single<AiInferenceRepository>(named("ai_core_classifier")) {
+        val aiCoreDownloadStateTracker = get<AICoreDownloadStateTracker>()
         AICoreInferenceRepositoryImpl(
             generativeModel = get<GenerativeModel>(named("ai_core_classifier")),
+            downloadStateTracker = aiCoreDownloadStateTracker,
             defaultDispatcher = Dispatchers.Default
         )
     }
