@@ -933,4 +933,44 @@ class ExpenseFilterServiceImplTest {
             assertFalse(cleared.isActive)
         }
     }
+
+    @Nested
+    @DisplayName("matchesAttribute Predicate")
+    inner class MatchesAttributePredicate {
+
+        @Test
+        fun `returns true for HAS_RECEIPT when receiptAttachment is non-null and false when null`() {
+            val withReceipt = expense1.copy(
+                receiptAttachment = ReceiptAttachment(
+                    localUri = "file:///receipt.jpg",
+                    mimeType = "image/jpeg",
+                    capturedAtMillis = 1000L
+                )
+            )
+            val withoutReceipt = expense1.copy(receiptAttachment = null)
+
+            assertTrue(filterService.matchesAttribute(withReceipt, ExpenseAttribute.HAS_RECEIPT))
+            assertFalse(filterService.matchesAttribute(withoutReceipt, ExpenseAttribute.HAS_RECEIPT))
+        }
+
+        @Test
+        fun `returns true for HAS_NOTE when notes is non-blank and false when null or whitespace-only`() {
+            val withNote = expense1.copy(notes = "Shared dinner tip")
+            val withNullNote = expense1.copy(notes = null)
+            val withBlankNote = expense1.copy(notes = "   ")
+
+            assertTrue(filterService.matchesAttribute(withNote, ExpenseAttribute.HAS_NOTE))
+            assertFalse(filterService.matchesAttribute(withNullNote, ExpenseAttribute.HAS_NOTE))
+            assertFalse(filterService.matchesAttribute(withBlankNote, ExpenseAttribute.HAS_NOTE))
+        }
+
+        @Test
+        fun `returns true for HAS_EXTRAS when addOns is non-empty and false when empty`() {
+            val withExtras = expense1.copy(addOns = listOf(AddOn(id = "addon-1", amountCents = 250L)))
+            val withoutExtras = expense1.copy(addOns = emptyList())
+
+            assertTrue(filterService.matchesAttribute(withExtras, ExpenseAttribute.HAS_EXTRAS))
+            assertFalse(filterService.matchesAttribute(withoutExtras, ExpenseAttribute.HAS_EXTRAS))
+        }
+    }
 }

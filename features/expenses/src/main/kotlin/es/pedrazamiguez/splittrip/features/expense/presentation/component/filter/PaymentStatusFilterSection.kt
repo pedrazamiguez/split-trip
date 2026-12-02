@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.spacing
@@ -17,21 +18,24 @@ import es.pedrazamiguez.splittrip.features.expense.R
 import es.pedrazamiguez.splittrip.features.expense.presentation.component.category.filterChipLeadingIcon
 import es.pedrazamiguez.splittrip.features.expense.presentation.extensions.toIconVector
 import es.pedrazamiguez.splittrip.features.expense.presentation.extensions.toStringRes
-
-private val FILTERABLE_PAYMENT_STATUSES = listOf(
-    PaymentStatus.FINISHED,
-    PaymentStatus.SCHEDULED,
-    PaymentStatus.REFUNDABLE,
-    PaymentStatus.CANCELLED
-)
+import kotlinx.collections.immutable.ImmutableList
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PaymentStatusFilterSection(
+    availablePaymentStatuses: ImmutableList<PaymentStatus>,
     criteria: ExpenseFilterCriteria,
     onCriteriaChange: (ExpenseFilterCriteria) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val visibleStatuses = remember(availablePaymentStatuses, criteria.selectedPaymentStatuses) {
+        ExpenseFilterOptionLogic.resolveVisiblePaymentStatuses(
+            availablePaymentStatuses = availablePaymentStatuses,
+            selectedPaymentStatuses = criteria.selectedPaymentStatuses
+        )
+    }
+    if (visibleStatuses.isEmpty()) return
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.Medium)
@@ -46,7 +50,7 @@ fun PaymentStatusFilterSection(
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.Small),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.Small)
         ) {
-            FILTERABLE_PAYMENT_STATUSES.forEach { status ->
+            visibleStatuses.forEach { status ->
                 val isSelected = status in criteria.selectedPaymentStatuses
                 PassportChip(
                     label = stringResource(status.toStringRes()),

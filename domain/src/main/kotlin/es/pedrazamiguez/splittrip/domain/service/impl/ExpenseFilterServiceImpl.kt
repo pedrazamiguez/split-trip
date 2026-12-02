@@ -123,15 +123,17 @@ class ExpenseFilterServiceImpl(
         return true
     }
 
+    override fun matchesAttribute(expense: Expense, attribute: ExpenseAttribute): Boolean = when (attribute) {
+        ExpenseAttribute.HAS_RECEIPT -> expense.receiptAttachment != null
+        ExpenseAttribute.HAS_NOTE -> !expense.notes.isNullOrBlank()
+        ExpenseAttribute.HAS_EXTRAS -> expense.addOns.isNotEmpty()
+    }
+
     private fun matchesAttributes(
         expense: Expense,
         selectedAttributes: Set<ExpenseAttribute>
     ): Boolean = selectedAttributes.all { attribute ->
-        when (attribute) {
-            ExpenseAttribute.HAS_RECEIPT -> expense.receiptAttachment != null
-            ExpenseAttribute.HAS_NOTE -> !expense.notes.isNullOrBlank()
-            ExpenseAttribute.HAS_EXTRAS -> expense.addOns.isNotEmpty()
-        }
+        matchesAttribute(expense, attribute)
     }
 
     private fun matchesAmount(expense: Expense, criteria: ExpenseFilterCriteria): Boolean {

@@ -5,10 +5,15 @@ import es.pedrazamiguez.splittrip.core.common.extensions.utcToSystemLocalDate
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.FormattingHelper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.UserUiMapper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.MemberOptionUiModel
+import es.pedrazamiguez.splittrip.domain.enums.ExpenseAttribute
 import es.pedrazamiguez.splittrip.domain.enums.ExpenseCategory
 import es.pedrazamiguez.splittrip.domain.enums.ExpenseSubcategory
+import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
+import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
 import es.pedrazamiguez.splittrip.domain.model.Expense
 import es.pedrazamiguez.splittrip.domain.model.User
+import es.pedrazamiguez.splittrip.domain.service.ExpenseFilterService
+import es.pedrazamiguez.splittrip.features.expense.presentation.component.filter.ExpenseFilterOptionLogic
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.DateBounds
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.DateRange
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.DateRangePreset
@@ -22,7 +27,8 @@ import kotlinx.collections.immutable.toImmutableList
 
 class ExpensesFilterUiMapper(
     private val formattingHelper: FormattingHelper,
-    private val userUiMapper: UserUiMapper
+    private val userUiMapper: UserUiMapper,
+    private val expenseFilterService: ExpenseFilterService
 ) {
 
     fun extractAvailableCategories(expenses: List<Expense>): ImmutableList<ExpenseCategory> {
@@ -43,6 +49,31 @@ class ExpensesFilterUiMapper(
         if (usedSubcategories.isEmpty()) return persistentListOf()
         return ExpenseSubcategory.entries
             .filter { it in usedSubcategories }
+            .toImmutableList()
+    }
+
+    fun extractAvailablePaymentMethods(expenses: List<Expense>): ImmutableList<PaymentMethod> {
+        if (expenses.isEmpty()) return persistentListOf()
+        val usedMethods = expenses.mapTo(mutableSetOf()) { it.paymentMethod }
+        return PaymentMethod.entries
+            .filter { it in usedMethods }
+            .toImmutableList()
+    }
+
+    fun extractAvailablePaymentStatuses(expenses: List<Expense>): ImmutableList<PaymentStatus> {
+        if (expenses.isEmpty()) return persistentListOf()
+        val usedStatuses = expenses.mapTo(mutableSetOf()) { it.paymentStatus }
+        return ExpenseFilterOptionLogic.FILTERABLE_PAYMENT_STATUSES
+            .filter { it in usedStatuses }
+            .toImmutableList()
+    }
+
+    fun extractAvailableAttributes(expenses: List<Expense>): ImmutableList<ExpenseAttribute> {
+        if (expenses.isEmpty()) return persistentListOf()
+        return ExpenseAttribute.entries
+            .filter { attribute ->
+                expenses.any { expense -> expenseFilterService.matchesAttribute(expense, attribute) }
+            }
             .toImmutableList()
     }
 
