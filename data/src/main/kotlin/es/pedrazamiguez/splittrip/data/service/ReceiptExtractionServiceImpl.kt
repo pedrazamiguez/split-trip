@@ -370,7 +370,7 @@ internal class ReceiptExtractionServiceImpl(
             - "title": Brief English description, max 4 words, or null.
             - "category": Exact parent category from taxonomy below ("OTHER" if uncertain).
             - "subcategory": Exact subcategory under "category" from taxonomy below, or null.
-            - "paymentMethod": CASH, BIZUM, PIX, CREDIT_CARD, DEBIT_CARD, BANK_TRANSFER, PAYPAL, VENMO, ALIPAY, WECHAT_PAY, OTHER, or null if absent (never guess).
+            - "paymentMethod": CASH, BIZUM, PIX, CREDIT_CARD, DEBIT_CARD, BANK_TRANSFER, DIRECT_DEBIT, PAYPAL, VENMO, ALIPAY, WECHAT_PAY, OTHER, or null if absent (never guess).
             - "notes": Booking/locator/seat/flight/train IDs or travel/event dates, or null.
 
             Taxonomy:
@@ -419,7 +419,7 @@ internal class ReceiptExtractionServiceImpl(
             - "title": Brief English description of what was purchased, hard maximum 4 words, or null if completely undeterminable. For transport, include origin and destination when available (e.g., "Train Seville-Madrid", "Flight to Barcelona"). For other purchases, describe what was bought (e.g., "Dinner at restaurant", "Grocery shopping"). No full sentences.
             - "category": Must be one of: TRANSPORT, FOOD, LODGING, HOME, HEALTH_PERSONAL_CARE, ACTIVITIES, INSURANCE, ENTERTAINMENT, SHOPPING, OTHER. Use "OTHER" if uncertain. Must match the exact parent category of "subcategory" when "subcategory" is non-null.
             - "subcategory": Optional subcategory from the allowed taxonomy below belonging to "category", or null if uncertain or none fits. Never invent values outside the list.
-            - "paymentMethod": Must be one of: CASH, BIZUM, PIX, CREDIT_CARD, DEBIT_CARD, BANK_TRANSFER, PAYPAL, VENMO, ALIPAY, WECHAT_PAY, OTHER, or null if not stated on the receipt. Use "OTHER" only when a payment method is explicitly printed but not in this list; never guess "CREDIT_CARD" when absent.
+            - "paymentMethod": Must be one of: CASH, BIZUM, PIX, CREDIT_CARD, DEBIT_CARD, BANK_TRANSFER, DIRECT_DEBIT, PAYPAL, VENMO, ALIPAY, WECHAT_PAY, OTHER, or null if not stated on the receipt. Use "OTHER" only when a payment method is explicitly printed but not in this list; never guess "CREDIT_CARD" when absent.
             - "notes": Relevant identifiers or metadata (travel/event/visit dates, booking code, reservation ID, locator/"localizador", ticket ID, seats, flight or train number, reference number), or null if none are present.
 
             Allowed subcategories per category:

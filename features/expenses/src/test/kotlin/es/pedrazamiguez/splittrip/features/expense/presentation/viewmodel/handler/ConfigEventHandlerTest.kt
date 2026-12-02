@@ -923,6 +923,53 @@ class ConfigEventHandlerTest {
             assertEquals(PaymentMethod.CASH.name, defaults.defaultPaymentMethod?.id)
             assertEquals(PaymentMethod.CASH.name, defaults.reorderedPaymentMethods.firstOrNull()?.id)
         }
+
+        @Test
+        fun `EVERYDAY group prioritizes DIRECT_DEBIT within top 6 payment methods while defaulting to DEBIT_CARD`() {
+            val everydayConfig = testConfig.copy(
+                group = testGroup.copy(context = GroupContext.EVERYDAY)
+            )
+            val defaults = handler.resolveDefaultSelections(
+                config = everydayConfig,
+                lastUsedCode = null,
+                recentPaymentMethodIds = emptyList(),
+                recentCategoryIds = emptyList()
+            )
+
+            assertTrue(PaymentMethod.DIRECT_DEBIT.name in defaults.reorderedPaymentMethods.take(6).map { it.id })
+            assertEquals(PaymentMethod.DEBIT_CARD.name, defaults.defaultPaymentMethod?.id)
+        }
+
+        @Test
+        fun `TRAVEL group keeps canonical PaymentMethod order with DIRECT_DEBIT after BANK_TRANSFER`() {
+            val defaults = handler.resolveDefaultSelections(
+                config = testConfig,
+                lastUsedCode = null,
+                recentPaymentMethodIds = emptyList(),
+                recentCategoryIds = emptyList()
+            )
+
+            assertEquals(
+                PaymentMethod.entries.map { it.name },
+                defaults.reorderedPaymentMethods.map { it.id }
+            )
+        }
+
+        @Test
+        fun `MRU preference overrides EVERYDAY base ordering when DIRECT_DEBIT was last used`() {
+            val everydayConfig = testConfig.copy(
+                group = testGroup.copy(context = GroupContext.EVERYDAY)
+            )
+            val defaults = handler.resolveDefaultSelections(
+                config = everydayConfig,
+                lastUsedCode = null,
+                recentPaymentMethodIds = listOf(PaymentMethod.DIRECT_DEBIT.name),
+                recentCategoryIds = emptyList()
+            )
+
+            assertEquals(PaymentMethod.DIRECT_DEBIT.name, defaults.reorderedPaymentMethods.firstOrNull()?.id)
+            assertEquals(PaymentMethod.DIRECT_DEBIT.name, defaults.defaultPaymentMethod?.id)
+        }
     }
 
     @Nested

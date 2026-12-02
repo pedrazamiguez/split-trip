@@ -9,6 +9,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.BrandVivaldi
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.BrandWechat
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.BuildingBank
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CashBanknote
+import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CashBanknoteShare
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CreditCard
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Qrcode
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
@@ -52,6 +53,11 @@ class PaymentMethodExtensionsTest {
         @Test
         fun `BANK_TRANSFER maps to bank transfer string resource`() {
             assertEquals(R.string.payment_method_bank_transfer, PaymentMethod.BANK_TRANSFER.toStringRes())
+        }
+
+        @Test
+        fun `DIRECT_DEBIT maps to direct debit string resource`() {
+            assertEquals(R.string.payment_method_direct_debit, PaymentMethod.DIRECT_DEBIT.toStringRes())
         }
 
         @Test
@@ -117,6 +123,11 @@ class PaymentMethodExtensionsTest {
         @Test
         fun `BANK_TRANSFER maps to BuildingBank icon`() {
             assertSame(TablerIcons.Outline.BuildingBank, PaymentMethod.BANK_TRANSFER.toIconVector())
+        }
+
+        @Test
+        fun `DIRECT_DEBIT maps to CashBanknoteShare icon`() {
+            assertSame(TablerIcons.Outline.CashBanknoteShare, PaymentMethod.DIRECT_DEBIT.toIconVector())
         }
 
         @Test
