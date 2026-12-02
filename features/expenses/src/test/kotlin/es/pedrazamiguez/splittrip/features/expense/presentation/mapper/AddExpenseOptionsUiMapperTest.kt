@@ -291,6 +291,17 @@ class AddExpenseOptionsUiMapperTest {
         }
 
         @Test
+        fun `includes FINISHED, SCHEDULED, and REFUNDABLE when payment method is DIRECT_DEBIT`() {
+            val result = mapper.mapPaymentStatuses(PaymentStatus.entries, PaymentMethod.DIRECT_DEBIT)
+
+            assertEquals(3, result.size)
+            val ids = result.map { it.id }
+            assertTrue("FINISHED" in ids)
+            assertTrue("SCHEDULED" in ids)
+            assertTrue("REFUNDABLE" in ids)
+        }
+
+        @Test
         fun `excludes SCHEDULED when payment method is CASH`() {
             val result = mapper.mapPaymentStatuses(PaymentStatus.entries, PaymentMethod.CASH)
 
@@ -777,6 +788,19 @@ class AddExpenseOptionsUiMapperTest {
         fun `returns NONE WEEKLY MONTHLY for card finished expense`() {
             val result = availableRecurrenceFrequencies(
                 paymentMethod = PaymentMethod.CREDIT_CARD,
+                paymentStatus = PaymentStatus.FINISHED
+            )
+
+            assertEquals(
+                listOf(RecurrenceFrequency.NONE, RecurrenceFrequency.WEEKLY, RecurrenceFrequency.MONTHLY),
+                result
+            )
+        }
+
+        @Test
+        fun `returns NONE WEEKLY MONTHLY for DIRECT_DEBIT finished expense`() {
+            val result = availableRecurrenceFrequencies(
+                paymentMethod = PaymentMethod.DIRECT_DEBIT,
                 paymentStatus = PaymentStatus.FINISHED
             )
 
