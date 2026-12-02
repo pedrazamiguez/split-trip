@@ -13,6 +13,7 @@ import es.pedrazamiguez.splittrip.domain.repository.AppConfigRepository
 import es.pedrazamiguez.splittrip.domain.service.AiModelResolverService
 import es.pedrazamiguez.splittrip.domain.service.LocalAiModelPackService
 import es.pedrazamiguez.splittrip.domain.service.ReceiptExtractionService
+import java.util.concurrent.TimeoutException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +35,8 @@ internal class ReceiptExtractionServiceImpl(
     private val aiModelResolver: AiModelResolverService,
     private val localAiModelPackService: LocalAiModelPackService,
     private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    private val liteRtInferenceTimeoutMs: Long = DEFAULT_LITE_RT_INFERENCE_TIMEOUT_MS
+    private val liteRtInferenceTimeoutMs: Long = DEFAULT_LITE_RT_INFERENCE_TIMEOUT_MS,
+    private val aiCoreInferenceTimeoutMs: Long = DEFAULT_AI_CORE_INFERENCE_TIMEOUT_MS
 ) : ReceiptExtractionService, AutoCloseable {
 
     private val serviceJob = SupervisorJob()
@@ -151,7 +153,6 @@ internal class ReceiptExtractionServiceImpl(
 
         val aggressiveText = aggressiveTruncate(sanitizedText)
         val shouldRetry = shouldRetryWithAggressiveTruncation(
-            executionEngine = executionEngine,
             error = error,
             primaryText = primaryText,
             aggressiveText = aggressiveText,
@@ -181,14 +182,13 @@ internal class ReceiptExtractionServiceImpl(
 
     @Suppress("ReturnCount")
     private fun shouldRetryWithAggressiveTruncation(
-        executionEngine: AiEngineType,
         error: Throwable?,
         primaryText: String,
         aggressiveText: String,
         timedOut: Boolean
     ): Boolean {
-        if (executionEngine == AiEngineType.AI_CORE_GEMMA_4) return true
         if (timedOut) return false
+        if (error is TimeoutException) return false
         if (aggressiveText.length >= primaryText.length) return false
         if (error is LocalAiModelNotEntitledException) return false
         if (error is LocalAiModelUnavailableException && !isInputLengthError(error)) return false
@@ -225,36 +225,41 @@ internal class ReceiptExtractionServiceImpl(
         activeEngine: AiEngineType,
         prompt: String
     ): InferenceAttemptResult {
-        return when (activeEngine) {
-            AiEngineType.AI_CORE_GEMMA_4 -> InferenceAttemptResult(
-                result = aiCoreInferenceRepository.value.generateContent(prompt),
-                timedOut = false
-            )
-            AiEngineType.LITE_RT_LM -> {
-                val schema = ReceiptExtractionJsonParser.buildJsonSchema()
-                val timedResult = withTimeoutOrNull(liteRtInferenceTimeoutMs) {
+        val timeoutMs = when (activeEngine) {
+            AiEngineType.AI_CORE_GEMMA_4 -> aiCoreInferenceTimeoutMs
+            AiEngineType.LITE_RT_LM -> liteRtInferenceTimeoutMs
+        }
+        val timedResult = withTimeoutOrNull(timeoutMs) {
+            when (activeEngine) {
+                AiEngineType.AI_CORE_GEMMA_4 ->
+                    aiCoreInferenceRepository.value.generateContent(prompt)
+                AiEngineType.LITE_RT_LM -> {
+                    val schema = ReceiptExtractionJsonParser.buildJsonSchema()
                     liteRtInferenceRepository.value.generateStructuredOutput(prompt, schema)
                 }
-                if (timedResult == null) {
-                    Timber.w(
-                        "ReceiptExtractionService: LITE_RT_LM inference timed out after %dms",
-                        liteRtInferenceTimeoutMs
-                    )
-                    InferenceAttemptResult(
-                        result = Result.failure(
-                            LocalAiModelUnavailableException(
-                                "LiteRT inference timed out after ${liteRtInferenceTimeoutMs}ms"
-                            )
-                        ),
-                        timedOut = true
-                    )
-                } else {
-                    InferenceAttemptResult(
-                        result = timedResult,
-                        timedOut = false
-                    )
-                }
             }
+        }
+        return if (timedResult == null) {
+            Timber.w(
+                "ReceiptExtractionService: %s inference timed out after %dms",
+                activeEngine,
+                timeoutMs
+            )
+            val timeoutException = when (activeEngine) {
+                AiEngineType.AI_CORE_GEMMA_4 ->
+                    TimeoutException("AICore inference timed out after ${timeoutMs}ms")
+                AiEngineType.LITE_RT_LM ->
+                    LocalAiModelUnavailableException("LiteRT inference timed out after ${timeoutMs}ms")
+            }
+            InferenceAttemptResult(
+                result = Result.failure(timeoutException),
+                timedOut = true
+            )
+        } else {
+            InferenceAttemptResult(
+                result = timedResult,
+                timedOut = false
+            )
         }
     }
 
@@ -303,6 +308,7 @@ internal class ReceiptExtractionServiceImpl(
     )
 
     companion object {
+        const val DEFAULT_AI_CORE_INFERENCE_TIMEOUT_MS = 30_000L
         const val DEFAULT_LITE_RT_INFERENCE_TIMEOUT_MS = 30_000L
 
         private const val MAX_OCR_INPUT_CHARS = 8_000
