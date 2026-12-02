@@ -50,6 +50,6 @@
     "qs": "^6.17.1",
     "@fastify/busboy": "^3.2.2",
     "deepmerge": "4.1.2",
-    "minimatch": "^11.0.4"
+    "minimatch": "^11.0.10"
   }
 }
