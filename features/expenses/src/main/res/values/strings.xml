@@ -402,6 +402,11 @@
     <string name="expense_autofill_in_progress">Analysing receipt…</string>
     <string name="expense_autofill_success">Receipt scanned successfully</string>
     <string name="expense_autofill_failed">Could not read receipt fields</string>
+    <string name="expense_autofill_aicore_model_unavailable">On-device AI model is not ready or still downloading. Please try again later.</string>
+    <string name="expense_autofill_aicore_insufficient_storage">Not enough storage space to prepare on-device AI. Free up space and try again.</string>
+    <string name="expense_autofill_aicore_update_required">A system or Android AICore update is required to use on-device AI.</string>
+    <string name="expense_autofill_aicore_busy">On-device AI is currently busy. Please try again in a moment.</string>
+    <string name="expense_autofill_aicore_service_disconnected">On-device AI service disconnected. Please try again.</string>
     <string name="expense_autofill_unavailable">AI features are not supported on this device</string>
     <string name="expense_autofill_pro_required">AI receipt scanning requires a SplitTrip Pro subscription.</string>
     <string name="expense_autofill_banner_title">Auto-filled from receipt</string>

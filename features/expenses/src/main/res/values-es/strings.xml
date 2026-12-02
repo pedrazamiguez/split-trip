@@ -402,6 +402,11 @@
     <string name="expense_autofill_in_progress">Analizando recibo…</string>
     <string name="expense_autofill_success">Recibo escaneado con éxito</string>
     <string name="expense_autofill_failed">No se pudieron leer los campos del recibo</string>
+    <string name="expense_autofill_aicore_model_unavailable">El modelo de IA del dispositivo no está listo o sigue descargándose. Inténtalo más tarde.</string>
+    <string name="expense_autofill_aicore_insufficient_storage">No hay suficiente espacio de almacenamiento para preparar la IA del dispositivo. Libera espacio e inténtalo de nuevo.</string>
+    <string name="expense_autofill_aicore_update_required">Se requiere una actualización del sistema o de Android AICore para usar la IA del dispositivo.</string>
+    <string name="expense_autofill_aicore_busy">La IA del dispositivo está ocupada en este momento. Inténtalo de nuevo en unos instantes.</string>
+    <string name="expense_autofill_aicore_service_disconnected">El servicio de IA del dispositivo se ha desconectado. Inténtalo de nuevo.</string>
     <string name="expense_autofill_unavailable">Las funciones de IA no son compatibles con este dispositivo</string>
     <string name="expense_autofill_pro_required">El escaneo de recibos con IA requiere una suscripción a SplitTrip Pro.</string>
     <string name="expense_autofill_banner_title">Rellenado automáticamente desde el recibo</string>
