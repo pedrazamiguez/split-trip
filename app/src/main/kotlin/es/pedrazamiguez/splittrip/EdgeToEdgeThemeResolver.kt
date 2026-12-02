@@ -8,3 +8,8 @@ internal fun resolveDarkTheme(themeCode: String?, isSystemDark: Boolean): Boolea
         AppTheme.LIGHT -> false
         AppTheme.DARK -> true
     }
+
+internal fun resolveDarkStatusBarStyle(
+    darkTheme: Boolean,
+    hasDarkTopSurface: Boolean
+): Boolean = darkTheme || hasDarkTopSurface

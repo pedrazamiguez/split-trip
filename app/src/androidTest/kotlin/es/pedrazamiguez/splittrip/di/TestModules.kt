@@ -1,5 +1,6 @@
 package es.pedrazamiguez.splittrip.di
 
+import es.pedrazamiguez.splittrip.core.common.network.NetworkMonitor
 import es.pedrazamiguez.splittrip.core.logging.TelemetryTracker
 import es.pedrazamiguez.splittrip.core.performance.PerformanceMonitor
 import es.pedrazamiguez.splittrip.domain.enums.BiometricCapability
@@ -10,6 +11,7 @@ import es.pedrazamiguez.splittrip.domain.usecase.currency.WarmCurrencyCacheUseCa
 import es.pedrazamiguez.splittrip.domain.usecase.notification.RegisterDeviceTokenUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.setting.GetBiometricCapabilityUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.setting.GetBiometricLockEnabledUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.setting.GetSelectedGroupIdUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.setting.IsOnboardingCompleteUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.setting.SetOnboardingCompleteUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.user.CheckPendingReconciliationUseCase
@@ -74,6 +76,11 @@ fun createAppNavHostTestModule(
     // ── Logging & Performance ─────────────────────────────────────────
     single<TelemetryTracker> { mockk(relaxed = true) }
     single<PerformanceMonitor> { mockk(relaxed = true) }
+    single<NetworkMonitor> {
+        mockk<NetworkMonitor>(relaxed = true).apply {
+            every { isOnline } returns MutableStateFlow(true)
+        }
+    }
 
     // ── User preferences ──────────────────────────────────────────────
     single<UserPreferenceRepository> {
@@ -83,6 +90,11 @@ fun createAppNavHostTestModule(
     }
 
     // ── Use cases consumed directly by AppNavHost ─────────────────────
+    factory<GetSelectedGroupIdUseCase> {
+        mockk<GetSelectedGroupIdUseCase>().apply {
+            every { this@apply.invoke() } returns flowOf(null)
+        }
+    }
     factory<IsOnboardingCompleteUseCase> {
         mockk<IsOnboardingCompleteUseCase>().apply {
             every { this@apply.invoke() } returns onboardingFlow
