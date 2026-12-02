@@ -417,7 +417,8 @@ val expensesUiModule = module {
     factory {
         ExpensesFilterUiMapper(
             formattingHelper = get<FormattingHelper>(),
-            userUiMapper = get<UserUiMapper>()
+            userUiMapper = get<UserUiMapper>(),
+            expenseFilterService = get<ExpenseFilterService>()
         )
     }
 

@@ -85,7 +85,11 @@ class ExpensesFilterPresetViewModelTest {
         every { getGroupExpensesFlowUseCase(testGroupId) } returns flowOf(emptyList())
 
         expenseFilterService = ExpenseFilterServiceImpl(expenseSearchService = ExpenseSearchServiceImpl())
-        expensesFilterUiMapper = ExpensesFilterUiMapper(formattingHelper, userUiMapper)
+        expensesFilterUiMapper = ExpensesFilterUiMapper(
+            formattingHelper = formattingHelper,
+            userUiMapper = userUiMapper,
+            expenseFilterService = expenseFilterService
+        )
 
         viewModel = ExpensesFilterViewModel(
             getGroupExpensesFlowUseCase = getGroupExpensesFlowUseCase,

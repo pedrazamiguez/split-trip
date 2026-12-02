@@ -10,6 +10,7 @@ import es.pedrazamiguez.splittrip.domain.enums.ExpenseSubcategory
 import es.pedrazamiguez.splittrip.domain.enums.GroupContext
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
 import es.pedrazamiguez.splittrip.domain.enums.PaymentStatus
+import es.pedrazamiguez.splittrip.domain.model.AddOn
 import es.pedrazamiguez.splittrip.domain.model.Expense
 import es.pedrazamiguez.splittrip.domain.model.ExpenseFilterCriteria
 import es.pedrazamiguez.splittrip.domain.model.ExpenseSplit
@@ -152,11 +153,12 @@ class ExpensesFilterViewModelTest {
             }
             every { formatShortDate(null as LocalDate?) } returns ""
         }
+        expenseFilterService = ExpenseFilterServiceImpl(expenseSearchService = ExpenseSearchServiceImpl())
         expensesFilterUiMapper = ExpensesFilterUiMapper(
             formattingHelper = formattingHelper,
-            userUiMapper = userUiMapper
+            userUiMapper = userUiMapper,
+            expenseFilterService = expenseFilterService
         )
-        expenseFilterService = ExpenseFilterServiceImpl(expenseSearchService = ExpenseSearchServiceImpl())
 
         every { getGroupExpensesFlowUseCase(testGroupId) } returns flowOf(allExpenses)
         every { observeGroupUseCase(testGroupId) } returns flowOf(testGroup)
@@ -941,6 +943,159 @@ class ExpensesFilterViewModelTest {
                 val state = viewModel.uiState.value
                 assertTrue(state.availableCategories.isEmpty())
                 assertTrue(state.hasVisibleCategories)
+
+                collectJob.cancel()
+            }
+    }
+
+    @Nested
+    @DisplayName("Dynamic Available Payment Methods, Statuses, and Attributes")
+    inner class DynamicAvailablePaymentMethodsStatusesAndAttributes {
+
+        @Test
+        fun `populates availablePaymentMethods and availablePaymentStatuses from group expenses in canonical order`() =
+            runTest(testDispatcher) {
+                val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
+
+                viewModel.setSelectedGroup(testGroupId)
+                advanceUntilIdle()
+
+                val state = viewModel.uiState.value
+                assertEquals(
+                    listOf(PaymentMethod.CASH, PaymentMethod.CREDIT_CARD),
+                    state.availablePaymentMethods
+                )
+                assertEquals(
+                    listOf(PaymentStatus.FINISHED, PaymentStatus.SCHEDULED),
+                    state.availablePaymentStatuses
+                )
+                assertTrue(state.availableAttributes.isEmpty())
+                assertTrue(state.hasVisiblePaymentMethods)
+                assertTrue(state.hasVisiblePaymentStatuses)
+                assertFalse(state.hasVisibleAttributes)
+
+                collectJob.cancel()
+            }
+
+        @Test
+        fun `populates availableAttributes in canonical order when expenses have receipt, note, or extras`() =
+            runTest(testDispatcher) {
+                val receiptExpense = expense1.copy(
+                    receiptAttachment = ReceiptAttachment(
+                        localUri = "file:///receipt.jpg",
+                        mimeType = "image/jpeg",
+                        capturedAtMillis = 1000L
+                    )
+                )
+                val noteExpense = expense2.copy(notes = "Cash tip included")
+                val extrasExpense = expense3.copy(
+                    addOns = listOf(
+                        AddOn(id = "addon-1", amountCents = 200L)
+                    )
+                )
+                every { getGroupExpensesFlowUseCase(testGroupId) } returns flowOf(
+                    listOf(receiptExpense, noteExpense, extrasExpense)
+                )
+                val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
+
+                viewModel.setSelectedGroup(testGroupId)
+                advanceUntilIdle()
+
+                val state = viewModel.uiState.value
+                assertEquals(
+                    listOf(
+                        ExpenseAttribute.HAS_RECEIPT,
+                        ExpenseAttribute.HAS_NOTE,
+                        ExpenseAttribute.HAS_EXTRAS
+                    ),
+                    state.availableAttributes
+                )
+                assertTrue(state.hasVisibleAttributes)
+
+                collectJob.cancel()
+            }
+
+        @Test
+        fun `returns empty availability lists and false hasVisible flags when group has no expenses`() =
+            runTest(testDispatcher) {
+                every { getGroupExpensesFlowUseCase(testGroupId) } returns flowOf(emptyList())
+                val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
+
+                viewModel.setSelectedGroup(testGroupId)
+                advanceUntilIdle()
+
+                val state = viewModel.uiState.value
+                assertTrue(state.availablePaymentMethods.isEmpty())
+                assertTrue(state.availablePaymentStatuses.isEmpty())
+                assertTrue(state.availableAttributes.isEmpty())
+                assertFalse(state.hasVisiblePaymentMethods)
+                assertFalse(state.hasVisiblePaymentStatuses)
+                assertFalse(state.hasVisibleAttributes)
+
+                collectJob.cancel()
+            }
+
+        @Test
+        fun `updates available methods, statuses, and attributes reactively when expenses change`() =
+            runTest(testDispatcher) {
+                val expensesFlow = MutableStateFlow(listOf(expense1))
+                every { getGroupExpensesFlowUseCase(testGroupId) } returns expensesFlow
+                val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
+
+                viewModel.setSelectedGroup(testGroupId)
+                advanceUntilIdle()
+
+                assertEquals(listOf(PaymentMethod.CREDIT_CARD), viewModel.uiState.value.availablePaymentMethods)
+                assertEquals(listOf(PaymentStatus.FINISHED), viewModel.uiState.value.availablePaymentStatuses)
+                assertTrue(viewModel.uiState.value.availableAttributes.isEmpty())
+
+                expensesFlow.value = listOf(
+                    expense1,
+                    expense2.copy(notes = "Shared ride")
+                )
+                advanceUntilIdle()
+
+                assertEquals(
+                    listOf(PaymentMethod.CASH, PaymentMethod.CREDIT_CARD),
+                    viewModel.uiState.value.availablePaymentMethods
+                )
+                assertEquals(
+                    listOf(PaymentStatus.FINISHED, PaymentStatus.SCHEDULED),
+                    viewModel.uiState.value.availablePaymentStatuses
+                )
+                assertEquals(
+                    listOf(ExpenseAttribute.HAS_NOTE),
+                    viewModel.uiState.value.availableAttributes
+                )
+
+                collectJob.cancel()
+            }
+
+        @Test
+        fun `keeps hasVisible flags true when pre-selected options have no matching expenses`() =
+            runTest(testDispatcher) {
+                every { getGroupExpensesFlowUseCase(testGroupId) } returns flowOf(emptyList())
+                val collectJob = backgroundScope.launch { viewModel.uiState.collect {} }
+
+                viewModel.onEvent(
+                    ExpensesFilterUiEvent.Initialize(
+                        ExpenseFilterCriteria(
+                            selectedPaymentMethods = setOf(PaymentMethod.PAYPAL),
+                            selectedPaymentStatuses = setOf(PaymentStatus.CANCELLED),
+                            selectedAttributes = setOf(ExpenseAttribute.HAS_EXTRAS)
+                        )
+                    )
+                )
+                viewModel.setSelectedGroup(testGroupId)
+                advanceUntilIdle()
+
+                val state = viewModel.uiState.value
+                assertTrue(state.availablePaymentMethods.isEmpty())
+                assertTrue(state.availablePaymentStatuses.isEmpty())
+                assertTrue(state.availableAttributes.isEmpty())
+                assertTrue(state.hasVisiblePaymentMethods)
+                assertTrue(state.hasVisiblePaymentStatuses)
+                assertTrue(state.hasVisibleAttributes)
 
                 collectJob.cancel()
             }

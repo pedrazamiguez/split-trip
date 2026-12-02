@@ -179,3 +179,34 @@ private fun ExpensesFilterScreenMultipleCategoriesNarrowPreview() {
         ExpensesFilterScreen(uiState = uiState)
     }
 }
+
+@PreviewComplete
+@Composable
+private fun ExpensesFilterScreenMinimalOptionsPreview() {
+    ExpensesFilterPreviewHelper(
+        availablePaymentMethods = persistentListOf(PaymentMethod.CASH),
+        availablePaymentStatuses = persistentListOf(PaymentStatus.FINISHED),
+        availableAttributes = persistentListOf(),
+        matchingExpensesCount = 1,
+        totalExpensesCount = 1
+    ) { uiState ->
+        ExpensesFilterScreen(uiState = uiState)
+    }
+}
+
+@PreviewComplete
+@Composable
+private fun ExpensesFilterScreenPreSelectedMissingOptionsPreview() {
+    ExpensesFilterPreviewHelper(
+        draftCriteria = ExpenseFilterCriteria(
+            selectedPaymentMethods = setOf(PaymentMethod.PAYPAL),
+            selectedAttributes = setOf(ExpenseAttribute.HAS_RECEIPT)
+        ),
+        availablePaymentMethods = persistentListOf(PaymentMethod.CASH),
+        availablePaymentStatuses = persistentListOf(PaymentStatus.FINISHED),
+        availableAttributes = persistentListOf(),
+        matchingExpensesCount = 0
+    ) { uiState ->
+        ExpensesFilterScreen(uiState = uiState)
+    }
+}
