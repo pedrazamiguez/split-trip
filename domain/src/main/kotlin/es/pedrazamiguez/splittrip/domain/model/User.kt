@@ -20,7 +20,14 @@ data class User(
 ) {
     val isPro: Boolean get() = tier == SubscriptionTier.PRO
 
+    val isPendingUser: Boolean
+        get() = isPending || isPendingUserId(userId)
+
     companion object {
+        const val PENDING_USER_ID_PREFIX = "pending_"
+
+        fun isPendingUserId(userId: String): Boolean = userId.startsWith(PENDING_USER_ID_PREFIX)
+
         fun normalizeEmail(email: String): String = email.trim().lowercase()
 
         fun canonicalizeEmail(email: String): String {
@@ -48,7 +55,7 @@ data class User(
             return hash.joinToString("") { "%02x".format(it) }
         }
 
-        fun generatePendingUserId(email: String): String = "pending_${hashEmail(email)}"
+        fun generatePendingUserId(email: String): String = "$PENDING_USER_ID_PREFIX${hashEmail(email)}"
 
         fun isEmailInAllowlist(email: String?, allowlistHashes: Set<String>): Boolean {
             if (email.isNullOrBlank() || allowlistHashes.isEmpty()) return false

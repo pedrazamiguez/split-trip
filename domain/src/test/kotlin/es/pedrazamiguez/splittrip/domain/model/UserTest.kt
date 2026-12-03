@@ -123,4 +123,30 @@ class UserTest {
 
         assertFalse(User.isEmailInAllowlist("other@example.com", allowlist))
     }
+
+    @Test
+    fun `isPendingUserId returns true for pending_ prefix and false otherwise`() {
+        assertTrue(User.isPendingUserId("pending_abc123"))
+        assertFalse(User.isPendingUserId("firebase-uid-123"))
+        assertFalse(User.isPendingUserId("pending"))
+        assertFalse(User.isPendingUserId(""))
+    }
+
+    @Test
+    fun `isPendingUser returns true when isPending flag is true`() {
+        val user = User(userId = "uid-1", email = "a@b.com", isPending = true)
+        assertTrue(user.isPendingUser)
+    }
+
+    @Test
+    fun `isPendingUser returns true when userId starts with pending_ even if isPending flag is false`() {
+        val user = User(userId = "pending_abc123", email = "a@b.com", isPending = false)
+        assertTrue(user.isPendingUser)
+    }
+
+    @Test
+    fun `isPendingUser returns false for registered non-pending user`() {
+        val user = User(userId = "firebase-uid-123", email = "a@b.com", isPending = false)
+        assertFalse(user.isPendingUser)
+    }
 }

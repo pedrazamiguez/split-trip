@@ -20,7 +20,8 @@ interface AuthenticationService {
     suspend fun signOut(): Result<Unit>
 
     /**
-     * Returns `true` if the current signed-out transition was initiated explicitly via [signOut],
+     * Returns `true` if the current signed-out transition was initiated explicitly via [signOut]
+     * or by an internal authentication rollback (such as a Google collision rollback),
      * rather than an unexpected session revocation or expiration.
      */
     fun isExplicitSignOut(): Boolean

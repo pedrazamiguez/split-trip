@@ -55,5 +55,14 @@
     <string name="register_collision_dialog_confirm">Ir al inicio de sesión</string>
     <string name="register_collision_dialog_cancel">Cancelar</string>
     <string name="login_error_admin_restricted">El acceso de invitados está desactivado temporalmente por el administrador.</string>
+
+    <!-- Errores de autenticación -->
+    <string name="auth_error_invalid_credentials">Correo electrónico o contraseña incorrectos. Inténtalo de nuevo.</string>
+    <string name="auth_error_account_disabled">Esta cuenta ha sido deshabilitada. Ponte en contacto con soporte.</string>
+    <string name="auth_error_too_many_requests">Demasiados intentos. Espera un momento e inténtalo de nuevo.</string>
+    <string name="auth_error_network">Sin conexión a internet. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="login_error_generic">No se pudo iniciar sesión. Inténtalo de nuevo.</string>
+    <string name="login_error_guest_failed">No se pudo continuar como invitado. Inténtalo de nuevo.</string>
+    <string name="forgot_password_error_generic">No se pudo enviar el enlace de restablecimiento. Inténtalo de nuevo.</string>
 </resources>
 
