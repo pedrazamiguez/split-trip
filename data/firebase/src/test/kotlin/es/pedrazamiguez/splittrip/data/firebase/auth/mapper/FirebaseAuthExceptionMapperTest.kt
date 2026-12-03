@@ -5,11 +5,15 @@ import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import es.pedrazamiguez.splittrip.domain.exception.AccountDisabledException
 import es.pedrazamiguez.splittrip.domain.exception.AccountNotFoundException
 import es.pedrazamiguez.splittrip.domain.exception.AdminRestrictedOperationException
 import es.pedrazamiguez.splittrip.domain.exception.AuthNetworkException
+import es.pedrazamiguez.splittrip.domain.exception.CredentialAlreadyInUseException
+import es.pedrazamiguez.splittrip.domain.exception.EmailAlreadyInUseException
 import es.pedrazamiguez.splittrip.domain.exception.InvalidCredentialsException
+import es.pedrazamiguez.splittrip.domain.exception.ProviderAlreadyLinkedException
 import es.pedrazamiguez.splittrip.domain.exception.TooManyAuthAttemptsException
 import io.mockk.every
 import io.mockk.mockk
@@ -148,6 +152,72 @@ class FirebaseAuthExceptionMapperTest {
         val mapped = firebaseException.toDomainAuthException()
 
         assertSame(firebaseException, mapped)
+    }
+
+    @Test
+    fun `maps collision ERROR_EMAIL_ALREADY_IN_USE to EmailAlreadyInUseException`() {
+        val firebaseException = mockk<FirebaseAuthUserCollisionException>(relaxed = true)
+        every { firebaseException.errorCode } returns "ERROR_EMAIL_ALREADY_IN_USE"
+
+        val mapped = firebaseException.toDomainAuthException()
+
+        assertTrue(mapped is EmailAlreadyInUseException)
+        assertSame(firebaseException, mapped.cause)
+    }
+
+    @Test
+    fun `maps collision ERROR_CREDENTIAL_ALREADY_IN_USE to CredentialAlreadyInUseException`() {
+        val firebaseException = mockk<FirebaseAuthUserCollisionException>(relaxed = true)
+        every { firebaseException.errorCode } returns "ERROR_CREDENTIAL_ALREADY_IN_USE"
+
+        val mapped = firebaseException.toDomainAuthException()
+
+        assertTrue(mapped is CredentialAlreadyInUseException)
+        assertSame(firebaseException, mapped.cause)
+    }
+
+    @Test
+    fun `maps collision with unknown code to CredentialAlreadyInUseException`() {
+        val firebaseException = mockk<FirebaseAuthUserCollisionException>(relaxed = true)
+        every { firebaseException.errorCode } returns "ERROR_UNKNOWN_COLLISION"
+
+        val mapped = firebaseException.toDomainAuthException()
+
+        assertTrue(mapped is CredentialAlreadyInUseException)
+        assertSame(firebaseException, mapped.cause)
+    }
+
+    @Test
+    fun `maps FirebaseAuthException with ERROR_EMAIL_ALREADY_IN_USE to EmailAlreadyInUseException`() {
+        val firebaseException = mockk<FirebaseAuthException>(relaxed = true)
+        every { firebaseException.errorCode } returns "ERROR_EMAIL_ALREADY_IN_USE"
+
+        val mapped = firebaseException.toDomainAuthException()
+
+        assertTrue(mapped is EmailAlreadyInUseException)
+        assertSame(firebaseException, mapped.cause)
+    }
+
+    @Test
+    fun `maps FirebaseAuthException with ERROR_CREDENTIAL_ALREADY_IN_USE to CredentialAlreadyInUseException`() {
+        val firebaseException = mockk<FirebaseAuthException>(relaxed = true)
+        every { firebaseException.errorCode } returns "ERROR_CREDENTIAL_ALREADY_IN_USE"
+
+        val mapped = firebaseException.toDomainAuthException()
+
+        assertTrue(mapped is CredentialAlreadyInUseException)
+        assertSame(firebaseException, mapped.cause)
+    }
+
+    @Test
+    fun `maps FirebaseAuthException with ERROR_PROVIDER_ALREADY_LINKED to ProviderAlreadyLinkedException`() {
+        val firebaseException = mockk<FirebaseAuthException>(relaxed = true)
+        every { firebaseException.errorCode } returns "ERROR_PROVIDER_ALREADY_LINKED"
+
+        val mapped = firebaseException.toDomainAuthException()
+
+        assertTrue(mapped is ProviderAlreadyLinkedException)
+        assertSame(firebaseException, mapped.cause)
     }
 
     @Test

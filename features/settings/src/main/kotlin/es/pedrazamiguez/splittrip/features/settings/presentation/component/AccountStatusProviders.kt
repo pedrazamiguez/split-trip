@@ -47,6 +47,7 @@ internal fun AccountStatusProviders(
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.Default)
             ) {
                 val isEmailLinked = uiState.linkedProviders.contains(AuthProviderType.EMAIL_PASSWORD)
+                val isActionLoading = uiState.isLinking || uiState.isSigningOut
                 AccountProviderRow(
                     name = stringResource(R.string.account_status_provider_email_password),
                     icon = TablerIcons.Outline.Mail,
@@ -56,7 +57,7 @@ internal fun AccountStatusProviders(
                         onEvent(AccountStatusUiEvent.UnlinkProvider(AuthProviderType.EMAIL_PASSWORD))
                     },
                     canUnlink = uiState.linkedProviders.size > 1,
-                    isActionLoading = uiState.isLinking
+                    isActionLoading = isActionLoading
                 )
 
                 HorizontalDivider(
@@ -71,7 +72,7 @@ internal fun AccountStatusProviders(
                     onLinkClick = onLinkGoogleClick,
                     onUnlinkClick = { onEvent(AccountStatusUiEvent.UnlinkProvider(AuthProviderType.GOOGLE)) },
                     canUnlink = uiState.linkedProviders.size > 1,
-                    isActionLoading = uiState.isLinking
+                    isActionLoading = isActionLoading
                 )
             }
         }

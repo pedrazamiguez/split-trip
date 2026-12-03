@@ -2,11 +2,13 @@ package es.pedrazamiguez.splittrip.screens
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.SplitTripTheme
 import es.pedrazamiguez.splittrip.domain.enums.AuthProviderType
 import es.pedrazamiguez.splittrip.features.settings.R
@@ -106,6 +108,9 @@ class AccountStatusScreenTest {
         val guestLabelText = context.getString(R.string.account_status_guest_label)
         val guestWarningText = context.getString(R.string.account_status_guest_warning)
         val deleteButtonText = context.getString(R.string.account_status_delete_account_button)
+        val existingAccountTitle = context.getString(R.string.account_status_existing_account_section_title)
+        val existingAccountButton = context.getString(R.string.account_status_existing_account_button)
+        val emittedEvents = mutableListOf<AccountStatusUiEvent>()
 
         composeRule.setContent {
             SplitTripTheme {
@@ -116,7 +121,7 @@ class AccountStatusScreenTest {
                         linkedProviders = persistentListOf()
                     ),
                     onLinkGoogleClick = {},
-                    onEvent = {}
+                    onEvent = { emittedEvents.add(it) }
                 )
             }
         }
@@ -126,6 +131,81 @@ class AccountStatusScreenTest {
         composeRule.onNodeWithText(guestLabelText).assertIsDisplayed()
         composeRule.onNodeWithText(guestWarningText).assertIsDisplayed()
         composeRule.onNodeWithText(deleteButtonText).assertDoesNotExist()
+        composeRule.onNodeWithText(existingAccountTitle).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(existingAccountButton).performScrollTo().assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf(AccountStatusUiEvent.ShowSwitchAccountDialog), emittedEvents)
+    }
+
+    @Test
+    fun authenticatedAccountStatus_doesNotRenderExistingAccountButton() {
+        val existingAccountButton = context.getString(R.string.account_status_existing_account_button)
+
+        composeRule.setContent {
+            SplitTripTheme {
+                AccountStatusScreen(
+                    uiState = AccountStatusUiState(
+                        isLoading = false,
+                        email = "user@example.com",
+                        isAnonymous = false,
+                        linkedProviders = persistentListOf(AuthProviderType.EMAIL_PASSWORD)
+                    ),
+                    onLinkGoogleClick = {},
+                    onEvent = {}
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(existingAccountButton).assertDoesNotExist()
+    }
+
+    @Test
+    fun linkEmailSheet_showsCollisionErrorAndAction_andTogglesPasswordVisibility() {
+        val emailCollisionError = context.getString(R.string.account_status_error_email_already_in_use_guest)
+        val existingAccountButton = context.getString(R.string.account_status_existing_account_button)
+        val showPasswordCd = context.getString(R.string.account_status_link_email_sheet_show_password)
+        val hidePasswordCd = context.getString(R.string.account_status_link_email_sheet_hide_password)
+        val showConfirmPasswordCd = context.getString(R.string.account_status_link_email_sheet_show_confirm_password)
+        val hideConfirmPasswordCd = context.getString(R.string.account_status_link_email_sheet_hide_confirm_password)
+        val emittedEvents = mutableListOf<AccountStatusUiEvent>()
+
+        composeRule.setContent {
+            SplitTripTheme {
+                AccountStatusScreen(
+                    uiState = AccountStatusUiState(
+                        isLoading = false,
+                        isAnonymous = true,
+                        showLinkEmailSheet = true,
+                        linkEmailInput = "existing@example.com",
+                        linkEmailError = UiText.StringResource(
+                            R.string.account_status_error_email_already_in_use_guest
+                        ),
+                        showLinkEmailCollisionAction = true
+                    ),
+                    onLinkGoogleClick = {},
+                    onEvent = { emittedEvents.add(it) }
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(emailCollisionError).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(showPasswordCd).assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(hidePasswordCd).assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription(showConfirmPasswordCd).assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(hideConfirmPasswordCd).assertIsDisplayed()
+
+        composeRule.onNodeWithText(existingAccountButton).performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(listOf(AccountStatusUiEvent.ShowSwitchAccountDialog), emittedEvents)
     }
 
     @Test

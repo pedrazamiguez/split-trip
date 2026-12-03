@@ -24,3 +24,15 @@ class TooManyAuthAttemptsException(
 class AuthNetworkException(
     cause: Throwable? = null
 ) : AuthenticationException("Network error during authentication.", cause)
+
+class CredentialAlreadyInUseException(
+    cause: Throwable? = null
+) : AuthenticationException("This credential is already associated with another account.", cause)
+
+class EmailAlreadyInUseException(
+    cause: Throwable? = null
+) : AuthenticationException("This email address is already associated with another account.", cause)
+
+class ProviderAlreadyLinkedException(
+    cause: Throwable? = null
+) : AuthenticationException("This sign-in provider is already linked to the account.", cause)
