@@ -1,8 +1,11 @@
 package es.pedrazamiguez.splittrip.features.authentication.presentation.viewmodel
 
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
+import es.pedrazamiguez.splittrip.domain.exception.AuthNetworkException
+import es.pedrazamiguez.splittrip.domain.exception.TooManyAuthAttemptsException
 import es.pedrazamiguez.splittrip.domain.usecase.auth.SendPasswordResetEmailUseCase
 import es.pedrazamiguez.splittrip.features.authentication.R
+import es.pedrazamiguez.splittrip.features.authentication.presentation.mapper.AuthErrorUiMapper
 import es.pedrazamiguez.splittrip.features.authentication.presentation.model.ForgotPasswordUiAction
 import es.pedrazamiguez.splittrip.features.authentication.presentation.model.ForgotPasswordUiEvent
 import io.mockk.coEvery
@@ -38,7 +41,10 @@ class ForgotPasswordViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         sendPasswordResetEmailUseCase = mockk()
-        viewModel = ForgotPasswordViewModel(sendPasswordResetEmailUseCase)
+        viewModel = ForgotPasswordViewModel(
+            sendPasswordResetEmailUseCase = sendPasswordResetEmailUseCase,
+            authErrorUiMapper = AuthErrorUiMapper()
+        )
     }
 
     @AfterEach
@@ -82,9 +88,10 @@ class ForgotPasswordViewModelTest {
     }
 
     @Test
-    fun `Submit with UseCase failure sets generalError`() = runTest(testDispatcher) {
-        val errorMsg = "Reset failed"
-        coEvery { sendPasswordResetEmailUseCase("user@example.com") } returns Result.failure(RuntimeException(errorMsg))
+    fun `Submit with UseCase failure sets localized generalError`() = runTest(testDispatcher) {
+        coEvery {
+            sendPasswordResetEmailUseCase("user@example.com")
+        } returns Result.failure(RuntimeException("Reset failed"))
 
         viewModel.onEvent(ForgotPasswordUiEvent.EmailChanged("user@example.com"))
         viewModel.onEvent(ForgotPasswordUiEvent.Submit)
@@ -95,8 +102,47 @@ class ForgotPasswordViewModelTest {
         assertFalse(viewModel.uiState.value.isSuccess)
         val error = viewModel.uiState.value.generalError
         assertNotNull(error)
-        assertTrue(error is UiText.DynamicString)
-        assertEquals(errorMsg, (error as UiText.DynamicString).value)
+        assertTrue(error is UiText.StringResource)
+        assertEquals(R.string.forgot_password_error_generic, (error as UiText.StringResource).resId)
+    }
+
+    @Test
+    fun `Submit with TooManyAuthAttemptsException sets localized rate-limit generalError`() =
+        runTest(testDispatcher) {
+            coEvery {
+                sendPasswordResetEmailUseCase("user@example.com")
+            } returns Result.failure(TooManyAuthAttemptsException())
+
+            viewModel.onEvent(ForgotPasswordUiEvent.EmailChanged("user@example.com"))
+            viewModel.onEvent(ForgotPasswordUiEvent.Submit)
+
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.isLoading)
+            assertFalse(viewModel.uiState.value.isSuccess)
+            val error = viewModel.uiState.value.generalError
+            assertNotNull(error)
+            assertTrue(error is UiText.StringResource)
+            assertEquals(R.string.auth_error_too_many_requests, (error as UiText.StringResource).resId)
+        }
+
+    @Test
+    fun `Submit with AuthNetworkException sets localized network generalError`() = runTest(testDispatcher) {
+        coEvery {
+            sendPasswordResetEmailUseCase("user@example.com")
+        } returns Result.failure(AuthNetworkException())
+
+        viewModel.onEvent(ForgotPasswordUiEvent.EmailChanged("user@example.com"))
+        viewModel.onEvent(ForgotPasswordUiEvent.Submit)
+
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isLoading)
+        assertFalse(viewModel.uiState.value.isSuccess)
+        val error = viewModel.uiState.value.generalError
+        assertNotNull(error)
+        assertTrue(error is UiText.StringResource)
+        assertEquals(R.string.auth_error_network, (error as UiText.StringResource).resId)
     }
 
     @Test

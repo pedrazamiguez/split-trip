@@ -5,12 +5,12 @@ import androidx.lifecycle.viewModelScope
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.logging.LogTag
 import es.pedrazamiguez.splittrip.core.logging.recordDiagnosticException
-import es.pedrazamiguez.splittrip.domain.exception.AdminRestrictedOperationException
 import es.pedrazamiguez.splittrip.domain.exception.GoogleCollisionWithEmailPasswordException
 import es.pedrazamiguez.splittrip.domain.usecase.auth.SignInAnonymouslyUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.SignInWithEmailUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.SignInWithGoogleUseCase
 import es.pedrazamiguez.splittrip.features.authentication.R
+import es.pedrazamiguez.splittrip.features.authentication.presentation.mapper.AuthErrorUiMapper
 import es.pedrazamiguez.splittrip.features.authentication.presentation.model.AuthenticationUiEvent
 import es.pedrazamiguez.splittrip.features.authentication.presentation.model.AuthenticationUiState
 import es.pedrazamiguez.splittrip.features.authentication.presentation.viewmodel.handler.AuthenticationCollisionEventHandler
@@ -24,7 +24,8 @@ class AuthenticationViewModel(
     private val signInWithEmailUseCase: SignInWithEmailUseCase,
     private val signInWithGoogleUseCase: SignInWithGoogleUseCase,
     private val signInAnonymouslyUseCase: SignInAnonymouslyUseCase,
-    private val authenticationCollisionEventHandler: AuthenticationCollisionEventHandler
+    private val authenticationCollisionEventHandler: AuthenticationCollisionEventHandler,
+    private val authErrorUiMapper: AuthErrorUiMapper
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AuthenticationUiState())
@@ -109,7 +110,7 @@ class AuthenticationViewModel(
                     Timber.e(e, "Email sign-in failed")
                     _uiState.update {
                         it.copy(
-                            error = UiText.DynamicString(e.message ?: ""),
+                            error = authErrorUiMapper.mapEmailSignInError(e),
                             isLoading = false,
                             isEmailFormExpanded = true
                         )
@@ -155,7 +156,7 @@ class AuthenticationViewModel(
                         Timber.e(e, "Google sign-in failed")
                         _uiState.update {
                             it.copy(
-                                error = UiText.StringResource(R.string.login_google_error),
+                                error = authErrorUiMapper.mapGoogleSignInError(e),
                                 isGoogleLoading = false
                             )
                         }
@@ -179,17 +180,9 @@ class AuthenticationViewModel(
                 }
                 .onFailure { e ->
                     Timber.e(e, "Guest sign-in failed")
-                    val errorText = when (e) {
-                        is AdminRestrictedOperationException -> {
-                            UiText.StringResource(R.string.login_error_admin_restricted)
-                        }
-                        else -> {
-                            UiText.DynamicString(e.message ?: "Guest login failed")
-                        }
-                    }
                     _uiState.update {
                         it.copy(
-                            error = errorText,
+                            error = authErrorUiMapper.mapGuestSignInError(e),
                             isGuestLoading = false
                         )
                     }

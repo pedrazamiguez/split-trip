@@ -37,6 +37,7 @@ import es.pedrazamiguez.splittrip.domain.usecase.setting.GetSelectedGroupNameUse
 import es.pedrazamiguez.splittrip.domain.usecase.user.CheckPendingReconciliationUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.user.ObserveCurrentUserProfileUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.user.ObserveProAllowlistAccessUseCase
+import es.pedrazamiguez.splittrip.features.authentication.presentation.mapper.AuthErrorUiMapper
 import es.pedrazamiguez.splittrip.features.authentication.presentation.viewmodel.AuthenticationViewModel
 import es.pedrazamiguez.splittrip.features.main.presentation.viewmodel.MainViewModel
 import es.pedrazamiguez.splittrip.features.onboarding.presentation.viewmodel.OnboardingViewModel
@@ -108,7 +109,8 @@ class AppNavHostTest {
                 signInWithEmailUseCase = mockk(relaxed = true),
                 signInWithGoogleUseCase = mockk(relaxed = true),
                 signInAnonymouslyUseCase = mockk(relaxed = true),
-                authenticationCollisionEventHandler = mockk(relaxed = true)
+                authenticationCollisionEventHandler = mockk(relaxed = true),
+                authErrorUiMapper = AuthErrorUiMapper()
             )
         }
 
@@ -588,6 +590,48 @@ class AppNavHostTest {
 
         composeRule.onNode(hasTestTag(APP_LOCK_GATE_TEST_TAG)).assertDoesNotExist()
         coVerify(exactly = 1) { handleSessionExpiredUseCase() }
+        assertEquals(Routes.LOGIN, navController.currentDestination?.route)
+    }
+
+    @Test
+    fun doesNotTriggerSessionExpired_whenAuthStateDropsWhileOnLoginRoute() {
+        val navController = buildTestNavController()
+        val authState = MutableStateFlow(false)
+        val handleSessionExpiredUseCase = mockk<HandleSessionExpiredUseCase>(relaxed = true).apply {
+            coEvery { this@apply.invoke() } returns Result.success(Unit)
+        }
+        val expectedMessage = InstrumentationRegistry.getInstrumentation().targetContext
+            .getString(DesignSystemR.string.session_expired_message)
+
+        composeRule.setContent {
+            KoinApplication(application = {
+                modules(
+                    createAppNavHostTestModule(
+                        authStateFlow = authState,
+                        onboardingFlow = flowOf(true),
+                        isExplicitSignOut = false,
+                        handleSessionExpiredUseCase = handleSessionExpiredUseCase
+                    ),
+                    createFeatureTestModule()
+                )
+            }) {
+                SplitTripTheme {
+                    AppNavHost(navController = navController)
+                }
+            }
+        }
+
+        composeRule.waitForIdle()
+        assertEquals(Routes.LOGIN, navController.currentDestination?.route)
+
+        // Simulate transient Google sign-in followed by collision rollback deletion
+        authState.value = true
+        composeRule.waitForIdle()
+        authState.value = false
+        composeRule.waitForIdle()
+
+        coVerify(exactly = 0) { handleSessionExpiredUseCase() }
+        composeRule.onNodeWithText(expectedMessage).assertDoesNotExist()
         assertEquals(Routes.LOGIN, navController.currentDestination?.route)
     }
 
