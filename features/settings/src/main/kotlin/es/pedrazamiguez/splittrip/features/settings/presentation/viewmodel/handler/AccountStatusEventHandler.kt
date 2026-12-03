@@ -26,14 +26,14 @@ interface AccountStatusEventHandler {
 
     fun loadAccountStatus()
     fun handleLinkGoogle(idToken: String)
-    fun handleShowLinkEmailSheet()
-    fun handleDismissLinkEmailSheet()
+    fun handleLinkEmailSheetVisibility(visible: Boolean)
     fun handleLinkEmailChanged(value: String)
     fun handleLinkPasswordChanged(value: String)
     fun handleLinkConfirmPasswordChanged(value: String)
     fun handleSubmitLinkEmailPassword()
     fun handleUnlinkProvider(providerType: AuthProviderType)
-    fun handleShowDeleteAccountDialog()
-    fun handleDismissDeleteAccountDialog()
+    fun handleDeleteAccountDialogVisibility(visible: Boolean)
     fun handleConfirmDeleteAccount()
+    fun handleSwitchAccountDialogVisibility(visible: Boolean)
+    fun handleConfirmSwitchAccount()
 }

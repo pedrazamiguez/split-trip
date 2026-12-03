@@ -9,6 +9,7 @@ import es.pedrazamiguez.splittrip.domain.usecase.auth.GetLinkedProvidersUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.IsUserAnonymousUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.LinkEmailPasswordUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.LinkGoogleAccountUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.auth.SignOutUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.UnlinkProviderUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.user.GetCurrentUserProfileUseCase
 import es.pedrazamiguez.splittrip.features.settings.R
@@ -25,7 +26,8 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 /**
- * Handles account linking, unlinking, and deletion flow events for the Account Status screen.
+ * Handles account linking, unlinking, guest switch-account, and deletion flow events
+ * for the Account Status screen.
  */
 class AccountStatusEventHandlerImpl(
     private val getCurrentUserProfileUseCase: GetCurrentUserProfileUseCase,
@@ -34,6 +36,7 @@ class AccountStatusEventHandlerImpl(
     private val linkEmailPasswordUseCase: LinkEmailPasswordUseCase,
     private val unlinkProviderUseCase: UnlinkProviderUseCase,
     private val isUserAnonymousUseCase: IsUserAnonymousUseCase,
+    private val signOutUseCase: SignOutUseCase,
     private val accountStatusUiMapper: AccountStatusUiMapper,
     private val passwordValidationService: PasswordValidationService
 ) : AccountStatusEventHandler {
@@ -54,7 +57,7 @@ class AccountStatusEventHandlerImpl(
 
     override fun loadAccountStatus() {
         scope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            _uiState.update { it.copy(isLoading = true, guestCollisionError = null) }
             try {
                 val isAnon = isUserAnonymousUseCase().first()
                 val user = getCurrentUserProfileUseCase()
@@ -89,10 +92,7 @@ class AccountStatusEventHandlerImpl(
                     Timber.w("User profile is null during account status load")
                     _actions.emit(
                         AccountStatusUiAction.ShowError(
-                            UiText.StringResource(
-                                R.string.account_status_error_prefix,
-                                UiText.StringResource(R.string.account_status_error_user_not_found)
-                            )
+                            UiText.StringResource(R.string.account_status_error_user_not_found)
                         )
                     )
                 }
@@ -100,12 +100,7 @@ class AccountStatusEventHandlerImpl(
                 Timber.e(e, "Failed to load account status")
                 _uiState.update { it.copy(isLoading = false) }
                 _actions.emit(
-                    AccountStatusUiAction.ShowError(
-                        UiText.StringResource(
-                            R.string.account_status_error_prefix,
-                            e.localizedMessage ?: "Unknown error"
-                        )
-                    )
+                    AccountStatusUiAction.ShowError(accountStatusUiMapper.mapLoadAccountStatusError(e))
                 )
             }
         }
@@ -113,7 +108,7 @@ class AccountStatusEventHandlerImpl(
 
     override fun handleLinkGoogle(idToken: String) {
         scope.launch {
-            _uiState.update { it.copy(isLinking = true) }
+            _uiState.update { it.copy(isLinking = true, guestCollisionError = null) }
             linkGoogleAccountUseCase(idToken)
                 .onSuccess {
                     _uiState.update { it.copy(isLinking = false) }
@@ -131,38 +126,59 @@ class AccountStatusEventHandlerImpl(
                         )
                     )
                     Timber.e(e, "Failed to link Google account")
-                    _uiState.update { it.copy(isLinking = false) }
-                    _actions.emit(
-                        AccountStatusUiAction.ShowError(
-                            UiText.StringResource(
-                                R.string.account_status_error_prefix,
-                                e.localizedMessage ?: "Failed to link Google"
-                            )
+                    val isAnon = _uiState.value.isAnonymous
+                    val errorMessage = accountStatusUiMapper.mapLinkGoogleError(e, isAnon)
+                    val isGuestCollision = isAnon && accountStatusUiMapper.isAccountCollision(e)
+                    _uiState.update {
+                        it.copy(
+                            isLinking = false,
+                            guestCollisionError = if (isGuestCollision) errorMessage else null
                         )
-                    )
+                    }
+                    _actions.emit(AccountStatusUiAction.ShowError(errorMessage))
                 }
         }
     }
 
-    override fun handleShowLinkEmailSheet() {
-        _uiState.update {
-            it.copy(
-                showLinkEmailSheet = true,
-                linkEmailInput = "",
-                linkPasswordInput = "",
-                linkConfirmPasswordInput = "",
-                linkPasswordRequirementStatus = PasswordRequirementStatus(),
-                linkPasswordError = null
-            )
+    override fun handleLinkEmailSheetVisibility(visible: Boolean) {
+        if (visible) {
+            _uiState.update {
+                it.copy(
+                    showLinkEmailSheet = true,
+                    linkEmailInput = "",
+                    linkPasswordInput = "",
+                    linkConfirmPasswordInput = "",
+                    linkPasswordRequirementStatus = PasswordRequirementStatus(),
+                    linkEmailError = null,
+                    linkPasswordError = null,
+                    linkConfirmPasswordError = null,
+                    linkGeneralError = null,
+                    showLinkEmailCollisionAction = false
+                )
+            }
+        } else {
+            _uiState.update {
+                it.copy(
+                    showLinkEmailSheet = false,
+                    linkEmailError = null,
+                    linkPasswordError = null,
+                    linkConfirmPasswordError = null,
+                    linkGeneralError = null,
+                    showLinkEmailCollisionAction = false
+                )
+            }
         }
     }
 
-    override fun handleDismissLinkEmailSheet() {
-        _uiState.update { it.copy(showLinkEmailSheet = false) }
-    }
-
     override fun handleLinkEmailChanged(value: String) {
-        _uiState.update { it.copy(linkEmailInput = value) }
+        _uiState.update {
+            it.copy(
+                linkEmailInput = value,
+                linkEmailError = null,
+                linkGeneralError = null,
+                showLinkEmailCollisionAction = false
+            )
+        }
     }
 
     override fun handleLinkPasswordChanged(value: String) {
@@ -171,13 +187,75 @@ class AccountStatusEventHandlerImpl(
             it.copy(
                 linkPasswordInput = value,
                 linkPasswordRequirementStatus = status,
-                linkPasswordError = null
+                linkPasswordError = null,
+                linkConfirmPasswordError = null,
+                linkGeneralError = null
             )
         }
     }
 
     override fun handleLinkConfirmPasswordChanged(value: String) {
-        _uiState.update { it.copy(linkConfirmPasswordInput = value) }
+        _uiState.update {
+            it.copy(
+                linkConfirmPasswordInput = value,
+                linkConfirmPasswordError = null,
+                linkGeneralError = null
+            )
+        }
+    }
+
+    private fun validateLinkEmailForm(
+        isAnon: Boolean,
+        email: String,
+        password: String,
+        confirmPassword: String
+    ): Boolean {
+        val errorUpdate: ((AccountStatusUiState) -> AccountStatusUiState)? = when {
+            email.isEmpty() -> { state ->
+                val emailEmptyError = UiText.StringResource(
+                    R.string.account_status_link_email_sheet_error_email_empty
+                )
+                if (isAnon) {
+                    state.copy(linkEmailError = emailEmptyError)
+                } else {
+                    state.copy(linkGeneralError = emailEmptyError)
+                }
+            }
+            password.isEmpty() -> { state ->
+                state.copy(
+                    linkPasswordError = UiText.StringResource(
+                        R.string.account_status_link_email_sheet_error_empty
+                    )
+                )
+            }
+            !passwordValidationService.isValidPassword(password) -> { state ->
+                state.copy(
+                    linkPasswordError = UiText.StringResource(
+                        R.string.account_status_link_email_sheet_error_complexity
+                    )
+                )
+            }
+            confirmPassword.isEmpty() -> { state ->
+                state.copy(
+                    linkConfirmPasswordError = UiText.StringResource(
+                        R.string.account_status_link_email_sheet_error_empty
+                    )
+                )
+            }
+            password != confirmPassword -> { state ->
+                state.copy(
+                    linkConfirmPasswordError = UiText.StringResource(
+                        R.string.account_status_link_email_sheet_error_mismatch
+                    )
+                )
+            }
+            else -> null
+        }
+        if (errorUpdate != null) {
+            _uiState.update(errorUpdate)
+            return false
+        }
+        return true
     }
 
     override fun handleSubmitLinkEmailPassword() {
@@ -186,25 +264,19 @@ class AccountStatusEventHandlerImpl(
         val password = _uiState.value.linkPasswordInput
         val confirmPassword = _uiState.value.linkConfirmPasswordInput
 
-        val error = when {
-            email.isEmpty() ->
-                UiText.StringResource(R.string.account_status_link_email_sheet_error_email_empty)
-            password.isEmpty() || confirmPassword.isEmpty() ->
-                UiText.StringResource(R.string.account_status_link_email_sheet_error_empty)
-            !passwordValidationService.isValidPassword(password) ->
-                UiText.StringResource(R.string.account_status_link_email_sheet_error_complexity)
-            password != confirmPassword ->
-                UiText.StringResource(R.string.account_status_link_email_sheet_error_mismatch)
-            else -> null
-        }
-
-        if (error != null) {
-            _uiState.update { it.copy(linkPasswordError = error) }
-            return
-        }
+        if (!validateLinkEmailForm(isAnon, email, password, confirmPassword)) return
 
         scope.launch {
-            _uiState.update { it.copy(isLinking = true, linkPasswordError = null) }
+            _uiState.update {
+                it.copy(
+                    isLinking = true,
+                    linkEmailError = null,
+                    linkPasswordError = null,
+                    linkConfirmPasswordError = null,
+                    linkGeneralError = null,
+                    showLinkEmailCollisionAction = false
+                )
+            }
             linkEmailPasswordUseCase(email, password)
                 .onSuccess {
                     _uiState.update { it.copy(isLinking = false, showLinkEmailSheet = false) }
@@ -215,13 +287,13 @@ class AccountStatusEventHandlerImpl(
                 }
                 .onFailure { e ->
                     Timber.e(e, "Failed to link Email/Password")
+                    val mappedError = accountStatusUiMapper.mapLinkEmailError(e, isAnon)
                     _uiState.update {
                         it.copy(
                             isLinking = false,
-                            linkPasswordError = UiText.StringResource(
-                                R.string.account_status_error_prefix,
-                                e.localizedMessage ?: "Failed to link email/password"
-                            )
+                            linkEmailError = mappedError.emailError,
+                            linkGeneralError = mappedError.generalError,
+                            showLinkEmailCollisionAction = isAnon && mappedError.isAccountCollision
                         )
                     }
                 }
@@ -254,23 +326,14 @@ class AccountStatusEventHandlerImpl(
                     Timber.e(e, "Failed to unlink provider")
                     _uiState.update { it.copy(isLinking = false) }
                     _actions.emit(
-                        AccountStatusUiAction.ShowError(
-                            UiText.StringResource(
-                                R.string.account_status_error_prefix,
-                                e.localizedMessage ?: "Failed to unlink"
-                            )
-                        )
+                        AccountStatusUiAction.ShowError(accountStatusUiMapper.mapUnlinkProviderError(e))
                     )
                 }
         }
     }
 
-    override fun handleShowDeleteAccountDialog() {
-        _uiState.update { it.copy(showDeleteAccountDialog = true) }
-    }
-
-    override fun handleDismissDeleteAccountDialog() {
-        _uiState.update { it.copy(showDeleteAccountDialog = false) }
+    override fun handleDeleteAccountDialogVisibility(visible: Boolean) {
+        _uiState.update { it.copy(showDeleteAccountDialog = visible) }
     }
 
     override fun handleConfirmDeleteAccount() {
@@ -281,6 +344,44 @@ class AccountStatusEventHandlerImpl(
                     UiText.StringResource(R.string.account_status_delete_request_submitted)
                 )
             )
+        }
+    }
+
+    override fun handleSwitchAccountDialogVisibility(visible: Boolean) {
+        if (visible) {
+            _uiState.update {
+                it.copy(
+                    showSwitchAccountDialog = true,
+                    showLinkEmailSheet = false,
+                    linkEmailError = null,
+                    linkPasswordError = null,
+                    linkConfirmPasswordError = null,
+                    linkGeneralError = null,
+                    showLinkEmailCollisionAction = false,
+                    guestCollisionError = null
+                )
+            }
+        } else {
+            _uiState.update { it.copy(showSwitchAccountDialog = false) }
+        }
+    }
+
+    override fun handleConfirmSwitchAccount() {
+        if (_uiState.value.isSigningOut) return
+        _uiState.update { it.copy(showSwitchAccountDialog = false, isSigningOut = true) }
+        scope.launch {
+            signOutUseCase()
+                .onSuccess {
+                    _uiState.update { it.copy(isSigningOut = false) }
+                    _actions.emit(AccountStatusUiAction.NavigateToLogin)
+                }
+                .onFailure { e ->
+                    Timber.e(e, "Failed to sign out guest session")
+                    _uiState.update { it.copy(isSigningOut = false) }
+                    _actions.emit(
+                        AccountStatusUiAction.ShowError(accountStatusUiMapper.mapSignOutError(e))
+                    )
+                }
         }
     }
 }

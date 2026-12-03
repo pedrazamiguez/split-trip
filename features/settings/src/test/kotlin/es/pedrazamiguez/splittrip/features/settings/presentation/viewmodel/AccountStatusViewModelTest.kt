@@ -86,7 +86,7 @@ class AccountStatusViewModelTest {
         viewModel.onEvent(AccountStatusUiEvent.ShowLinkEmailSheet)
         advanceUntilIdle()
 
-        coVerify { handler.handleShowLinkEmailSheet() }
+        coVerify { handler.handleLinkEmailSheetVisibility(true) }
     }
 
     @Test
@@ -95,7 +95,7 @@ class AccountStatusViewModelTest {
         viewModel.onEvent(AccountStatusUiEvent.DismissLinkEmailSheet)
         advanceUntilIdle()
 
-        coVerify { handler.handleDismissLinkEmailSheet() }
+        coVerify { handler.handleLinkEmailSheetVisibility(false) }
     }
 
     @Test
@@ -149,7 +149,7 @@ class AccountStatusViewModelTest {
         viewModel.onEvent(AccountStatusUiEvent.ShowDeleteAccountDialog)
         advanceUntilIdle()
 
-        coVerify { handler.handleShowDeleteAccountDialog() }
+        coVerify { handler.handleDeleteAccountDialogVisibility(true) }
     }
 
     @Test
@@ -158,7 +158,7 @@ class AccountStatusViewModelTest {
         viewModel.onEvent(AccountStatusUiEvent.DismissDeleteAccountDialog)
         advanceUntilIdle()
 
-        coVerify { handler.handleDismissDeleteAccountDialog() }
+        coVerify { handler.handleDeleteAccountDialogVisibility(false) }
     }
 
     @Test
@@ -168,5 +168,32 @@ class AccountStatusViewModelTest {
         advanceUntilIdle()
 
         coVerify { handler.handleConfirmDeleteAccount() }
+    }
+
+    @Test
+    fun `onEvent ShowSwitchAccountDialog delegates to handler`() = runTest(testDispatcher) {
+        createViewModel()
+        viewModel.onEvent(AccountStatusUiEvent.ShowSwitchAccountDialog)
+        advanceUntilIdle()
+
+        coVerify { handler.handleSwitchAccountDialogVisibility(true) }
+    }
+
+    @Test
+    fun `onEvent DismissSwitchAccountDialog delegates to handler`() = runTest(testDispatcher) {
+        createViewModel()
+        viewModel.onEvent(AccountStatusUiEvent.DismissSwitchAccountDialog)
+        advanceUntilIdle()
+
+        coVerify { handler.handleSwitchAccountDialogVisibility(false) }
+    }
+
+    @Test
+    fun `onEvent ConfirmSwitchAccount delegates to handler`() = runTest(testDispatcher) {
+        createViewModel()
+        viewModel.onEvent(AccountStatusUiEvent.ConfirmSwitchAccount)
+        advanceUntilIdle()
+
+        coVerify { handler.handleConfirmSwitchAccount() }
     }
 }

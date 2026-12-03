@@ -5,11 +5,15 @@ import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import es.pedrazamiguez.splittrip.domain.exception.AccountDisabledException
 import es.pedrazamiguez.splittrip.domain.exception.AccountNotFoundException
 import es.pedrazamiguez.splittrip.domain.exception.AdminRestrictedOperationException
 import es.pedrazamiguez.splittrip.domain.exception.AuthNetworkException
+import es.pedrazamiguez.splittrip.domain.exception.CredentialAlreadyInUseException
+import es.pedrazamiguez.splittrip.domain.exception.EmailAlreadyInUseException
 import es.pedrazamiguez.splittrip.domain.exception.InvalidCredentialsException
+import es.pedrazamiguez.splittrip.domain.exception.ProviderAlreadyLinkedException
 import es.pedrazamiguez.splittrip.domain.exception.TooManyAuthAttemptsException
 
 private const val ERROR_ADMIN_RESTRICTED_OPERATION = "ERROR_ADMIN_RESTRICTED_OPERATION"
@@ -20,11 +24,15 @@ private const val ERROR_WRONG_PASSWORD = "ERROR_WRONG_PASSWORD"
 private const val ERROR_INVALID_EMAIL = "ERROR_INVALID_EMAIL"
 private const val ERROR_TOO_MANY_REQUESTS = "ERROR_TOO_MANY_REQUESTS"
 private const val ERROR_NETWORK_REQUEST_FAILED = "ERROR_NETWORK_REQUEST_FAILED"
+private const val ERROR_CREDENTIAL_ALREADY_IN_USE = "ERROR_CREDENTIAL_ALREADY_IN_USE"
+private const val ERROR_EMAIL_ALREADY_IN_USE = "ERROR_EMAIL_ALREADY_IN_USE"
+private const val ERROR_PROVIDER_ALREADY_LINKED = "ERROR_PROVIDER_ALREADY_LINKED"
 
 internal fun Throwable.toDomainAuthException(): Throwable = when (this) {
     is FirebaseTooManyRequestsException -> TooManyAuthAttemptsException(this)
     is FirebaseNetworkException -> AuthNetworkException(this)
     is FirebaseAuthInvalidUserException -> mapInvalidUserException(this)
+    is FirebaseAuthUserCollisionException -> mapUserCollisionException(this)
     is FirebaseAuthInvalidCredentialsException -> InvalidCredentialsException(this)
     is FirebaseAuthException -> mapFirebaseAuthErrorCode(this)
     else -> this
@@ -41,6 +49,12 @@ private fun mapInvalidUserException(exception: FirebaseAuthInvalidUserException)
         else -> AccountNotFoundException(exception)
     }
 
+private fun mapUserCollisionException(exception: FirebaseAuthUserCollisionException): Throwable =
+    when (exception.errorCode) {
+        ERROR_EMAIL_ALREADY_IN_USE -> EmailAlreadyInUseException(exception)
+        else -> CredentialAlreadyInUseException(exception)
+    }
+
 private fun mapFirebaseAuthErrorCode(exception: FirebaseAuthException): Throwable =
     when (exception.errorCode) {
         ERROR_ADMIN_RESTRICTED_OPERATION -> AdminRestrictedOperationException(exception)
@@ -51,5 +65,8 @@ private fun mapFirebaseAuthErrorCode(exception: FirebaseAuthException): Throwabl
         ERROR_INVALID_EMAIL -> InvalidCredentialsException(exception)
         ERROR_TOO_MANY_REQUESTS -> TooManyAuthAttemptsException(exception)
         ERROR_NETWORK_REQUEST_FAILED -> AuthNetworkException(exception)
+        ERROR_EMAIL_ALREADY_IN_USE -> EmailAlreadyInUseException(exception)
+        ERROR_CREDENTIAL_ALREADY_IN_USE -> CredentialAlreadyInUseException(exception)
+        ERROR_PROVIDER_ALREADY_LINKED -> ProviderAlreadyLinkedException(exception)
         else -> exception
     }

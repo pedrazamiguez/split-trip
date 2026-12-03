@@ -208,7 +208,6 @@
     <string name="account_status_unlink_success">Account unlinked successfully</string>
     <string name="account_status_unlink_error_last_provider">Cannot unlink the last remaining sign-in provider</string>
     <string name="account_status_link_google_error">Failed to link Google account</string>
-    <string name="account_status_error_prefix">Error: %1$s</string>
     <string name="account_status_error_user_not_found">User not found</string>
     <string name="account_status_delete_request_submitted">Account deletion request has been submitted</string>
     <string name="account_status_linked">Linked</string>
@@ -217,6 +216,29 @@
     <string name="account_status_guest_warning">Your session is saved locally. Please link a Google or Email account to prevent data loss.</string>
     <string name="account_status_link_email_sheet_email">Email Address</string>
     <string name="account_status_link_email_sheet_error_email_empty">Email cannot be empty</string>
+    <string name="account_status_existing_account_section_title">Already have an account?</string>
+    <string name="account_status_existing_account_section_description">If you already have a SplitTrip account, exit this guest session to sign in with Google, Email, or reset your password. Any local guest data on this device will be cleared.</string>
+    <string name="account_status_existing_account_button">Sign in to existing account</string>
+    <string name="account_status_switch_account_dialog_title">Sign in to an existing account?</string>
+    <string name="account_status_switch_account_dialog_text">Exiting this guest session will permanently delete all local groups, expenses, and balances stored on this device. You will be taken to the sign-in screen to access your existing account.</string>
+    <string name="account_status_switch_account_dialog_confirm">Continue to Sign In</string>
+    <string name="account_status_error_google_already_in_use_guest">This Google account is already linked to an existing SplitTrip account. Sign in to your existing account instead.</string>
+    <string name="account_status_error_google_already_in_use">This Google account is already associated with another SplitTrip account.</string>
+    <string name="account_status_error_email_already_in_use_guest">This email is already associated with another SplitTrip account. Sign in to your existing account instead.</string>
+    <string name="account_status_error_email_already_in_use">This email address is already associated with another SplitTrip account.</string>
+    <string name="account_status_error_invalid_email">Please enter a valid email address.</string>
+    <string name="account_status_error_provider_already_linked">This sign-in method is already linked to your account.</string>
+    <string name="account_status_error_network">No internet connection. Please check your connection and try again.</string>
+    <string name="account_status_error_too_many_requests">Too many attempts. Please wait a moment and try again.</string>
+    <string name="account_status_error_account_disabled">This account has been disabled. Please contact support.</string>
+    <string name="account_status_error_load_failed">Could not load account details. Please try again.</string>
+    <string name="account_status_link_email_error">Could not link email and password. Please try again.</string>
+    <string name="account_status_unlink_error">Could not unlink sign-in provider. Please try again.</string>
+    <string name="account_status_switch_account_error">Could not exit the guest session. Please try again.</string>
+    <string name="account_status_link_email_sheet_show_password">Show password</string>
+    <string name="account_status_link_email_sheet_hide_password">Hide password</string>
+    <string name="account_status_link_email_sheet_show_confirm_password">Show confirm password</string>
+    <string name="account_status_link_email_sheet_hide_confirm_password">Hide confirm password</string>
     <string name="settings_logout_guest_dialog_title">Reset Guest Session?</string>
     <string name="settings_logout_guest_dialog_text">Resetting or logging out will permanently delete all local groups, expenses, and balances. Make sure you link your account first to save your data!</string>
     <!-- FAQ Screen -->

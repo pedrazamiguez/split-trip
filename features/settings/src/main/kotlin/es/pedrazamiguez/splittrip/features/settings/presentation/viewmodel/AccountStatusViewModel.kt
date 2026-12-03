@@ -42,11 +42,34 @@ class AccountStatusViewModel(
             is AccountStatusUiEvent.LinkGoogle ->
                 accountStatusEventHandler.handleLinkGoogle(event.idToken)
 
+            is AccountStatusUiEvent.UnlinkProvider ->
+                accountStatusEventHandler.handleUnlinkProvider(event.providerType)
+
+            AccountStatusUiEvent.ShowLinkEmailSheet,
+            AccountStatusUiEvent.DismissLinkEmailSheet,
+            is AccountStatusUiEvent.LinkEmailChanged,
+            is AccountStatusUiEvent.LinkPasswordChanged,
+            is AccountStatusUiEvent.LinkConfirmPasswordChanged,
+            AccountStatusUiEvent.SubmitLinkEmailPassword ->
+                handleLinkEmailEvent(event)
+
+            AccountStatusUiEvent.ShowDeleteAccountDialog,
+            AccountStatusUiEvent.DismissDeleteAccountDialog,
+            AccountStatusUiEvent.ConfirmDeleteAccount,
+            AccountStatusUiEvent.ShowSwitchAccountDialog,
+            AccountStatusUiEvent.DismissSwitchAccountDialog,
+            AccountStatusUiEvent.ConfirmSwitchAccount ->
+                handleDialogEvent(event)
+        }
+    }
+
+    private fun handleLinkEmailEvent(event: AccountStatusUiEvent) {
+        when (event) {
             AccountStatusUiEvent.ShowLinkEmailSheet ->
-                accountStatusEventHandler.handleShowLinkEmailSheet()
+                accountStatusEventHandler.handleLinkEmailSheetVisibility(visible = true)
 
             AccountStatusUiEvent.DismissLinkEmailSheet ->
-                accountStatusEventHandler.handleDismissLinkEmailSheet()
+                accountStatusEventHandler.handleLinkEmailSheetVisibility(visible = false)
 
             is AccountStatusUiEvent.LinkEmailChanged ->
                 accountStatusEventHandler.handleLinkEmailChanged(event.value)
@@ -60,17 +83,31 @@ class AccountStatusViewModel(
             AccountStatusUiEvent.SubmitLinkEmailPassword ->
                 accountStatusEventHandler.handleSubmitLinkEmailPassword()
 
-            is AccountStatusUiEvent.UnlinkProvider ->
-                accountStatusEventHandler.handleUnlinkProvider(event.providerType)
+            else -> Unit
+        }
+    }
 
+    private fun handleDialogEvent(event: AccountStatusUiEvent) {
+        when (event) {
             AccountStatusUiEvent.ShowDeleteAccountDialog ->
-                accountStatusEventHandler.handleShowDeleteAccountDialog()
+                accountStatusEventHandler.handleDeleteAccountDialogVisibility(visible = true)
 
             AccountStatusUiEvent.DismissDeleteAccountDialog ->
-                accountStatusEventHandler.handleDismissDeleteAccountDialog()
+                accountStatusEventHandler.handleDeleteAccountDialogVisibility(visible = false)
 
             AccountStatusUiEvent.ConfirmDeleteAccount ->
                 accountStatusEventHandler.handleConfirmDeleteAccount()
+
+            AccountStatusUiEvent.ShowSwitchAccountDialog ->
+                accountStatusEventHandler.handleSwitchAccountDialogVisibility(visible = true)
+
+            AccountStatusUiEvent.DismissSwitchAccountDialog ->
+                accountStatusEventHandler.handleSwitchAccountDialogVisibility(visible = false)
+
+            AccountStatusUiEvent.ConfirmSwitchAccount ->
+                accountStatusEventHandler.handleConfirmSwitchAccount()
+
+            else -> Unit
         }
     }
 }

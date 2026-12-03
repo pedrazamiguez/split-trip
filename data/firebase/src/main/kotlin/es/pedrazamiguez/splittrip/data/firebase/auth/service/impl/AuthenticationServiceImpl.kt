@@ -236,14 +236,16 @@ class AuthenticationServiceImpl(
         val credential = GoogleAuthProvider.getCredential(idToken, null)
         user.linkWithCredential(credential).await()
         authEventTrigger.tryEmit(Unit)
-    }
+        Unit
+    }.mapAuthFailure()
 
     override suspend fun linkEmailPassword(email: String, password: String): Result<Unit> = runCatching {
         val user = requireCurrentUser()
         val credential = EmailAuthProvider.getCredential(email.trim().lowercase(), password)
         user.linkWithCredential(credential).await()
         authEventTrigger.tryEmit(Unit)
-    }
+        Unit
+    }.mapAuthFailure()
 
     override suspend fun unlinkProvider(providerType: AuthProviderType): Result<Unit> = runCatching {
         val user = requireCurrentUser()
@@ -260,7 +262,8 @@ class AuthenticationServiceImpl(
         }
         user.unlink(providerId).await()
         authEventTrigger.tryEmit(Unit)
-    }
+        Unit
+    }.mapAuthFailure()
 
     override suspend fun getLinkedProviders(): Result<List<AuthProviderType>> = runCatching {
         val user = firebaseAuth.currentUser ?: return@runCatching emptyList()

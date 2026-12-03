@@ -15,4 +15,7 @@ sealed interface AccountStatusUiEvent {
     data object ShowDeleteAccountDialog : AccountStatusUiEvent
     data object DismissDeleteAccountDialog : AccountStatusUiEvent
     data object ConfirmDeleteAccount : AccountStatusUiEvent
+    data object ShowSwitchAccountDialog : AccountStatusUiEvent
+    data object DismissSwitchAccountDialog : AccountStatusUiEvent
+    data object ConfirmSwitchAccount : AccountStatusUiEvent
 }
