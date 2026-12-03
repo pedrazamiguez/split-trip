@@ -8,11 +8,12 @@
 ## Overview
 
 SplitTrip utilizes the custom domain `splittrip.eu` across multiple services:
-1. **GitHub Pages:** Hosts the public landing page (`web/index.html`), Privacy Policy (`web/privacy-policy.html`), and Digital Asset Links (`web/.well-known/assetlinks.json`) via GitHub Actions deployment.
+1. **GitHub Pages:** Hosts the public landing page (`web/index.html`), Privacy Policy (`web/privacy-policy.html`), Digital Asset Links (`web/.well-known/assetlinks.json`), and IAB publisher authorization (`web/app-ads.txt`) via GitHub Actions deployment.
 2. **DNS & Email Forwarding:** Routes apex and subdomain traffic to GitHub Pages, and forwards inbound support emails (`support@splittrip.eu`) to the developer's personal inbox.
 3. **Firebase Authentication:** Authorizes `splittrip.eu` for OAuth redirect handlers and brands transactional auth emails (password resets and email verification).
 4. **Google Play Console:** Maps the official website, support email, privacy policy URL, and App Signing SHA-256 fingerprints for Android App Links.
 5. **GCP Cloud Billing Budgets & Automated Kill-Switch:** Enforces staged `€20/mo` soft email alerts and an automated `€50/mo` Pub/Sub emergency kill-switch (`onBillingBudgetAlert`) that unlinks billing on runaway Blaze spend.
+6. **Google AdMob:** Links the live Google Play Store listing (`es.pedrazamiguez.splittrip`), authorizes publisher `pub-9638507020441461` via `https://splittrip.eu/app-ads.txt`, serves UMP GDPR consent messaging, and delivers production banner/interstitial ads for Free-tier users.
 
 ---
 
@@ -298,12 +299,95 @@ Before enabling live unlinking, set `BILLING_KILL_SWITCH_ENABLED=true` and `BILL
 
 ---
 
-## 6. Verification Checklist
+## 6. Google AdMob Store Association & `app-ads.txt` Verification
+
+### 6.1 `app-ads.txt` Publishing & Manual GitHub Pages Deployment
+
+SplitTrip declares Google AdMob (`google.com`) as an authorized direct seller for publisher `pub-9638507020441461` in [`web/app-ads.txt`](../../web/app-ads.txt) (UTF-8 without BOM, LF line ending, single trailing newline):
+
+```text
+google.com, pub-9638507020441461, DIRECT, f08c47fec0942fa0
+```
+
+Because [`.github/workflows/deploy-pages.yml`](../../.github/workflows/deploy-pages.yml) only auto-triggers on pushes to `main`, trigger a manual `workflow_dispatch` deployment from `develop` immediately after merging `web/app-ads.txt` to `develop`—without cutting a release:
+
+> [!IMPORTANT]
+> Run the workflow against **`develop`** (or `main`), **not** a feature branch. The `github-pages` environment deployment branch policy permits `develop` and `main` only.
+
+- **GitHub Web UI:** **Actions → Deploy GitHub Pages → Run workflow → Use workflow from: `Branch: develop` → Run workflow**.
+- **GitHub CLI:**
+  ```bash
+  gh workflow run deploy-pages.yml --repo pedrazamiguez/split-trip --ref develop
+  ```
+
+After ~1–2 minutes for CDN propagation, verify HTTPS serving and `www` apex redirection:
+
+```bash
+curl -i https://splittrip.eu/app-ads.txt
+curl -IL https://www.splittrip.eu/app-ads.txt
+```
+
+Expected response: `HTTP/2 200`, `content-type: text/plain; charset=utf-8`, exact body `google.com, pub-9638507020441461, DIRECT, f08c47fec0942fa0`, and `301` → `200` redirect from `www.splittrip.eu` to `splittrip.eu`.
+
+### 6.2 Google Play Store Association in AdMob Console
+
+1. **Google Play Console Prerequisites:**
+   - Confirm `es.pedrazamiguez.splittrip` is **Published** on the **Production** track.
+   - Under **Grow users → Store presence → Store settings**, verify **Website** is `https://splittrip.eu` (AdMob's crawler reads this URL to locate `/app-ads.txt`).
+   - Under **Policy and programs → App content**, confirm **Ads** is declared as *"Yes, my app contains ads"* and **Advertising ID** is declared as *"Yes"* with Advertising or marketing enabled.
+2. **Path A — Standard App Settings Linking:**
+   - Open [Google AdMob Console](https://apps.admob.com/) → **Apps → SplitTrip → App settings → App store details**.
+   - Click **Add store / Link your store** (or the pencil icon), select **Google Play**, search for `es.pedrazamiguez.splittrip` (allow up to 48 hours after initial Production release for Play Store index propagation), and select **Add → Save → Confirm**.
+3. **Path B — *"Finish Setting Up Your App"* (`Finalizar la configuración de la aplicación`) Wizard:**
+   When AdMob detects `es.pedrazamiguez.splittrip` and opens the setup wizard instead of Path A, follow these exact selections:
+   - **Package name (`Nombre de paquete`):** Confirm it displays `es.pedrazamiguez.splittrip`.
+   - **Select app stores (`Seleccionar tiendas de aplicaciones`):** Under **Google Play**, click **Link to Google Play (`Vincular a Google Play`)** and associate the official published SplitTrip listing. Under **Other Android stores (`Otras tiendas Android`)**, leave all third-party stores (Amazon, OPPO, Samsung, VIVO, Xiaomi) unchecked.
+   - **Choose setup option (`Elegir opción de configuración`):**
+
+     > [!CAUTION]
+     > **Do NOT leave the default first radio button selected** (*Set up `es.pedrazamiguez.splittrip` as a new AdMob app* / `Configurar es.pedrazamiguez.splittrip como una nueva aplicación de AdMob`). Creating a new AdMob app generates a brand-new App ID and disconnects the existing `SPLTRP_ADMOB_APP_ID` GitHub secret and production ad units.
+
+     Select the **second radio button** (*Add `es.pedrazamiguez.splittrip` to an existing AdMob app* / `Añadir es.pedrazamiguez.splittrip a una aplicación de AdMob`) and pick your existing SplitTrip AdMob app (the one matching GitHub secret `SPLTRP_ADMOB_APP_ID` and owning ad units `ca-app-pub-9638507020441461/2775424807` and `ca-app-pub-9638507020441461/6643262487`).
+   - Click **Continue (`Continuar`)** and confirm to complete the store association and start AdMob's app readiness review (Approval status moves from **Getting ready** to **Ready**).
+
+### 6.3 `app-ads.txt` Crawler Verification & UMP / Remote Config Readiness
+
+1. **Trigger & Monitor `app-ads.txt` Crawler:**
+   - In **AdMob Console → Apps → View all apps → `app-ads.txt`**, locate SplitTrip (`es.pedrazamiguez.splittrip`) and click **Check for updates** (if shown) to queue a fresh crawl.
+   - Allow up to 24 hours until status shows **Authorized (Green)** (*"app-ads.txt file found and verified"*) referencing `https://splittrip.eu/app-ads.txt`.
+2. **UMP GDPR Consent Message (EEA/UK):**
+   - Under **AdMob Console → Privacy & messaging → European regulations**, confirm an active, published GDPR consent message is linked to SplitTrip so `AdConsentManager` obtains consent and `consentInformation.canRequestAds()` returns `true` for EU/UK users.
+3. **Firebase Remote Config & Policy Center:**
+   - Run `make remoteconfig-diff` (or inspect **Firebase Console → Remote Config**) and verify for `v1.0.0+` (`versionCode >= 1000000`):
+     - `ads_enabled = true`
+     - `admob_test_mode_enabled = false`
+     - `admob_banner_ad_unit_id = ca-app-pub-9638507020441461/2775424807`
+     - `admob_interstitial_ad_unit_id = ca-app-pub-9638507020441461/6643262487`
+   - Open **AdMob Console → Policy center** and confirm zero active violations or ad-serving restrictions.
+
+### 6.4 Safe Production Ad Verification (Release Build)
+
+> [!CAUTION]
+> **AdMob Invalid Traffic Policy:** NEVER click on live production ads during verification. Clicking your own live ads violates Google AdMob policies and can trigger ad-serving limits or account suspension. Only verify visual rendering and dismissal.
+
+1. Ensure the physical test device is **not** registered under **AdMob Console → Settings → Test devices**.
+2. Install the live Google Play Store release build (`v1.0.0+`) and sign in with a **Free-tier** account (no active Pro subscription, not in `pro_allowlist_email_hashes`). Complete the UMP consent prompt if shown.
+3. **Banner check:** On `MainScreen`, confirm the anchored adaptive banner renders cleanly at the bottom without overlapping navigation bars or FABs and shows no `"Test Ad"` badge.
+4. **Interstitial check:** Complete 2 transactional actions (e.g., create/save 2 expenses, or an expense + contribution; default pacing in `InterstitialAdManager` is `ad_interstitial_action_frequency = 2` with `ad_interstitial_min_interval_seconds = 90`), verify the full-screen interstitial renders without a `"Test Ad"` badge, and confirm dismissal resumes navigation cleanly.
+5. **Pro-tier & Analytics check:** Confirm a Pro account sees zero banner/interstitial ads, and verify within 24 hours that `ad_loaded` / `ad_impression` events (`ad_type = banner`, `ad_type = interstitial`) appear in **Firebase Console → Analytics → Events** and impressions register in **AdMob Console → Reports → AdMob Network** with a clean **Policy center**.
+
+---
+
+## 7. Verification Checklist
 
 - [ ] `dig splittrip.eu +short` returns the four GitHub Pages IPs (`185.199.108.153`, etc.).
 - [ ] `curl -I https://splittrip.eu` returns `HTTP/2 200` with valid Let's Encrypt certificate.
 - [ ] `curl -I https://splittrip.eu/privacy-policy.html` resolves successfully.
 - [ ] `curl https://splittrip.eu/.well-known/assetlinks.json` returns valid JSON with `application/json` content-type.
+- [ ] `curl -i https://splittrip.eu/app-ads.txt` returns `HTTP/2 200`, `text/plain; charset=utf-8`, and `google.com, pub-9638507020441461, DIRECT, f08c47fec0942fa0`.
+- [ ] Live Google Play Store listing (`es.pedrazamiguez.splittrip`) is linked to the existing SplitTrip AdMob app in AdMob Console with **Ready** status.
+- [ ] AdMob `app-ads.txt` crawler reports **Authorized (Green)**.
+- [ ] Production banner and interstitial ads render cleanly in a Play Store release build on a Free-tier account with zero **Policy center** violations.
 - [ ] Send a test email from an external account to `support@splittrip.eu` and confirm receipt in the personal inbox.
 - [ ] Send a test password reset email from the app or Firebase Console and verify the sender name displays `SplitTrip` and reply-to displays `support@splittrip.eu`.
 - [ ] Confirm `billing-budget-alerts` Pub/Sub topic and `billing-kill-switch@<PROJECT_ID>.iam.gserviceaccount.com` SA exist with `roles/billing.projectManager` + `roles/browser` (project), `roles/run.invoker` (`onbillingbudgetalert` Cloud Run service), and `roles/billing.admin` (billing account).
