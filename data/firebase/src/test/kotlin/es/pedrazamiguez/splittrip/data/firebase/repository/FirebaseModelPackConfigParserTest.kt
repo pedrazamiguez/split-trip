@@ -152,4 +152,105 @@ class FirebaseModelPackConfigParserTest {
         assertEquals(0L, pack.minFreeStorageBytes)
         assertFalse(pack.isEnabled)
     }
+
+    @Test
+    fun `parses optional fallback_download_urls array trimming whitespace and preserving order`() {
+        val json = """
+            {
+              "packs": [
+                {
+                  "pack_id": "pack-fallbacks",
+                  "version": "1.0.0",
+                  "download_url": "https://models.splittrip.eu/a.litertlm",
+                  "fallback_download_urls": [
+                    "  https://mirror1.example.com/a.litertlm  ",
+                    "https://mirror2.example.com/a.litertlm"
+                  ]
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val parsed = FirebaseModelPackConfigParser.parseCatalog(gson, json, defaultCatalog)
+
+        assertEquals(1, parsed.packs.size)
+        assertEquals(
+            listOf(
+                "https://mirror1.example.com/a.litertlm",
+                "https://mirror2.example.com/a.litertlm"
+            ),
+            parsed.packs.first().fallbackDownloadUrls
+        )
+    }
+
+    @Test
+    fun `defaults fallbackDownloadUrls to emptyList when field is omitted, null, or empty`() {
+        val json = """
+            {
+              "packs": [
+                {
+                  "pack_id": "pack-omitted",
+                  "version": "1.0.0",
+                  "download_url": "https://models.splittrip.eu/omitted.litertlm"
+                },
+                {
+                  "pack_id": "pack-null",
+                  "version": "1.0.0",
+                  "download_url": "https://models.splittrip.eu/null.litertlm",
+                  "fallback_download_urls": null
+                },
+                {
+                  "pack_id": "pack-empty",
+                  "version": "1.0.0",
+                  "download_url": "https://models.splittrip.eu/empty.litertlm",
+                  "fallback_download_urls": []
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val parsed = FirebaseModelPackConfigParser.parseCatalog(gson, json, defaultCatalog)
+
+        assertEquals(3, parsed.packs.size)
+        parsed.packs.forEach { pack ->
+            assertTrue(pack.fallbackDownloadUrls.isEmpty())
+        }
+    }
+
+    @Test
+    fun `filters non-HTTPS, blank, null, duplicate, and primary-matching fallback URLs`() {
+        val json = """
+            {
+              "packs": [
+                {
+                  "pack_id": "pack-filter",
+                  "version": "1.0.0",
+                  "download_url": "https://models.splittrip.eu/a.litertlm",
+                  "fallback_download_urls": [
+                    "http://insecure.example.com/a.litertlm",
+                    "ftp://files.example.com/a.litertlm",
+                    "   ",
+                    null,
+                    "https://",
+                    "https://models.splittrip.eu/a.litertlm",
+                    "https://hf.co/a.litertlm",
+                    "https://hf.co/a.litertlm",
+                    "https://backup.example.com/a.litertlm"
+                  ]
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val parsed = FirebaseModelPackConfigParser.parseCatalog(gson, json, defaultCatalog)
+
+        assertEquals(1, parsed.packs.size)
+        assertEquals(
+            listOf(
+                "https://hf.co/a.litertlm",
+                "https://backup.example.com/a.litertlm"
+            ),
+            parsed.packs.first().fallbackDownloadUrls
+        )
+    }
 }
