@@ -7,6 +7,7 @@ data class ModelPackConfig(
     val priority: Int = 0,
     val version: String,
     val downloadUrl: String,
+    val fallbackDownloadUrls: List<String> = emptyList(),
     val sha256Checksum: String,
     val sizeBytes: Long,
     val minRamMb: Int,

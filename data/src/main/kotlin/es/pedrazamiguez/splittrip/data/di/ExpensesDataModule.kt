@@ -21,6 +21,7 @@ import es.pedrazamiguez.splittrip.data.service.LocalAiDeviceCompatibilityProvide
 import es.pedrazamiguez.splittrip.data.service.LocalAiModelPackServiceImpl
 import es.pedrazamiguez.splittrip.data.service.MLKitOcrService
 import es.pedrazamiguez.splittrip.data.service.ModelPackDownloader
+import es.pedrazamiguez.splittrip.data.service.ModelPackFailoverDownloader
 import es.pedrazamiguez.splittrip.data.service.ModelPackStorageManager
 import es.pedrazamiguez.splittrip.data.service.ReceiptExtractionServiceImpl
 import es.pedrazamiguez.splittrip.data.sync.SyncTeardownCoordinator
@@ -132,6 +133,11 @@ val expensesDataModule = module {
     }
 
     single<ModelPackDownloader> { HttpModelPackDownloader() }
+
+    single<ModelPackFailoverDownloader> {
+        val modelPackDownloader = get<ModelPackDownloader>()
+        ModelPackFailoverDownloader(downloader = modelPackDownloader)
+    }
 
     single<LocalAiModelPackWorkScheduler> {
         WorkManagerLocalAiModelPackScheduler(workManager = get<WorkManager>())

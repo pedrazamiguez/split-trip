@@ -61,6 +61,7 @@ internal class WorkManagerLocalAiModelPackScheduler(
             LocalAiModelDownloadWorker.KEY_PACK_ID to config.packId,
             LocalAiModelDownloadWorker.KEY_VERSION to config.version,
             LocalAiModelDownloadWorker.KEY_DOWNLOAD_URL to config.downloadUrl,
+            LocalAiModelDownloadWorker.KEY_FALLBACK_DOWNLOAD_URLS to config.fallbackDownloadUrls.toTypedArray(),
             LocalAiModelDownloadWorker.KEY_SHA256 to config.sha256Checksum,
             LocalAiModelDownloadWorker.KEY_SIZE_BYTES to config.sizeBytes
         )

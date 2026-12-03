@@ -12,6 +12,7 @@ internal object FirebaseModelPackConfigParser {
     private const val DEFAULT_PRIORITY_MULTIPLIER = 10
     private const val DEFAULT_MIN_RAM_MB = 4096
     private const val DEFAULT_MIN_STORAGE_BYTES = 1_073_741_824L
+    private const val HTTPS_SCHEME = "https://"
 
     fun parseCatalog(
         gson: Gson,
@@ -40,13 +41,15 @@ internal object FirebaseModelPackConfigParser {
         val tier = ModelPackTier.fromCode(dto.tier)
         val displayName = dto.displayName?.trim().orEmpty().ifBlank { packId }
         val priority = dto.priority ?: (tier.rank * DEFAULT_PRIORITY_MULTIPLIER)
+        val primaryDownloadUrl = dto.downloadUrl?.trim().orEmpty()
         return ModelPackConfig(
             packId = packId,
             displayName = displayName,
             tier = tier,
             priority = priority,
             version = dto.version?.trim().orEmpty(),
-            downloadUrl = dto.downloadUrl?.trim().orEmpty(),
+            downloadUrl = primaryDownloadUrl,
+            fallbackDownloadUrls = parseFallbackDownloadUrls(dto.fallbackDownloadUrls, primaryDownloadUrl),
             sha256Checksum = dto.sha256Checksum?.trim().orEmpty(),
             sizeBytes = (dto.sizeBytes ?: 0L).coerceAtLeast(0L),
             minRamMb = (dto.minRamMb ?: DEFAULT_MIN_RAM_MB).coerceAtLeast(0),
@@ -54,6 +57,18 @@ internal object FirebaseModelPackConfigParser {
             isEnabled = dto.isEnabled ?: false
         )
     }
+
+    private fun parseFallbackDownloadUrls(
+        rawUrls: List<String?>?,
+        primaryDownloadUrl: String
+    ): List<String> = rawUrls.orEmpty()
+        .mapNotNull { it?.trim() }
+        .filter { url ->
+            url.startsWith(HTTPS_SCHEME, ignoreCase = true) &&
+                url.substring(HTTPS_SCHEME.length).isNotBlank() &&
+                url != primaryDownloadUrl
+        }
+        .distinct()
 
     private data class ModelPackCatalogDto(
         @SerializedName("packs") val packs: List<ModelPackConfigDto>? = null
@@ -66,6 +81,7 @@ internal object FirebaseModelPackConfigParser {
         @SerializedName("priority") val priority: Int? = null,
         @SerializedName("version") val version: String? = null,
         @SerializedName("download_url") val downloadUrl: String? = null,
+        @SerializedName("fallback_download_urls") val fallbackDownloadUrls: List<String?>? = null,
         @SerializedName("sha256_checksum") val sha256Checksum: String? = null,
         @SerializedName("size_bytes") val sizeBytes: Long? = null,
         @SerializedName("min_ram_mb") val minRamMb: Int? = null,

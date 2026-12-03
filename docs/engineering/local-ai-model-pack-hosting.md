@@ -9,13 +9,13 @@ Operational guide for hosting, validating, and updating SplitTrip's downloadable
 SplitTrip hosts downloadable `.litertlm` model binaries on **Cloudflare R2** rather than Firebase Cloud Storage:
 
 - **Zero Egress Cost:** Cloudflare R2 provides **$0.00/GB egress** and **10 GB/month free storage** (Standard storage, `WEUR` region), avoiding Firebase Storage's **$0.12/GB** egress fee beyond the 1 GB/day free tier for ~1.5 GB model downloads.
-- **Custom Domain Endpoint:** Artifacts in the `splittrip-ai-models` R2 bucket are served over HTTPS at `https://models.splittrip.eu/<filename>`.
+- **Custom Domain Endpoint & Fallback Mirror Failover Strategy:** Artifacts in the `splittrip-ai-models` R2 bucket are served as the zero-egress primary host over HTTPS at `https://models.splittrip.eu/<filename>`. Because Cloudflare R2 custom domains share Cloudflare Anycast IPs that Spanish ISPs periodically blackhole during LaLiga dynamic blocking windows, each pack also configures ordered non-Cloudflare `fallback_download_urls` pointing to the official Apache-2.0 `litert-community` Hugging Face resolve URLs (served over AWS CloudFront).
 - **Client Download & Verification Flow:**
-  1. `AppConfigRepository.localAiModelPackCatalog` reads `local_ai_model_pack_json` from Firebase Remote Config (parsed by `FirebaseModelPackConfigParser.parseCatalog()`).
+  1. `AppConfigRepository.localAiModelPackCatalog` reads `local_ai_model_pack_json` from Firebase Remote Config (parsed by `FirebaseModelPackConfigParser.parseCatalog()`, which trims, deduplicates, and enforces HTTPS-only URLs on `fallback_download_urls` while staying backward-compatible when omitted).
   2. `LocalAiDeviceCompatibilityProvider.evaluateCatalog()` evaluates every enabled pack in `packs[]` against device ABI, RAM, and storage (`min_free_storage_bytes > size_bytes * 2`).
-  3. `LocalAiModelPackServiceImpl` validates that `downloadUrl` uses `https://` and `sha256Checksum` is non-blank, and enqueues the requested or recommended compatible pack.
-  4. `LocalAiModelDownloadWorker` (`WorkManager`) delegates to `HttpModelPackDownloader` (`GET` with `instanceFollowRedirects = true`, requires `HTTP 200`, streams to `model.litertlm.part`).
-  5. `ModelPackStorageManager.computeSha256()` verifies the downloaded `.part` file against `sha256_checksum` before atomically promoting it to `files/ai_models/<pack_id>/<version>/model.litertlm`, invalidating any cached `LiteRtEngineClient`, and deleting superseded pack directories.
+  3. `LocalAiModelPackServiceImpl` validates that `downloadUrl` uses `https://` and `sha256Checksum` is non-blank, and enqueues the requested or recommended compatible pack (forwarding `fallbackDownloadUrls` in `WorkData`).
+  4. `LocalAiModelDownloadWorker` (`WorkManager`) delegates to `ModelPackFailoverDownloader`, which attempts the primary `download_url` first and fails over sequentially across `fallback_download_urls` on retryable network/timeout `IOException`s (cleaning up `.part` files via `ModelPackStorageManager.deleteTempFiles()` and resetting progress to `0%` between attempts, while stopping immediately on `CancellationException`, storage-full `ENOSPC` / `"no space"` errors, or non-`IOException` errors). Each attempt uses `HttpModelPackDownloader` (`GET` with `connectTimeout = 8s`, `readTimeout = 30s`, and explicit HTTPS-only cross-host redirect handling across `301`/`302`/`303`/`307`/`308` up to `5` hops, streaming to `model.litertlm.part`).
+  5. `ModelPackStorageManager.computeSha256()` strictly enforces the exact same `sha256_checksum` verification regardless of whether the primary host or a fallback mirror served the `.part` file before atomically promoting it to `files/ai_models/<pack_id>/<version>/model.litertlm`, invalidating any cached `LiteRtEngineClient`, and deleting superseded pack directories.
 
 See [Local AI Model Pack Catalog & Device Capability Matrix](local-ai-model-pack-catalog.md) for the full device capability matrix and catalog roster.
 - **Security Posture:**
@@ -47,6 +47,7 @@ Top-level object contains `schema_version` (`2`) and `packs` (array of pack obje
 | `priority` | `Int` | Deterministic display and recommendation ranking priority. |
 | `version` | `String` | Semantic version string; bumping this triggers `isUpdateAvailable` on installed clients for that `pack_id`. |
 | `download_url` | `String` | Full HTTPS URL under `https://models.splittrip.eu/...` pointing to an immutable filename. |
+| `fallback_download_urls` | `List<String>` | *(Optional)* Ordered non-Cloudflare HTTPS fallback mirror URLs (trimmed, deduplicated, HTTPS-only; backward-compatible when omitted). |
 | `sha256_checksum` | `String` | Lowercase 64-char hex SHA-256 digest verified after download before promotion. |
 | `size_bytes` | `Long` | Exact artifact size in bytes (used for progress fallback when `Content-Length` is absent). |
 | `min_ram_mb` | `Int` | Minimum device RAM in MiB required to offer/run the model pack. |
@@ -79,13 +80,18 @@ npx wrangler r2 object put splittrip-ai-models/<filename>.litertlm \
   --remote
 ```
 
-### Step 3 — Verify HTTPS Endpoint & Range Support
+### Step 3 — Verify HTTPS Endpoint, Range Support & Fallback Mirrors
 Confirm Cloudflare serves the object with `HTTP/2 200`, matching `content-length`, and `accept-ranges: bytes` support:
 ```bash
 curl -sI https://models.splittrip.eu/<filename>.litertlm
 curl -sI -r 0-0 https://models.splittrip.eu/<filename>.litertlm
 ```
 Verify the second command returns `HTTP/2 206`.
+
+Also verify every configured fallback mirror URL resolves cleanly over HTTPS to the bit-identical artifact (`302` → `200`, exact `content-length == size_bytes`, and `x-linked-etag == sha256_checksum`):
+```bash
+curl -sI -L <fallback_download_url> | grep -iE "^HTTP/|^location:|^content-length:|^x-linked-etag:|^x-linked-size:"
+```
 
 ### Step 4 — Update Version-Controlled Remote Config Defaults
 Update the target pack entry inside `local_ai_model_pack_json.packs[]` in **both** files (keeping exact parity), bumping `version` so existing clients detect `isUpdateAvailable` (`matchingConfig != null && matchingConfig.isEnabled && installed.version != matchingConfig.version`):
