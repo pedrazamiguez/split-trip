@@ -16,8 +16,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,12 +30,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.designsystem.extension.asString
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.spacing
 import es.pedrazamiguez.splittrip.core.designsystem.icon.TablerIcons
+import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Eye
+import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.EyeOff
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Lock
+import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.User
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.form.FormErrorBanner
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.form.GradientButton
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.form.SecondaryButton
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.input.PasswordRequirementsIndicator
@@ -49,11 +58,8 @@ internal fun LinkEmailBottomSheet(
     onEvent: (AccountStatusUiEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isMismatch = uiState.linkPasswordError ==
-        UiText.StringResource(R.string.account_status_link_email_sheet_error_mismatch)
-    val isEmailEmptyError = uiState.linkPasswordError ==
-        UiText.StringResource(R.string.account_status_link_email_sheet_error_email_empty)
-    val isPasswordError = uiState.linkPasswordError != null && !isMismatch && !isEmailEmptyError
+    var isPasswordVisible by remember { mutableStateOf(false) }
+    var isConfirmPasswordVisible by remember { mutableStateOf(false) }
 
     HorizonModalBottomSheet(
         onDismissRequest = { onEvent(AccountStatusUiEvent.DismissLinkEmailSheet) },
@@ -92,6 +98,8 @@ internal fun LinkEmailBottomSheet(
 
             SheetTitleText(text = stringResource(R.string.account_status_link_email_sheet_title))
 
+            FormErrorBanner(error = uiState.linkGeneralError)
+
             if (uiState.isAnonymous) {
                 StyledOutlinedTextField(
                     label = stringResource(R.string.account_status_link_email_sheet_email),
@@ -100,22 +108,57 @@ internal fun LinkEmailBottomSheet(
                     enabled = !uiState.isLinking,
                     keyboardType = KeyboardType.Email,
                     imeAction = ImeAction.Next,
-                    isError = isEmailEmptyError,
-                    supportingText = if (isEmailEmptyError) uiState.linkPasswordError.asString() else null,
+                    isError = uiState.linkEmailError != null,
+                    supportingText = uiState.linkEmailError?.asString(),
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                if (uiState.showLinkEmailCollisionAction) {
+                    SecondaryButton(
+                        text = stringResource(R.string.account_status_existing_account_button),
+                        leadingIcon = TablerIcons.Outline.User,
+                        onClick = { onEvent(AccountStatusUiEvent.ShowSwitchAccountDialog) },
+                        enabled = !uiState.isLinking,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
 
             StyledOutlinedTextField(
                 label = stringResource(R.string.account_status_link_email_sheet_password),
                 value = uiState.linkPasswordInput,
                 onValueChange = { onEvent(AccountStatusUiEvent.LinkPasswordChanged(it)) },
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (isPasswordVisible) {
+                    VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
                 enabled = !uiState.isLinking,
                 keyboardType = KeyboardType.Password,
                 imeAction = ImeAction.Next,
-                isError = isPasswordError,
-                supportingText = if (isPasswordError) uiState.linkPasswordError.asString() else null,
+                isError = uiState.linkPasswordError != null,
+                supportingText = uiState.linkPasswordError?.asString(),
+                trailingIcon = {
+                    IconButton(
+                        onClick = { isPasswordVisible = !isPasswordVisible },
+                        enabled = !uiState.isLinking
+                    ) {
+                        Icon(
+                            imageVector = if (isPasswordVisible) {
+                                TablerIcons.Outline.EyeOff
+                            } else {
+                                TablerIcons.Outline.Eye
+                            },
+                            contentDescription = stringResource(
+                                if (isPasswordVisible) {
+                                    R.string.account_status_link_email_sheet_hide_password
+                                } else {
+                                    R.string.account_status_link_email_sheet_show_password
+                                }
+                            )
+                        )
+                    }
+                },
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -128,12 +171,37 @@ internal fun LinkEmailBottomSheet(
                 label = stringResource(R.string.account_status_link_email_sheet_confirm_password),
                 value = uiState.linkConfirmPasswordInput,
                 onValueChange = { onEvent(AccountStatusUiEvent.LinkConfirmPasswordChanged(it)) },
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (isConfirmPasswordVisible) {
+                    VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
                 enabled = !uiState.isLinking,
                 keyboardType = KeyboardType.Password,
                 imeAction = ImeAction.Done,
-                isError = isMismatch,
-                supportingText = if (isMismatch) uiState.linkPasswordError.asString() else null,
+                isError = uiState.linkConfirmPasswordError != null,
+                supportingText = uiState.linkConfirmPasswordError?.asString(),
+                trailingIcon = {
+                    IconButton(
+                        onClick = { isConfirmPasswordVisible = !isConfirmPasswordVisible },
+                        enabled = !uiState.isLinking
+                    ) {
+                        Icon(
+                            imageVector = if (isConfirmPasswordVisible) {
+                                TablerIcons.Outline.EyeOff
+                            } else {
+                                TablerIcons.Outline.Eye
+                            },
+                            contentDescription = stringResource(
+                                if (isConfirmPasswordVisible) {
+                                    R.string.account_status_link_email_sheet_hide_confirm_password
+                                } else {
+                                    R.string.account_status_link_email_sheet_show_confirm_password
+                                }
+                            )
+                        )
+                    }
+                },
                 modifier = Modifier.fillMaxWidth()
             )
 

@@ -55,7 +55,16 @@ internal fun AccountStatusContent(
             onEvent = onEvent
         )
 
-        if (!uiState.isAnonymous) {
+        if (uiState.isAnonymous) {
+            Spacer(modifier = Modifier.height(MaterialTheme.spacing.Section))
+
+            AccountStatusExistingAccountSection(
+                collisionError = uiState.guestCollisionError,
+                isSigningOut = uiState.isSigningOut,
+                isActionInProgress = uiState.isLinking || uiState.isSigningOut,
+                onSignInExistingAccountClick = { onEvent(AccountStatusUiEvent.ShowSwitchAccountDialog) }
+            )
+        } else {
             Spacer(modifier = Modifier.height(MaterialTheme.spacing.Section))
 
             Column(modifier = Modifier.fillMaxWidth()) {

@@ -199,6 +199,7 @@ val settingsUiModule = module {
             linkEmailPasswordUseCase = get<LinkEmailPasswordUseCase>(),
             unlinkProviderUseCase = get<UnlinkProviderUseCase>(),
             isUserAnonymousUseCase = get<IsUserAnonymousUseCase>(),
+            signOutUseCase = get<SignOutUseCase>(),
             accountStatusUiMapper = get<AccountStatusUiMapper>(),
             passwordValidationService = get<PasswordValidationService>()
         )

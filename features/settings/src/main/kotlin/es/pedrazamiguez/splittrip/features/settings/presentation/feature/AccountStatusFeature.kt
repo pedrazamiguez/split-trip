@@ -49,10 +49,7 @@ fun AccountStatusFeature(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val webClientId = remember(activity) { getWebClientId(activity) }
-    val googleLinkingFailedMsg = stringResource(
-        id = R.string.account_status_error_prefix,
-        stringResource(id = R.string.account_status_link_google_error)
-    )
+    val googleLinkingFailedMsg = stringResource(id = R.string.account_status_link_google_error)
 
     LaunchedEffect(webClientId) {
         if (webClientId.isNullOrBlank()) {
@@ -79,6 +76,11 @@ fun AccountStatusFeature(
                 }
                 AccountStatusUiAction.NavigateBack -> {
                     navController.popBackStack()
+                }
+                AccountStatusUiAction.NavigateToLogin -> {
+                    navController.navigate(Routes.LOGIN) {
+                        popUpTo(Routes.MAIN) { inclusive = true }
+                    }
                 }
             }
         }
@@ -132,6 +134,16 @@ fun AccountStatusFeature(
             confirmLabel = stringResource(
                 id = R.string.account_status_delete_account_dialog_confirm
             )
+        )
+    }
+
+    if (uiState.showSwitchAccountDialog) {
+        DestructiveConfirmationDialog(
+            title = stringResource(id = R.string.account_status_switch_account_dialog_title),
+            text = stringResource(id = R.string.account_status_switch_account_dialog_text),
+            onConfirm = { viewModel.onEvent(AccountStatusUiEvent.ConfirmSwitchAccount) },
+            onDismiss = { viewModel.onEvent(AccountStatusUiEvent.DismissSwitchAccountDialog) },
+            confirmLabel = stringResource(id = R.string.account_status_switch_account_dialog_confirm)
         )
     }
 }
