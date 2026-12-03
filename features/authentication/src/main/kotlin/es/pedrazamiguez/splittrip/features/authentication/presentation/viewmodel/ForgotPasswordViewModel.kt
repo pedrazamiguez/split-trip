@@ -6,6 +6,7 @@ import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.logging.LogTag
 import es.pedrazamiguez.splittrip.domain.usecase.auth.SendPasswordResetEmailUseCase
 import es.pedrazamiguez.splittrip.features.authentication.R
+import es.pedrazamiguez.splittrip.features.authentication.presentation.mapper.AuthErrorUiMapper
 import es.pedrazamiguez.splittrip.features.authentication.presentation.model.ForgotPasswordUiAction
 import es.pedrazamiguez.splittrip.features.authentication.presentation.model.ForgotPasswordUiEvent
 import es.pedrazamiguez.splittrip.features.authentication.presentation.model.ForgotPasswordUiState
@@ -17,7 +18,8 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 class ForgotPasswordViewModel(
-    private val sendPasswordResetEmailUseCase: SendPasswordResetEmailUseCase
+    private val sendPasswordResetEmailUseCase: SendPasswordResetEmailUseCase,
+    private val authErrorUiMapper: AuthErrorUiMapper
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ForgotPasswordUiState())
@@ -82,7 +84,7 @@ class ForgotPasswordViewModel(
                         generalError = if (e is IllegalArgumentException) {
                             null
                         } else {
-                            UiText.DynamicString(e.message ?: "")
+                            authErrorUiMapper.mapPasswordResetError(e)
                         }
                     )
                 }

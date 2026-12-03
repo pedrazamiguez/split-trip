@@ -54,4 +54,13 @@
     <string name="register_collision_dialog_confirm">Go to Login</string>
     <string name="register_collision_dialog_cancel">Cancel</string>
     <string name="login_error_admin_restricted">Guest access is temporarily disabled by the administrator.</string>
+
+    <!-- Authentication Errors -->
+    <string name="auth_error_invalid_credentials">Incorrect email or password. Please try again.</string>
+    <string name="auth_error_account_disabled">This account has been disabled. Please contact support.</string>
+    <string name="auth_error_too_many_requests">Too many attempts. Please wait a moment and try again.</string>
+    <string name="auth_error_network">No internet connection. Please check your connection and try again.</string>
+    <string name="login_error_generic">Could not sign in. Please try again.</string>
+    <string name="login_error_guest_failed">Could not continue as guest. Please try again.</string>
+    <string name="forgot_password_error_generic">Could not send the reset link. Please try again.</string>
 </resources>

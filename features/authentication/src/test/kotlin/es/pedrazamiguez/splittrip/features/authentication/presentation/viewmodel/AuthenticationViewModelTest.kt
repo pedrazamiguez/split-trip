@@ -3,12 +3,15 @@ package es.pedrazamiguez.splittrip.features.authentication.presentation.viewmode
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.logging.recordDiagnosticException
 import es.pedrazamiguez.splittrip.domain.exception.AdminRestrictedOperationException
+import es.pedrazamiguez.splittrip.domain.exception.AuthNetworkException
 import es.pedrazamiguez.splittrip.domain.exception.GoogleCollisionWithEmailPasswordException
+import es.pedrazamiguez.splittrip.domain.exception.InvalidCredentialsException
 import es.pedrazamiguez.splittrip.domain.usecase.auth.LinkGoogleAccountUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.SignInAnonymouslyUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.SignInWithEmailUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.SignInWithGoogleUseCase
 import es.pedrazamiguez.splittrip.features.authentication.R
+import es.pedrazamiguez.splittrip.features.authentication.presentation.mapper.AuthErrorUiMapper
 import es.pedrazamiguez.splittrip.features.authentication.presentation.model.AuthenticationUiEvent
 import es.pedrazamiguez.splittrip.features.authentication.presentation.viewmodel.handler.AuthenticationCollisionEventHandlerImpl
 import io.mockk.coEvery
@@ -63,7 +66,8 @@ class AuthenticationViewModelTest {
             signInWithEmailUseCase = signInWithEmailUseCase,
             signInWithGoogleUseCase = signInWithGoogleUseCase,
             signInAnonymouslyUseCase = signInAnonymouslyUseCase,
-            authenticationCollisionEventHandler = collisionHandler
+            authenticationCollisionEventHandler = collisionHandler,
+            authErrorUiMapper = AuthErrorUiMapper()
         )
     }
 
@@ -131,10 +135,31 @@ class AuthenticationViewModelTest {
             }
 
         @Test
-        fun `failure sets error in state and keeps isEmailFormExpanded true`() = runTest(testDispatcher) {
+        fun `failure sets localized generic error in state and keeps isEmailFormExpanded true`() =
+            runTest(testDispatcher) {
+                coEvery {
+                    signInWithEmailUseCase(any(), any())
+                } returns Result.failure(RuntimeException("Raw SDK text"))
+
+                viewModel.onEvent(AuthenticationUiEvent.EmailChanged("a@b.com")) {}
+                viewModel.onEvent(AuthenticationUiEvent.PasswordChanged("wrong")) {}
+
+                viewModel.onEvent(AuthenticationUiEvent.SubmitLogin) {}
+                advanceUntilIdle()
+
+                assertFalse(viewModel.uiState.value.isLoading)
+                assertTrue(viewModel.uiState.value.isEmailFormExpanded)
+                val error = viewModel.uiState.value.error
+                assertNotNull(error)
+                assertTrue(error is UiText.StringResource)
+                assertEquals(R.string.login_error_generic, (error as UiText.StringResource).resId)
+            }
+
+        @Test
+        fun `invalid credentials failure sets localized invalid credentials error`() = runTest(testDispatcher) {
             coEvery {
                 signInWithEmailUseCase(any(), any())
-            } returns Result.failure(RuntimeException("Invalid credentials"))
+            } returns Result.failure(InvalidCredentialsException())
 
             viewModel.onEvent(AuthenticationUiEvent.EmailChanged("a@b.com")) {}
             viewModel.onEvent(AuthenticationUiEvent.PasswordChanged("wrong")) {}
@@ -144,8 +169,27 @@ class AuthenticationViewModelTest {
 
             assertFalse(viewModel.uiState.value.isLoading)
             assertTrue(viewModel.uiState.value.isEmailFormExpanded)
-            assertNotNull(viewModel.uiState.value.error)
-            assertTrue(viewModel.uiState.value.error is UiText.DynamicString)
+            val error = viewModel.uiState.value.error
+            assertTrue(error is UiText.StringResource)
+            assertEquals(R.string.auth_error_invalid_credentials, (error as UiText.StringResource).resId)
+        }
+
+        @Test
+        fun `network failure sets localized network error`() = runTest(testDispatcher) {
+            coEvery {
+                signInWithEmailUseCase(any(), any())
+            } returns Result.failure(AuthNetworkException())
+
+            viewModel.onEvent(AuthenticationUiEvent.EmailChanged("a@b.com")) {}
+            viewModel.onEvent(AuthenticationUiEvent.PasswordChanged("pass")) {}
+
+            viewModel.onEvent(AuthenticationUiEvent.SubmitLogin) {}
+            advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.isLoading)
+            val error = viewModel.uiState.value.error
+            assertTrue(error is UiText.StringResource)
+            assertEquals(R.string.auth_error_network, (error as UiText.StringResource).resId)
         }
     }
 
@@ -400,7 +444,7 @@ class AuthenticationViewModelTest {
             }
 
         @Test
-        fun `failure sets error in state and clears guest loading`() = runTest(testDispatcher) {
+        fun `failure sets localized guest error in state and clears guest loading`() = runTest(testDispatcher) {
             coEvery {
                 signInAnonymouslyUseCase()
             } returns Result.failure(RuntimeException("Anonymous sign-in failed"))
@@ -413,8 +457,8 @@ class AuthenticationViewModelTest {
             assertFalse(viewModel.uiState.value.isGuestLoading)
             val error = viewModel.uiState.value.error
             assertNotNull(error)
-            assertTrue(error is UiText.DynamicString)
-            assertEquals("Anonymous sign-in failed", (error as UiText.DynamicString).value)
+            assertTrue(error is UiText.StringResource)
+            assertEquals(R.string.login_error_guest_failed, (error as UiText.StringResource).resId)
         }
 
         @Test

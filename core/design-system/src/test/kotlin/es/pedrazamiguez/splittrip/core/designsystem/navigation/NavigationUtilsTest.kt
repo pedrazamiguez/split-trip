@@ -485,6 +485,36 @@ class NavigationUtilsTest {
                 )
             )
         }
+
+        @Test
+        fun `returns false when transitioning true to false while on LOGIN, REGISTER, or FORGOT_PASSWORD`() {
+            listOf(Routes.LOGIN, Routes.REGISTER, Routes.FORGOT_PASSWORD).forEach { authRoute ->
+                assertFalse(
+                    NavigationUtils.shouldHandleSessionExpired(
+                        previousLoggedIn = true,
+                        currentLoggedIn = false,
+                        isExplicitSignOut = false,
+                        currentRoute = authRoute
+                    ),
+                    "Expected false for auth route $authRoute"
+                )
+            }
+        }
+
+        @Test
+        fun `returns true when transitioning true to false while on MAIN, ONBOARDING, RECONCILIATION, or SETTINGS`() {
+            listOf(Routes.MAIN, Routes.ONBOARDING, Routes.RECONCILIATION, Routes.SETTINGS).forEach { route ->
+                assertTrue(
+                    NavigationUtils.shouldHandleSessionExpired(
+                        previousLoggedIn = true,
+                        currentLoggedIn = false,
+                        isExplicitSignOut = false,
+                        currentRoute = route
+                    ),
+                    "Expected true for non-auth route $route"
+                )
+            }
+        }
     }
 
     // ═════════════════════════════════════════════════════════════════════
