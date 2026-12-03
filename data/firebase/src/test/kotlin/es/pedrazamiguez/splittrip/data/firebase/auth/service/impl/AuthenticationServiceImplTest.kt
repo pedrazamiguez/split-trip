@@ -11,6 +11,7 @@ import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.SignInMethodQueryResult
@@ -21,6 +22,8 @@ import es.pedrazamiguez.splittrip.domain.datasource.cloud.CloudUserDataSource
 import es.pedrazamiguez.splittrip.domain.enums.AuthProviderType
 import es.pedrazamiguez.splittrip.domain.exception.AdminRestrictedOperationException
 import es.pedrazamiguez.splittrip.domain.exception.AuthNetworkException
+import es.pedrazamiguez.splittrip.domain.exception.CredentialAlreadyInUseException
+import es.pedrazamiguez.splittrip.domain.exception.EmailAlreadyInUseException
 import es.pedrazamiguez.splittrip.domain.exception.GoogleCollisionWithEmailPasswordException
 import es.pedrazamiguez.splittrip.domain.exception.InvalidCredentialsException
 import es.pedrazamiguez.splittrip.domain.exception.TooManyAuthAttemptsException
@@ -937,6 +940,34 @@ class AuthenticationServiceImplTest {
             assertTrue(result.isSuccess)
             coVerify(exactly = 1) { firebaseUser.linkWithCredential(any()) }
         }
+
+        @Test
+        fun `linkGoogleAccount maps FirebaseAuthUserCollisionException to CredentialAlreadyInUseException`() =
+            runTest {
+                val firebaseUser = mockk<FirebaseUser>(relaxed = true)
+                val collisionException = mockk<FirebaseAuthUserCollisionException>(relaxed = true)
+                every { collisionException.errorCode } returns "ERROR_CREDENTIAL_ALREADY_IN_USE"
+                every { firebaseAuth.currentUser } returns firebaseUser
+                every { firebaseUser.linkWithCredential(any()) } returns Tasks.forException(collisionException)
+
+                val result = service.linkGoogleAccount("google-token")
+
+                assertTrue(result.isFailure)
+                assertTrue(result.exceptionOrNull() is CredentialAlreadyInUseException)
+            }
+
+        @Test
+        fun `linkGoogleAccount maps FirebaseNetworkException to AuthNetworkException`() = runTest {
+            val firebaseUser = mockk<FirebaseUser>(relaxed = true)
+            val networkException = mockk<FirebaseNetworkException>(relaxed = true)
+            every { firebaseAuth.currentUser } returns firebaseUser
+            every { firebaseUser.linkWithCredential(any()) } returns Tasks.forException(networkException)
+
+            val result = service.linkGoogleAccount("google-token")
+
+            assertTrue(result.isFailure)
+            assertTrue(result.exceptionOrNull() is AuthNetworkException)
+        }
     }
 
     @Nested
@@ -974,6 +1005,55 @@ class AuthenticationServiceImplTest {
             assertTrue(result.isSuccess)
             coVerify(exactly = 1) { EmailAuthProvider.getCredential(dottedEmail, password) }
             coVerify(exactly = 1) { firebaseUser.linkWithCredential(credential) }
+        }
+
+        @Test
+        fun `linkEmailPassword maps ERROR_EMAIL_ALREADY_IN_USE to EmailAlreadyInUseException`() =
+            runTest {
+                val firebaseUser = mockk<FirebaseUser>(relaxed = true)
+                val credential = mockk<AuthCredential>()
+                val collisionException = mockk<FirebaseAuthUserCollisionException>(relaxed = true)
+                every { collisionException.errorCode } returns "ERROR_EMAIL_ALREADY_IN_USE"
+                every { EmailAuthProvider.getCredential("email@test.com", "password123") } returns credential
+                every { firebaseAuth.currentUser } returns firebaseUser
+                every { firebaseUser.linkWithCredential(credential) } returns Tasks.forException(collisionException)
+
+                val result = service.linkEmailPassword("email@test.com", "password123")
+
+                assertTrue(result.isFailure)
+                assertTrue(result.exceptionOrNull() is EmailAlreadyInUseException)
+            }
+
+        @Test
+        fun `linkEmailPassword maps ERROR_CREDENTIAL_ALREADY_IN_USE to CredentialAlreadyInUseException`() =
+            runTest {
+                val firebaseUser = mockk<FirebaseUser>(relaxed = true)
+                val credential = mockk<AuthCredential>()
+                val collisionException = mockk<FirebaseAuthUserCollisionException>(relaxed = true)
+                every { collisionException.errorCode } returns "ERROR_CREDENTIAL_ALREADY_IN_USE"
+                every { EmailAuthProvider.getCredential("email@test.com", "password123") } returns credential
+                every { firebaseAuth.currentUser } returns firebaseUser
+                every { firebaseUser.linkWithCredential(credential) } returns Tasks.forException(collisionException)
+
+                val result = service.linkEmailPassword("email@test.com", "password123")
+
+                assertTrue(result.isFailure)
+                assertTrue(result.exceptionOrNull() is CredentialAlreadyInUseException)
+            }
+
+        @Test
+        fun `linkEmailPassword maps FirebaseNetworkException to AuthNetworkException`() = runTest {
+            val firebaseUser = mockk<FirebaseUser>(relaxed = true)
+            val credential = mockk<AuthCredential>()
+            val networkException = mockk<FirebaseNetworkException>(relaxed = true)
+            every { EmailAuthProvider.getCredential("email@test.com", "password123") } returns credential
+            every { firebaseAuth.currentUser } returns firebaseUser
+            every { firebaseUser.linkWithCredential(credential) } returns Tasks.forException(networkException)
+
+            val result = service.linkEmailPassword("email@test.com", "password123")
+
+            assertTrue(result.isFailure)
+            assertTrue(result.exceptionOrNull() is AuthNetworkException)
         }
     }
 
@@ -1018,6 +1098,25 @@ class AuthenticationServiceImplTest {
             assertTrue(result.isFailure)
             assertEquals("Cannot unlink the last remaining sign-in provider", result.exceptionOrNull()?.message)
             coVerify(exactly = 0) { firebaseUser.unlink(any()) }
+        }
+
+        @Test
+        fun `unlinkProvider maps FirebaseNetworkException to AuthNetworkException`() = runTest {
+            val firebaseUser = mockk<FirebaseUser>(relaxed = true)
+            val providerInfo1 = mockk<UserInfo>()
+            val providerInfo2 = mockk<UserInfo>()
+            val networkException = mockk<FirebaseNetworkException>(relaxed = true)
+            every { providerInfo1.providerId } returns "password"
+            every { providerInfo2.providerId } returns "google.com"
+
+            every { firebaseAuth.currentUser } returns firebaseUser
+            every { firebaseUser.providerData } returns listOf(providerInfo1, providerInfo2)
+            every { firebaseUser.unlink("google.com") } returns Tasks.forException(networkException)
+
+            val result = service.unlinkProvider(AuthProviderType.GOOGLE)
+
+            assertTrue(result.isFailure)
+            assertTrue(result.exceptionOrNull() is AuthNetworkException)
         }
     }
 
