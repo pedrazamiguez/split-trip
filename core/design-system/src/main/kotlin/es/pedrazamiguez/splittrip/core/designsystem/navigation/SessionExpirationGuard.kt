@@ -37,10 +37,12 @@ fun SessionExpirationGuard(
         val wasLoggedIn = previousLoggedIn
         previousLoggedIn = isUserLoggedIn
 
+        val activeRoute = navController.currentDestination?.route ?: stableStartDestination
         if (NavigationUtils.shouldHandleSessionExpired(
                 previousLoggedIn = wasLoggedIn,
                 currentLoggedIn = isUserLoggedIn,
-                isExplicitSignOut = isExplicitSignOut()
+                isExplicitSignOut = isExplicitSignOut(),
+                currentRoute = activeRoute
             )
         ) {
             withContext(NonCancellable) {
@@ -50,9 +52,7 @@ fun SessionExpirationGuard(
                 message = sessionExpiredMessage,
                 style = TopPillStyle.WARNING
             )
-            if (stableStartDestination != Routes.LOGIN) {
-                pendingSessionExpiredRedirect = true
-            }
+            pendingSessionExpiredRedirect = true
         }
     }
 

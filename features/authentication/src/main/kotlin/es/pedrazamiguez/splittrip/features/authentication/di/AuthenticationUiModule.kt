@@ -8,6 +8,7 @@ import es.pedrazamiguez.splittrip.domain.usecase.auth.SignInAnonymouslyUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.SignInWithEmailUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.SignInWithGoogleUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.SignUpWithEmailUseCase
+import es.pedrazamiguez.splittrip.features.authentication.presentation.mapper.AuthErrorUiMapper
 import es.pedrazamiguez.splittrip.features.authentication.presentation.viewmodel.AuthenticationViewModel
 import es.pedrazamiguez.splittrip.features.authentication.presentation.viewmodel.ForgotPasswordViewModel
 import es.pedrazamiguez.splittrip.features.authentication.presentation.viewmodel.RegisterViewModel
@@ -39,16 +40,20 @@ val authenticationUiModule = module {
         )
     }
 
+    factory { AuthErrorUiMapper() }
+
     viewModel {
         val signInWithEmailUseCase = get<SignInWithEmailUseCase>()
         val signInWithGoogleUseCase = get<SignInWithGoogleUseCase>()
         val signInAnonymouslyUseCase = get<SignInAnonymouslyUseCase>()
         val authenticationCollisionEventHandler = get<AuthenticationCollisionEventHandler>()
+        val authErrorUiMapper = get<AuthErrorUiMapper>()
         AuthenticationViewModel(
             signInWithEmailUseCase = signInWithEmailUseCase,
             signInWithGoogleUseCase = signInWithGoogleUseCase,
             signInAnonymouslyUseCase = signInAnonymouslyUseCase,
-            authenticationCollisionEventHandler = authenticationCollisionEventHandler
+            authenticationCollisionEventHandler = authenticationCollisionEventHandler,
+            authErrorUiMapper = authErrorUiMapper
         )
     }
 
@@ -62,8 +67,11 @@ val authenticationUiModule = module {
     }
 
     viewModel {
+        val sendPasswordResetEmailUseCase = get<SendPasswordResetEmailUseCase>()
+        val authErrorUiMapper = get<AuthErrorUiMapper>()
         ForgotPasswordViewModel(
-            sendPasswordResetEmailUseCase = get<SendPasswordResetEmailUseCase>()
+            sendPasswordResetEmailUseCase = sendPasswordResetEmailUseCase,
+            authErrorUiMapper = authErrorUiMapper
         )
     }
 }

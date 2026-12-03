@@ -3,7 +3,6 @@ package es.pedrazamiguez.splittrip.data.firebase.auth.service.impl
 import android.util.Base64
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
@@ -12,9 +11,9 @@ import es.pedrazamiguez.splittrip.core.common.extensions.toLocalDateTimeUtc
 import es.pedrazamiguez.splittrip.core.common.provider.LocaleProvider
 import es.pedrazamiguez.splittrip.core.performance.PerformanceMonitor
 import es.pedrazamiguez.splittrip.core.performance.PerformanceTraces
+import es.pedrazamiguez.splittrip.data.firebase.auth.mapper.mapAuthFailure
 import es.pedrazamiguez.splittrip.domain.datasource.cloud.CloudUserDataSource
 import es.pedrazamiguez.splittrip.domain.enums.AuthProviderType
-import es.pedrazamiguez.splittrip.domain.exception.AdminRestrictedOperationException
 import es.pedrazamiguez.splittrip.domain.exception.EmailCollisionException
 import es.pedrazamiguez.splittrip.domain.exception.GoogleCollisionWithEmailPasswordException
 import es.pedrazamiguez.splittrip.domain.model.User
@@ -47,7 +46,10 @@ class AuthenticationServiceImpl(
     @Volatile
     private var explicitSignOut: Boolean = false
 
-    override fun isExplicitSignOut(): Boolean = explicitSignOut
+    @Volatile
+    private var isInternalAuthRollback: Boolean = false
+
+    override fun isExplicitSignOut(): Boolean = explicitSignOut || isInternalAuthRollback
 
     override fun currentUserId(): String? = firebaseAuth.currentUser?.uid
 
@@ -111,7 +113,7 @@ class AuthenticationServiceImpl(
             explicitSignOut = false
             uid
         }
-    }
+    }.mapAuthFailure()
 
     override suspend fun signUp(email: String, displayName: String, password: String): Result<String> = runCatching {
         performanceMonitor.traceAsync(PerformanceTraces.AUTH_SIGN_UP) {
@@ -146,7 +148,7 @@ class AuthenticationServiceImpl(
                 throw EmailCollisionException(email, e)
             }
         }
-    }
+    }.mapAuthFailure()
 
     override suspend fun signOut(): Result<Unit> = runCatching {
         if (firebaseAuth.currentUser != null) {
@@ -211,7 +213,7 @@ class AuthenticationServiceImpl(
                 throw GoogleCollisionWithEmailPasswordException(email, idToken, e)
             }
         }
-    }
+    }.mapAuthFailure()
 
     override suspend fun sendPasswordResetEmail(email: String): Result<Unit> = runCatching {
         firebaseAuth.setLanguageCode(localeProvider.getCurrentLocale().language)
@@ -226,7 +228,8 @@ class AuthenticationServiceImpl(
                 throw e
             }
         }
-    }
+        Unit
+    }.mapAuthFailure()
 
     override suspend fun linkGoogleAccount(idToken: String): Result<Unit> = runCatching {
         val user = requireCurrentUser()
@@ -271,17 +274,10 @@ class AuthenticationServiceImpl(
     }
 
     override suspend fun signInAnonymously(): Result<String> = runCatching {
-        val uid = try {
-            firebaseAuth.signInAnonymously().await().user?.uid ?: ""
-        } catch (e: FirebaseAuthException) {
-            if (e.errorCode == "ERROR_ADMIN_RESTRICTED_OPERATION") {
-                throw AdminRestrictedOperationException(e)
-            }
-            throw e
-        }
+        val uid = firebaseAuth.signInAnonymously().await().user?.uid ?: ""
         explicitSignOut = false
         uid
-    }
+    }.mapAuthFailure()
 
     override fun currentUserEmail(): String? =
         firebaseAuth.currentUser?.let(::resolveFirebaseUserEmail)
@@ -336,17 +332,30 @@ class AuthenticationServiceImpl(
         idToken: String
     ) {
         if (canonicalEmail == null) return
-        val existingUsers = cloudUserDataSource.searchUsersByEmail(
+        val registeredCollisions = cloudUserDataSource.searchUsersByEmail(
             canonicalEmail,
             excludeUserId = firebaseUser.uid
-        )
-        if (existingUsers.isEmpty()) return
+        ).filterNot(User::isPendingUser)
+        if (registeredCollisions.isEmpty()) return
 
-        val collisionUser = existingUsers.first()
+        val collisionUser = registeredCollisions.first()
         if (!isNewUser) {
             runCatching { cloudUserDataSource.deleteUser(firebaseUser.uid) }
         }
-        firebaseUser.delete().await()
+        // Keep rollback flagged across delete().await() so delayed AuthStateListener(currentUser != null)
+        // emissions cannot clear the guard before the resulting null-user transition arrives.
+        isInternalAuthRollback = true
+        var deleted = false
+        try {
+            firebaseUser.delete().await()
+            deleted = true
+            explicitSignOut = true
+        } finally {
+            isInternalAuthRollback = false
+            if (!deleted) {
+                explicitSignOut = false
+            }
+        }
         throw GoogleCollisionWithEmailPasswordException(collisionUser.email, idToken)
     }
 }

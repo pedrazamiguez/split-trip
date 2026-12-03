@@ -105,13 +105,19 @@ object NavigationUtils {
      * for an auth-state transition.
      *
      * Only triggers on a `true -> false` transition that was NOT initiated by an explicit
-     * user sign-out.
+     * user sign-out (or internal auth rollback) and when the user is NOT currently on a
+     * pre-authentication route.
      */
     fun shouldHandleSessionExpired(
         previousLoggedIn: Boolean?,
         currentLoggedIn: Boolean?,
-        isExplicitSignOut: Boolean
-    ): Boolean = previousLoggedIn == true && currentLoggedIn == false && !isExplicitSignOut
+        isExplicitSignOut: Boolean,
+        currentRoute: String? = null
+    ): Boolean =
+        previousLoggedIn == true &&
+            currentLoggedIn == false &&
+            !isExplicitSignOut &&
+            !isAuthRoute(currentRoute)
 
     /**
      * Determines whether the root [NavHostController] should redirect to [Routes.LOGIN]
