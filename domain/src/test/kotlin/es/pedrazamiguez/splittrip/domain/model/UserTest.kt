@@ -149,4 +149,34 @@ class UserTest {
         val user = User(userId = "firebase-uid-123", email = "a@b.com", isPending = false)
         assertFalse(user.isPendingUser)
     }
+
+    @Test
+    fun `generateCandidatePendingUserIds returns single ID for non-Gmail email`() {
+        val email = "user.name+tag@outlook.com"
+        val ids = User.generateCandidatePendingUserIds(email)
+
+        assertEquals(listOf(User.generatePendingUserId(email)), ids)
+    }
+
+    @Test
+    fun `generateCandidatePendingUserIds returns single ID for already-canonical Gmail email`() {
+        val email = "pedrazamiguez@gmail.com"
+        val ids = User.generateCandidatePendingUserIds(email)
+
+        assertEquals(listOf(User.generatePendingUserId(email)), ids)
+    }
+
+    @Test
+    fun `generateCandidatePendingUserIds returns exact and canonical IDs in order for dotted or tagged Gmail email`() {
+        val email = "pedraza.miguez+trip@gmail.com"
+        val ids = User.generateCandidatePendingUserIds(email)
+
+        assertEquals(
+            listOf(
+                User.generatePendingUserId("pedraza.miguez+trip@gmail.com"),
+                User.generatePendingUserId("pedrazamiguez@gmail.com")
+            ),
+            ids
+        )
+    }
 }

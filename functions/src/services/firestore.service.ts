@@ -8,6 +8,43 @@ import { GroupDoc, UserDoc, SettlementDoc } from "../types";
 
 const db = () => admin.firestore();
 
+export const PENDING_USER_ID_PREFIX = "pending_";
+
+export function isPendingUserId(userId: string): boolean {
+  return userId.startsWith(PENDING_USER_ID_PREFIX);
+}
+
+/**
+ * Deletes `users/{memberId}` if `memberId` is a pending placeholder (`pending_*`)
+ * and no remaining group references it in `memberIds`.
+ *
+ * Best-effort: logs and swallows errors so orphan cleanup never fails the caller.
+ */
+export async function deletePendingUserIfOrphaned(memberId: string): Promise<boolean> {
+  if (!isPendingUserId(memberId)) {
+    return false;
+  }
+
+  try {
+    const remainingGroups = await db()
+      .collection("groups")
+      .where("memberIds", "array-contains", memberId)
+      .limit(1)
+      .get();
+
+    if (!remainingGroups.empty) {
+      return false;
+    }
+
+    await db().collection("users").doc(memberId).delete();
+    logger.info("Deleted orphaned pending user document", { memberId });
+    return true;
+  } catch (err) {
+    logger.error("Failed to clean up orphaned pending user document", { memberId, err });
+    return false;
+  }
+}
+
 /**
  * Reads a group document and returns its data.
  * Returns null if the group doesn't exist.

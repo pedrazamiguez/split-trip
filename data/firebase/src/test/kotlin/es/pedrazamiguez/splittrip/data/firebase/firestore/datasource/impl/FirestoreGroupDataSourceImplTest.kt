@@ -5,6 +5,7 @@ import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.WriteBatch
 import es.pedrazamiguez.splittrip.core.performance.PerformanceMonitor
@@ -21,11 +22,13 @@ import io.mockk.verify
 import java.time.LocalDateTime
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class FirestoreGroupDataSourceImplTest {
 
@@ -699,6 +702,79 @@ class FirestoreGroupDataSourceImplTest {
             val mapSlot = slot<Map<String, Any?>>()
             verify(exactly = 1) { groupDocRef.update(capture(mapSlot)) }
             assertEquals("EVERYDAY", mapSlot.captured["context"])
+        }
+    }
+
+    @Nested
+    inner class HasPendingGroups {
+
+        @Test
+        fun `returns true when query returns at least one matching group`() = runTest {
+            // Given
+            val pendingUserId = "pending_abc123"
+            val groupsCollection = mockk<CollectionReference>()
+            val filteredQuery = mockk<Query>()
+            val limitedQuery = mockk<Query>()
+            val querySnapshot = mockk<QuerySnapshot>()
+
+            every { firestore.collection(GroupDocument.COLLECTION_PATH) } returns groupsCollection
+            every { groupsCollection.whereArrayContains(GroupDocument.MEMBER_IDS_FIELD, pendingUserId) } returns
+                filteredQuery
+            every { filteredQuery.limit(1L) } returns limitedQuery
+            every { limitedQuery.get() } returns Tasks.forResult(querySnapshot)
+            every { querySnapshot.isEmpty } returns false
+
+            // When
+            val result = dataSource.hasPendingGroups(pendingUserId)
+
+            // Then
+            assertTrue(result)
+            verify(exactly = 1) { groupsCollection.whereArrayContains("memberIds", pendingUserId) }
+            verify(exactly = 1) { filteredQuery.limit(1L) }
+        }
+
+        @Test
+        fun `returns false when query returns empty snapshot`() = runTest {
+            // Given
+            val pendingUserId = "pending_abc123"
+            val groupsCollection = mockk<CollectionReference>()
+            val filteredQuery = mockk<Query>()
+            val limitedQuery = mockk<Query>()
+            val querySnapshot = mockk<QuerySnapshot>()
+
+            every { firestore.collection(GroupDocument.COLLECTION_PATH) } returns groupsCollection
+            every { groupsCollection.whereArrayContains(GroupDocument.MEMBER_IDS_FIELD, pendingUserId) } returns
+                filteredQuery
+            every { filteredQuery.limit(1L) } returns limitedQuery
+            every { limitedQuery.get() } returns Tasks.forResult(querySnapshot)
+            every { querySnapshot.isEmpty } returns true
+
+            // When
+            val result = dataSource.hasPendingGroups(pendingUserId)
+
+            // Then
+            assertFalse(result)
+        }
+
+        @Test
+        fun `propagates exception when Firestore query fails`() = runTest {
+            // Given
+            val pendingUserId = "pending_abc123"
+            val groupsCollection = mockk<CollectionReference>()
+            val filteredQuery = mockk<Query>()
+            val limitedQuery = mockk<Query>()
+
+            every { firestore.collection(GroupDocument.COLLECTION_PATH) } returns groupsCollection
+            every { groupsCollection.whereArrayContains(GroupDocument.MEMBER_IDS_FIELD, pendingUserId) } returns
+                filteredQuery
+            every { filteredQuery.limit(1L) } returns limitedQuery
+            every { limitedQuery.get() } returns Tasks.forException(RuntimeException("network error"))
+
+            // When / Then
+            val thrown = assertThrows<RuntimeException> {
+                dataSource.hasPendingGroups(pendingUserId)
+            }
+            assertEquals("network error", thrown.message)
         }
     }
 }

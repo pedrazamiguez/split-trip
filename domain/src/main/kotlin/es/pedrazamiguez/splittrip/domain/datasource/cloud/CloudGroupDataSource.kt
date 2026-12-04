@@ -135,4 +135,15 @@ interface CloudGroupDataSource {
         groupId: String,
         event: MembershipRemovalEvent
     )
+
+    /**
+     * Returns `true` if at least one group document in Firestore contains
+     * [pendingUserId] in its `memberIds` array (`limit(1)` query).
+     *
+     * Propagates Firestore exceptions so callers can distinguish a confirmed
+     * "no pending groups" result from transient network/permission failures.
+     *
+     * @param pendingUserId Deterministic pending user ID (`pending_<sha256>`).
+     */
+    suspend fun hasPendingGroups(pendingUserId: String): Boolean
 }

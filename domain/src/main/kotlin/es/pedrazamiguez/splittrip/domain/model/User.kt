@@ -57,6 +57,16 @@ data class User(
 
         fun generatePendingUserId(email: String): String = "$PENDING_USER_ID_PREFIX${hashEmail(email)}"
 
+        fun generateCandidatePendingUserIds(email: String): List<String> {
+            val exactPendingUserId = generatePendingUserId(email)
+            val canonicalPendingUserId = generatePendingUserId(canonicalizeEmail(email))
+            return if (canonicalPendingUserId != exactPendingUserId) {
+                listOf(exactPendingUserId, canonicalPendingUserId)
+            } else {
+                listOf(exactPendingUserId)
+            }
+        }
+
         fun isEmailInAllowlist(email: String?, allowlistHashes: Set<String>): Boolean {
             if (email.isNullOrBlank() || allowlistHashes.isEmpty()) return false
             return hashEmail(email) in allowlistHashes
