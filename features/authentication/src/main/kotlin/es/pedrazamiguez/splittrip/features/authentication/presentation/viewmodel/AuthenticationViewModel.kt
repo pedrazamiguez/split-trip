@@ -135,6 +135,9 @@ class AuthenticationViewModel(
                 }
                 .onFailure { e ->
                     if (e is GoogleCollisionWithEmailPasswordException) {
+                        Timber.tag(LogTag.MVI).w(
+                            "Google sign-in collided with existing email/password account; showing merge dialog"
+                        )
                         _uiState.update {
                             it.copy(
                                 showCollisionDialog = true,

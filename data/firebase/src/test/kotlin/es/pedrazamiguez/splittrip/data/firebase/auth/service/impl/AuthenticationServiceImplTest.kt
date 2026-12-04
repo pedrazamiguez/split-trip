@@ -1,6 +1,7 @@
 package es.pedrazamiguez.splittrip.data.firebase.auth.service.impl
 
 import android.util.Base64
+import android.util.Log
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
@@ -17,6 +18,7 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.SignInMethodQueryResult
 import com.google.firebase.auth.UserInfo
 import es.pedrazamiguez.splittrip.core.common.provider.LocaleProvider
+import es.pedrazamiguez.splittrip.core.logging.LogTag
 import es.pedrazamiguez.splittrip.core.performance.PerformanceMonitor
 import es.pedrazamiguez.splittrip.domain.datasource.cloud.CloudUserDataSource
 import es.pedrazamiguez.splittrip.domain.enums.AuthProviderType
@@ -51,6 +53,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import timber.log.Timber
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AuthenticationServiceImplTest {
@@ -66,6 +69,21 @@ class AuthenticationServiceImplTest {
     private val testEmail = "user@example.com"
     private val testDisplayName = "Test User"
 
+    private data class LoggedWarning(
+        val tag: String?,
+        val message: String,
+        val throwable: Throwable?
+    )
+
+    private val loggedWarnings = mutableListOf<LoggedWarning>()
+    private val testTree = object : Timber.Tree() {
+        override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
+            if (priority == Log.WARN) {
+                loggedWarnings.add(LoggedWarning(tag, message, t))
+            }
+        }
+    }
+
     private fun createTestIdToken(email: String): String {
         val payload = "{\"email\":\"$email\"}"
         val encoded = JavaBase64.getUrlEncoder().withoutPadding().encodeToString(payload.toByteArray(Charsets.UTF_8))
@@ -74,6 +92,7 @@ class AuthenticationServiceImplTest {
 
     @BeforeEach
     fun setUp() {
+        Timber.plant(testTree)
         firebaseAuth = mockk(relaxed = true)
         cloudUserDataSource = mockk(relaxed = true)
         performanceMonitor = mockk(relaxed = true) {
@@ -107,6 +126,8 @@ class AuthenticationServiceImplTest {
 
     @AfterEach
     fun tearDown() {
+        Timber.uproot(testTree)
+        loggedWarnings.clear()
         unmockkStatic(GoogleAuthProvider::class)
         unmockkStatic(EmailAuthProvider::class)
         unmockkStatic(Base64::class)
@@ -399,29 +420,51 @@ class AuthenticationServiceImplTest {
                 )
             }
         }
+    }
+
+    @Nested
+    inner class SignInWithGoogleCollision {
+
+        private fun mockGoogleSignIn(
+            token: String,
+            uid: String,
+            email: String?,
+            isNewUser: Boolean,
+            displayName: String = "Test User"
+        ): FirebaseUser {
+            val credential = mockk<AuthCredential>()
+            every { GoogleAuthProvider.getCredential(token, null) } returns credential
+
+            val firebaseUser = mockk<FirebaseUser>(relaxed = true)
+            every { firebaseUser.uid } returns uid
+            every { firebaseUser.email } returns email
+            every { firebaseUser.displayName } returns displayName
+            every { firebaseUser.photoUrl } returns null
+            every { firebaseUser.metadata } returns null
+
+            val additionalUserInfo = mockk<AdditionalUserInfo>()
+            every { additionalUserInfo.isNewUser } returns isNewUser
+
+            val authResult = mockk<AuthResult>()
+            every { authResult.user } returns firebaseUser
+            every { authResult.additionalUserInfo } returns additionalUserInfo
+            every { firebaseAuth.signInWithCredential(credential) } returns Tasks.forResult(authResult)
+
+            return firebaseUser
+        }
 
         @Test
         fun `signInWithGoogle succeeds when Firestore only has pending user with isPending true`() =
             runTest {
                 val email = "invited@gmail.com"
                 val token = createTestIdToken(email)
-                val credential = mockk<AuthCredential>()
-                every { GoogleAuthProvider.getCredential(token, null) } returns credential
-
-                val firebaseUser = mockk<FirebaseUser>(relaxed = true)
-                every { firebaseUser.uid } returns "new-google-uid"
-                every { firebaseUser.email } returns email
-                every { firebaseUser.displayName } returns "Invited User"
-                every { firebaseUser.photoUrl } returns null
-                every { firebaseUser.metadata } returns null
-
-                val additionalUserInfo = mockk<AdditionalUserInfo>()
-                every { additionalUserInfo.isNewUser } returns true
-
-                val authResult = mockk<AuthResult>()
-                every { authResult.user } returns firebaseUser
-                every { authResult.additionalUserInfo } returns additionalUserInfo
-                every { firebaseAuth.signInWithCredential(credential) } returns Tasks.forResult(authResult)
+                val firebaseUser = mockGoogleSignIn(
+                    token = token,
+                    uid = "new-google-uid",
+                    email = email,
+                    isNewUser = true,
+                    displayName = "Invited User"
+                )
 
                 val pendingUser = User(
                     userId = User.generatePendingUserId(email),
@@ -446,23 +489,13 @@ class AuthenticationServiceImplTest {
             runTest {
                 val email = "legacy@gmail.com"
                 val token = createTestIdToken(email)
-                val credential = mockk<AuthCredential>()
-                every { GoogleAuthProvider.getCredential(token, null) } returns credential
-
-                val firebaseUser = mockk<FirebaseUser>(relaxed = true)
-                every { firebaseUser.uid } returns "new-google-uid"
-                every { firebaseUser.email } returns email
-                every { firebaseUser.displayName } returns "Legacy Pending"
-                every { firebaseUser.photoUrl } returns null
-                every { firebaseUser.metadata } returns null
-
-                val additionalUserInfo = mockk<AdditionalUserInfo>()
-                every { additionalUserInfo.isNewUser } returns true
-
-                val authResult = mockk<AuthResult>()
-                every { authResult.user } returns firebaseUser
-                every { authResult.additionalUserInfo } returns additionalUserInfo
-                every { firebaseAuth.signInWithCredential(credential) } returns Tasks.forResult(authResult)
+                val firebaseUser = mockGoogleSignIn(
+                    token = token,
+                    uid = "new-google-uid",
+                    email = email,
+                    isNewUser = true,
+                    displayName = "Legacy Pending"
+                )
 
                 val legacyPendingUser = User(
                     userId = "pending_09e0b295",
@@ -484,35 +517,29 @@ class AuthenticationServiceImplTest {
         @Test
         fun `signInWithGoogle still detects collision when Firestore has both pending user and registered user`() =
             runTest {
-                val email = "collision@gmail.com"
-                val token = createTestIdToken(email)
-                val credential = mockk<AuthCredential>()
-                every { GoogleAuthProvider.getCredential(token, null) } returns credential
-
-                val firebaseUser = mockk<FirebaseUser>(relaxed = true)
-                every { firebaseUser.uid } returns "new-google-uid"
+                val googleEmail = "col.lision@gmail.com"
+                val canonicalEmail = "collision@gmail.com"
+                val token = createTestIdToken(googleEmail)
+                val firebaseUser = mockGoogleSignIn(
+                    token = token,
+                    uid = "new-google-uid",
+                    email = googleEmail,
+                    isNewUser = true
+                )
                 every { firebaseUser.delete() } returns Tasks.forResult(null)
 
-                val additionalUserInfo = mockk<AdditionalUserInfo>()
-                every { additionalUserInfo.isNewUser } returns true
-
-                val authResult = mockk<AuthResult>()
-                every { authResult.user } returns firebaseUser
-                every { authResult.additionalUserInfo } returns additionalUserInfo
-                every { firebaseAuth.signInWithCredential(credential) } returns Tasks.forResult(authResult)
-
                 val pendingUser = User(
-                    userId = User.generatePendingUserId(email),
-                    email = email,
+                    userId = User.generatePendingUserId(canonicalEmail),
+                    email = canonicalEmail,
                     isPending = true
                 )
                 val registeredUser = User(
                     userId = "registered-uid",
-                    email = email,
+                    email = canonicalEmail,
                     isPending = false
                 )
                 coEvery {
-                    cloudUserDataSource.searchUsersByEmail(email, excludeUserId = "new-google-uid")
+                    cloudUserDataSource.searchUsersByEmail(canonicalEmail, excludeUserId = "new-google-uid")
                 } returns listOf(pendingUser, registeredUser)
 
                 val result = service.signInWithGoogle(token)
@@ -520,37 +547,34 @@ class AuthenticationServiceImplTest {
                 assertTrue(result.isFailure)
                 val exception = result.exceptionOrNull()
                 assertTrue(exception is GoogleCollisionWithEmailPasswordException)
-                assertEquals(registeredUser.email, (exception as GoogleCollisionWithEmailPasswordException).email)
+                assertEquals(canonicalEmail, (exception as GoogleCollisionWithEmailPasswordException).email)
                 coVerify(exactly = 1) { firebaseUser.delete() }
                 coVerify(exactly = 0) { cloudUserDataSource.saveUser(any()) }
+                assertEquals(1, loggedWarnings.size)
+                assertEquals(LogTag.SERVICE, loggedWarnings.single().tag)
+                assertNull(loggedWarnings.single().throwable)
             }
 
         @Test
         fun `signInWithGoogle marks explicitSignOut true during and after collision rollback deletion`() =
             runTest {
-                val email = "collision@gmail.com"
-                val token = createTestIdToken(email)
-                val credential = mockk<AuthCredential>()
-                every { GoogleAuthProvider.getCredential(token, null) } returns credential
-
-                val firebaseUser = mockk<FirebaseUser>(relaxed = true)
-                every { firebaseUser.uid } returns "new-google-uid"
+                val googleEmail = "col.lision@gmail.com"
+                val canonicalEmail = "collision@gmail.com"
+                val token = createTestIdToken(googleEmail)
+                val firebaseUser = mockGoogleSignIn(
+                    token = token,
+                    uid = "new-google-uid",
+                    email = googleEmail,
+                    isNewUser = true
+                )
                 every { firebaseUser.delete() } answers {
                     assertTrue(service.isExplicitSignOut())
                     Tasks.forResult(null)
                 }
 
-                val additionalUserInfo = mockk<AdditionalUserInfo>()
-                every { additionalUserInfo.isNewUser } returns true
-
-                val authResult = mockk<AuthResult>()
-                every { authResult.user } returns firebaseUser
-                every { authResult.additionalUserInfo } returns additionalUserInfo
-                every { firebaseAuth.signInWithCredential(credential) } returns Tasks.forResult(authResult)
-
-                val registeredUser = User(userId = "registered-uid", email = email, isPending = false)
+                val registeredUser = User(userId = "registered-uid", email = canonicalEmail, isPending = false)
                 coEvery {
-                    cloudUserDataSource.searchUsersByEmail(email, excludeUserId = "new-google-uid")
+                    cloudUserDataSource.searchUsersByEmail(canonicalEmail, excludeUserId = "new-google-uid")
                 } returns listOf(registeredUser)
 
                 val result = service.signInWithGoogle(token)
@@ -562,32 +586,247 @@ class AuthenticationServiceImplTest {
         @Test
         fun `signInWithGoogle resets explicitSignOut to false if collision rollback deletion throws`() =
             runTest {
-                val email = "collision@gmail.com"
-                val token = createTestIdToken(email)
-                val credential = mockk<AuthCredential>()
-                every { GoogleAuthProvider.getCredential(token, null) } returns credential
-
-                val firebaseUser = mockk<FirebaseUser>(relaxed = true)
-                every { firebaseUser.uid } returns "new-google-uid"
+                val googleEmail = "col.lision@gmail.com"
+                val canonicalEmail = "collision@gmail.com"
+                val token = createTestIdToken(googleEmail)
+                val firebaseUser = mockGoogleSignIn(
+                    token = token,
+                    uid = "new-google-uid",
+                    email = googleEmail,
+                    isNewUser = true
+                )
                 every { firebaseUser.delete() } returns Tasks.forException(RuntimeException("Delete failed"))
 
-                val additionalUserInfo = mockk<AdditionalUserInfo>()
-                every { additionalUserInfo.isNewUser } returns true
-
-                val authResult = mockk<AuthResult>()
-                every { authResult.user } returns firebaseUser
-                every { authResult.additionalUserInfo } returns additionalUserInfo
-                every { firebaseAuth.signInWithCredential(credential) } returns Tasks.forResult(authResult)
-
-                val registeredUser = User(userId = "registered-uid", email = email, isPending = false)
+                val registeredUser = User(userId = "registered-uid", email = canonicalEmail, isPending = false)
                 coEvery {
-                    cloudUserDataSource.searchUsersByEmail(email, excludeUserId = "new-google-uid")
+                    cloudUserDataSource.searchUsersByEmail(canonicalEmail, excludeUserId = "new-google-uid")
                 } returns listOf(registeredUser)
 
                 val result = service.signInWithGoogle(token)
 
                 assertTrue(result.isFailure)
                 assertFalse(service.isExplicitSignOut())
+                assertEquals(1, loggedWarnings.size)
+                assertEquals(LogTag.SERVICE, loggedWarnings.single().tag)
+                assertNull(loggedWarnings.single().throwable)
+            }
+
+        @Test
+        fun `signInWithGoogle succeeds when Firestore has only isPending true user for dot-variant Gmail`() =
+            runTest {
+                val googleEmail = "invited.user@gmail.com"
+                val canonicalEmail = "inviteduser@gmail.com"
+                val token = createTestIdToken(googleEmail)
+                val firebaseUser = mockGoogleSignIn(
+                    token = token,
+                    uid = "new-google-uid",
+                    email = googleEmail,
+                    isNewUser = true,
+                    displayName = "Invited User"
+                )
+
+                val pendingUser = User(
+                    userId = User.generatePendingUserId(canonicalEmail),
+                    email = canonicalEmail,
+                    isPending = true
+                )
+                coEvery {
+                    cloudUserDataSource.searchUsersByEmail(canonicalEmail, excludeUserId = "new-google-uid")
+                } returns listOf(pendingUser)
+                coEvery { cloudUserDataSource.saveUser(any()) } returns Unit
+
+                val result = service.signInWithGoogle(token)
+
+                assertTrue(result.isSuccess)
+                coVerify(exactly = 1) {
+                    cloudUserDataSource.searchUsersByEmail(canonicalEmail, excludeUserId = "new-google-uid")
+                }
+                coVerify(exactly = 0) { firebaseUser.delete() }
+                coVerify(exactly = 1) { cloudUserDataSource.saveUser(any()) }
+                assertFalse(service.isExplicitSignOut())
+                assertTrue(loggedWarnings.isEmpty())
+            }
+
+        @Test
+        fun `signInWithGoogle succeeds when Firestore has only legacy pending_ user for dot-variant Gmail`() =
+            runTest {
+                val googleEmail = "legacy.user@gmail.com"
+                val canonicalEmail = "legacyuser@gmail.com"
+                val token = createTestIdToken(googleEmail)
+                val firebaseUser = mockGoogleSignIn(
+                    token = token,
+                    uid = "new-google-uid",
+                    email = googleEmail,
+                    isNewUser = true,
+                    displayName = "Legacy Pending"
+                )
+
+                val legacyPendingUser = User(
+                    userId = "pending_09e0b295",
+                    email = canonicalEmail,
+                    isPending = false
+                )
+                coEvery {
+                    cloudUserDataSource.searchUsersByEmail(canonicalEmail, excludeUserId = "new-google-uid")
+                } returns listOf(legacyPendingUser)
+                coEvery { cloudUserDataSource.saveUser(any()) } returns Unit
+
+                val result = service.signInWithGoogle(token)
+
+                assertTrue(result.isSuccess)
+                coVerify(exactly = 1) {
+                    cloudUserDataSource.searchUsersByEmail(canonicalEmail, excludeUserId = "new-google-uid")
+                }
+                coVerify(exactly = 0) { firebaseUser.delete() }
+                coVerify(exactly = 1) { cloudUserDataSource.saveUser(any()) }
+                assertTrue(loggedWarnings.isEmpty())
+            }
+
+        @Test
+        fun `signInWithGoogle succeeds when exact email matches orphaned non-pending Firestore doc`() =
+            runTest {
+                val email = "salmorejodivino@gmail.com"
+                val token = createTestIdToken(email)
+                val firebaseUser = mockGoogleSignIn(
+                    token = token,
+                    uid = "new-google-uid",
+                    email = email,
+                    isNewUser = true,
+                    displayName = "Salmorejo"
+                )
+
+                val orphanedUser = User(
+                    userId = "YNV1QzvyE3P1ZJTYfqhsl6w4qJk1",
+                    email = email,
+                    isPending = false
+                )
+                coEvery {
+                    cloudUserDataSource.searchUsersByEmail(email, excludeUserId = "new-google-uid")
+                } returns listOf(orphanedUser)
+                coEvery { cloudUserDataSource.saveUser(any()) } returns Unit
+
+                val result = service.signInWithGoogle(token)
+
+                assertTrue(result.isSuccess)
+                val user = result.getOrNull()!!
+                assertEquals("new-google-uid", user.userId)
+                assertEquals(email, user.email)
+                coVerify(exactly = 0) { cloudUserDataSource.searchUsersByEmail(any(), any()) }
+                coVerify(exactly = 0) { firebaseUser.delete() }
+                coVerify(exactly = 0) { cloudUserDataSource.deleteUser(any()) }
+                coVerify(exactly = 1) { cloudUserDataSource.saveUser(any()) }
+                assertFalse(service.isExplicitSignOut())
+                assertTrue(loggedWarnings.isEmpty())
+            }
+
+        @Test
+        fun `signInWithGoogle skips rollback for existing exact-email user with orphaned Firestore doc`() =
+            runTest {
+                val email = "salmorejodivino@gmail.com"
+                val token = createTestIdToken(email)
+                val firebaseUser = mockGoogleSignIn(
+                    token = token,
+                    uid = "existing-google-uid",
+                    email = email,
+                    isNewUser = false,
+                    displayName = "Salmorejo"
+                )
+
+                val orphanedUser = User(
+                    userId = "YNV1QzvyE3P1ZJTYfqhsl6w4qJk1",
+                    email = email,
+                    isPending = false
+                )
+                coEvery {
+                    cloudUserDataSource.searchUsersByEmail(email, excludeUserId = "existing-google-uid")
+                } returns listOf(orphanedUser)
+                coEvery { cloudUserDataSource.saveUser(any()) } returns Unit
+
+                val result = service.signInWithGoogle(token)
+
+                assertTrue(result.isSuccess)
+                coVerify(exactly = 0) { cloudUserDataSource.searchUsersByEmail(any(), any()) }
+                coVerify(exactly = 0) { cloudUserDataSource.deleteUser(any()) }
+                coVerify(exactly = 0) { firebaseUser.delete() }
+                coVerify(exactly = 1) { cloudUserDataSource.saveUser(any()) }
+                assertTrue(loggedWarnings.isEmpty())
+            }
+
+        @Test
+        fun `signInWithGoogle detects dot-variant collision via firebaseUser email without idToken claim`() =
+            runTest {
+                val firebaseUser = mockGoogleSignIn(
+                    token = testIdToken,
+                    uid = "new-duplicate-uid",
+                    email = "pedraza.miguez@gmail.com",
+                    isNewUser = true
+                )
+                every { firebaseUser.delete() } returns Tasks.forResult(null)
+
+                val existingUser = User(
+                    userId = "original-uid",
+                    email = "pedrazamiguez@gmail.com",
+                    isPending = false
+                )
+                coEvery {
+                    cloudUserDataSource.searchUsersByEmail(
+                        "pedrazamiguez@gmail.com",
+                        excludeUserId = "new-duplicate-uid"
+                    )
+                } returns listOf(existingUser)
+
+                val result = service.signInWithGoogle(testIdToken)
+
+                assertTrue(result.isFailure)
+                val exception = result.exceptionOrNull()
+                assertTrue(exception is GoogleCollisionWithEmailPasswordException)
+                assertEquals(
+                    "pedrazamiguez@gmail.com",
+                    (exception as GoogleCollisionWithEmailPasswordException).email
+                )
+                coVerify(exactly = 1) { firebaseUser.delete() }
+                coVerify(exactly = 0) { cloudUserDataSource.saveUser(any()) }
+                assertEquals(1, loggedWarnings.size)
+            }
+
+        @Test
+        fun `signInWithGoogle emits non-PII warning log on post-sign-in collision rollback`() =
+            runTest {
+                val googleEmail = "pedraza.miguez@gmail.com"
+                val canonicalEmail = "pedrazamiguez@gmail.com"
+                val token = createTestIdToken(googleEmail)
+                val firebaseUser = mockGoogleSignIn(
+                    token = token,
+                    uid = "new-duplicate-uid",
+                    email = googleEmail,
+                    isNewUser = true
+                )
+                every { firebaseUser.delete() } returns Tasks.forResult(null)
+
+                val existingUser = User(
+                    userId = "original-uid",
+                    email = canonicalEmail,
+                    isPending = false
+                )
+                coEvery {
+                    cloudUserDataSource.searchUsersByEmail(canonicalEmail, excludeUserId = "new-duplicate-uid")
+                } returns listOf(existingUser)
+
+                val result = service.signInWithGoogle(token)
+
+                assertTrue(result.isFailure)
+                assertTrue(result.exceptionOrNull() is GoogleCollisionWithEmailPasswordException)
+                assertEquals(1, loggedWarnings.size)
+                val warning = loggedWarnings.single()
+                assertEquals(LogTag.SERVICE, warning.tag)
+                assertNull(warning.throwable)
+                assertTrue(warning.message.contains("isNewUser=true"))
+                assertTrue(warning.message.contains("registeredCollisionCount=1"))
+                assertFalse(warning.message.contains(googleEmail))
+                assertFalse(warning.message.contains(canonicalEmail))
+                assertFalse(warning.message.contains(token))
+                assertFalse(warning.message.contains("new-duplicate-uid"))
+                assertFalse(warning.message.contains("original-uid"))
             }
     }
 
