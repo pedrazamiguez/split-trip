@@ -40,6 +40,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GroupRepositoryImplTest {
@@ -1485,6 +1486,51 @@ class GroupRepositoryImplTest {
             coVerify(exactly = 0) { cloudGroupDataSource.uploadMembershipRemovalEvent(any(), any()) }
             coVerify(exactly = 0) { cloudGroupDataSource.removeUserFromSubunits(any(), any()) }
             coVerify(exactly = 0) { cloudGroupDataSource.leaveGroup(any(), any()) }
+        }
+    }
+
+    @Nested
+    inner class HasPendingGroups {
+
+        @Test
+        fun `returns true when cloud data source reports pending groups`() = runTest(testDispatcher) {
+            // Given
+            val pendingUserId = "pending_abc123"
+            coEvery { cloudGroupDataSource.hasPendingGroups(pendingUserId) } returns true
+
+            // When
+            val result = repository.hasPendingGroups(pendingUserId)
+
+            // Then
+            assertTrue(result)
+            coVerify(exactly = 1) { cloudGroupDataSource.hasPendingGroups(pendingUserId) }
+        }
+
+        @Test
+        fun `returns false when cloud data source reports no pending groups`() = runTest(testDispatcher) {
+            // Given
+            val pendingUserId = "pending_abc123"
+            coEvery { cloudGroupDataSource.hasPendingGroups(pendingUserId) } returns false
+
+            // When
+            val result = repository.hasPendingGroups(pendingUserId)
+
+            // Then
+            assertFalse(result)
+            coVerify(exactly = 1) { cloudGroupDataSource.hasPendingGroups(pendingUserId) }
+        }
+
+        @Test
+        fun `propagates exception when cloud data source throws`() = runTest(testDispatcher) {
+            // Given
+            val pendingUserId = "pending_abc123"
+            coEvery { cloudGroupDataSource.hasPendingGroups(pendingUserId) } throws RuntimeException("offline")
+
+            // When / Then
+            assertThrows<RuntimeException> {
+                repository.hasPendingGroups(pendingUserId)
+            }
+            coVerify(exactly = 1) { cloudGroupDataSource.hasPendingGroups(pendingUserId) }
         }
     }
 }

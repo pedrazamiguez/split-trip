@@ -26,7 +26,11 @@ import {
 } from "../types";
 import { getRecipientTokens } from "../services/token.service";
 import { sendDataMessage } from "../services/notification.service";
-import { getActorDisplayName } from "../services/firestore.service";
+import {
+  getActorDisplayName,
+  isPendingUserId,
+  deletePendingUserIfOrphaned,
+} from "../services/firestore.service";
 
 const db = () => admin.firestore();
 
@@ -192,6 +196,12 @@ export const onGroupDeletionRequested = onDocumentUpdated(
 
       // 4. Delete the group document itself.
       await db().collection("groups").doc(groupId).delete();
+
+      // 5. Clean up any orphaned pending_* user placeholders no longer referenced by any group.
+      const pendingMemberIds = [...new Set(memberIds.filter(isPendingUserId))];
+      if (pendingMemberIds.length > 0) {
+        await Promise.all(pendingMemberIds.map((memberId) => deletePendingUserIfOrphaned(memberId)));
+      }
 
       logger.info("Cascading group deletion complete", {
         groupId,
