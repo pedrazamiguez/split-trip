@@ -17,15 +17,9 @@ class ReconcileUnregisteredUserUseCaseImpl(
         if (userPreferenceRepository.getIsReconciled().first()) {
             return@runCatching
         }
-        val pendingUserId = User.generatePendingUserId(email)
-        groupRepository.reconcileUnregisteredUser(pendingUserId, activeUserId)
-        userRepository.deletePendingUser(pendingUserId).getOrThrow()
-
-        val canonicalEmail = User.canonicalizeEmail(email)
-        val canonicalPendingUserId = User.generatePendingUserId(canonicalEmail)
-        if (canonicalPendingUserId != pendingUserId) {
-            groupRepository.reconcileUnregisteredUser(canonicalPendingUserId, activeUserId)
-            userRepository.deletePendingUser(canonicalPendingUserId).getOrThrow()
+        User.generateCandidatePendingUserIds(email).forEach { pendingUserId ->
+            groupRepository.reconcileUnregisteredUser(pendingUserId, activeUserId)
+            userRepository.deletePendingUser(pendingUserId).getOrThrow()
         }
 
         userPreferenceRepository.setIsReconciled(true)

@@ -25,7 +25,11 @@ import {
 } from "../types";
 import { getRecipientTokens } from "../services/token.service";
 import { sendDataMessage } from "../services/notification.service";
-import { getGroupData, getActorDisplayName } from "../services/firestore.service";
+import {
+  getGroupData,
+  getActorDisplayName,
+  deletePendingUserIfOrphaned,
+} from "../services/firestore.service";
 import { buildDeepLink } from "../utils/format";
 
 export const onMemberRemoved = onDocumentDeleted(
@@ -66,9 +70,15 @@ export const onMemberRemoved = onDocumentDeleted(
     if (!groupData || groupData.deletionRequested) {
       if (groupData?.deletionRequested) {
         logger.info("onMemberRemoved: Suppressed — group is being deleted", { groupId, memberId });
+      } else {
+        // Group doc is already gone (e.g., legacy direct delete) — still clean up orphaned pending user
+        await deletePendingUserIfOrphaned(removedUserId);
       }
       return;
     }
+
+    // Clean up orphaned pending_* placeholder BEFORE the notification-token early return
+    await deletePendingUserIfOrphaned(removedUserId);
 
     const actorDisplayName = displayNames[0] as string;
     const memberDisplayName = isAdminAction ? (displayNames[1] as string) : actorDisplayName;

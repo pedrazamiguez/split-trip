@@ -552,6 +552,10 @@ class GroupRepositoryImpl(
         }
     }
 
+    override suspend fun hasPendingGroups(pendingUserId: String): Boolean {
+        return cloudGroupDataSource.hasPendingGroups(pendingUserId)
+    }
+
     private companion object {
         const val ALL_GROUPS_SUBSCRIPTION_KEY = "__all_groups__"
     }

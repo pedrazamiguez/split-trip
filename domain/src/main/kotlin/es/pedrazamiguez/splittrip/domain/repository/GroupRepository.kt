@@ -44,4 +44,17 @@ interface GroupRepository {
      * @param userId The ID of the user to remove.
      */
     suspend fun removeMember(groupId: String, userId: String)
+
+    /**
+     * Checks whether at least one remote group in Firestore currently references
+     * [pendingUserId] in its `memberIds` array.
+     *
+     * Remote-only check: local Room cache only tracks groups for the active
+     * authenticated user, never unregistered pending user placeholders.
+     * Propagates remote/network exceptions to the caller.
+     *
+     * @param pendingUserId Deterministic pending user ID (`pending_<sha256>`).
+     * @return `true` if one or more groups reference [pendingUserId], `false` otherwise.
+     */
+    suspend fun hasPendingGroups(pendingUserId: String): Boolean
 }
