@@ -1,6 +1,8 @@
 package es.pedrazamiguez.splittrip.features.authentication.presentation.viewmodel
 
+import android.util.Log
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
+import es.pedrazamiguez.splittrip.core.logging.LogTag
 import es.pedrazamiguez.splittrip.core.logging.recordDiagnosticException
 import es.pedrazamiguez.splittrip.domain.exception.AdminRestrictedOperationException
 import es.pedrazamiguez.splittrip.domain.exception.AuthNetworkException
@@ -37,6 +39,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import timber.log.Timber
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @DisplayName("AuthenticationViewModel")
@@ -50,8 +53,24 @@ class AuthenticationViewModelTest {
     private lateinit var linkGoogleAccountUseCase: LinkGoogleAccountUseCase
     private lateinit var viewModel: AuthenticationViewModel
 
+    private data class LoggedWarning(
+        val tag: String?,
+        val message: String,
+        val throwable: Throwable?
+    )
+
+    private val loggedWarnings = mutableListOf<LoggedWarning>()
+    private val testTree = object : Timber.Tree() {
+        override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
+            if (priority == Log.WARN) {
+                loggedWarnings.add(LoggedWarning(tag, message, t))
+            }
+        }
+    }
+
     @BeforeEach
     fun setUp() {
+        Timber.plant(testTree)
         Dispatchers.setMain(testDispatcher)
         signInWithEmailUseCase = mockk()
         signInWithGoogleUseCase = mockk()
@@ -73,6 +92,8 @@ class AuthenticationViewModelTest {
 
     @AfterEach
     fun tearDown() {
+        Timber.uproot(testTree)
+        loggedWarnings.clear()
         Dispatchers.resetMain()
         unmockkAll()
     }
@@ -305,6 +326,35 @@ class AuthenticationViewModelTest {
                 verify(exactly = 0) {
                     recordDiagnosticException(any(), any())
                 }
+            }
+
+        @Test
+        fun `GoogleSignInResult collision failure logs non-PII warning without recording telemetry`() =
+            runTest(testDispatcher) {
+                mockkStatic(::recordDiagnosticException)
+                every { recordDiagnosticException(any(), any()) } returns Unit
+
+                coEvery {
+                    signInWithGoogleUseCase(any())
+                } returns Result.failure(
+                    GoogleCollisionWithEmailPasswordException(
+                        email = "user@test.com",
+                        idToken = "google-id-token"
+                    )
+                )
+
+                viewModel.onEvent(AuthenticationUiEvent.GoogleSignInResult("google-id-token")) {}
+                advanceUntilIdle()
+
+                verify(exactly = 0) {
+                    recordDiagnosticException(any(), any())
+                }
+                assertEquals(1, loggedWarnings.size)
+                val warning = loggedWarnings.single()
+                assertEquals(LogTag.MVI, warning.tag)
+                assertNull(warning.throwable)
+                assertFalse(warning.message.contains("user@test.com"))
+                assertFalse(warning.message.contains("google-id-token"))
             }
 
         @Test
