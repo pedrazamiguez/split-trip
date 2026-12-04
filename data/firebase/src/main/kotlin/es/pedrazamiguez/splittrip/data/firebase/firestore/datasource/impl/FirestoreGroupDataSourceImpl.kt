@@ -464,7 +464,18 @@ class FirestoreGroupDataSourceImpl(
             .await()
     }
 
+    override suspend fun hasPendingGroups(pendingUserId: String): Boolean {
+        val snapshot = firestore
+            .collection(GroupDocument.COLLECTION_PATH)
+            .whereArrayContains(GroupDocument.MEMBER_IDS_FIELD, pendingUserId)
+            .limit(SINGLE_DOCUMENT_LIMIT)
+            .get()
+            .await()
+        return !snapshot.isEmpty
+    }
+
     private companion object {
         const val BATCH_SIZE = 400 // safe margin below Firestore 500-op batch limit
+        const val SINGLE_DOCUMENT_LIMIT = 1L
     }
 }

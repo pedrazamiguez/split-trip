@@ -70,8 +70,11 @@ val profileDomainModule = module {
         )
     }
     factory<CheckPendingReconciliationUseCase> {
+        val userRepository = get<UserRepository>()
+        val groupRepository = get<GroupRepository>()
         CheckPendingReconciliationUseCaseImpl(
-            userRepository = get<UserRepository>()
+            userRepository = userRepository,
+            groupRepository = groupRepository
         )
     }
     factory<UpdateUserReminderPreferencesUseCase> {

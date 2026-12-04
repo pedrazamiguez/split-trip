@@ -26,5 +26,6 @@ data class GroupDocument(
 ) {
     companion object {
         const val COLLECTION_PATH = "groups"
+        const val MEMBER_IDS_FIELD = "memberIds"
     }
 }
