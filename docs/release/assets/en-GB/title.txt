@@ -1,1 +1,1 @@
-SplitTrip: Group Expenses
+SplitTrip: Group Bill Splitter

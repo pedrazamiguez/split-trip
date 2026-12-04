@@ -1,8 +1,8 @@
 # Google Play Console — SDD Execution Runbook
 
 > **Target Package:** `es.pedrazamiguez.splittrip`  
-> **Source of Truth:** `docs/release/store-listing-metadata.md` & GitHub Issue [#1685](https://github.com/pedrazamiguez/split-trip/issues/1685)  
-> **Standard:** British English (`en-GB`) per [#1691](https://github.com/pedrazamiguez/split-trip/issues/1691) & Castilian Spanish (`es-ES`)  
+> **Source of Truth:** `docs/release/store-listing-metadata.md` & GitHub Issues [#1685](https://github.com/pedrazamiguez/split-trip/issues/1685) / [#2252](https://github.com/pedrazamiguez/split-trip/issues/2252)  
+> **Standard:** 4 ASO-localized store listings: `en-GB` (Default), `en-US`, `es-ES`, and `es-419` (superseding [#1691](https://github.com/pedrazamiguez/split-trip/issues/1691) `en-GB`/`en-US` parity)  
 
 This document is the **Spec-Driven Development (SDD) Runbook** for human developer execution in the Google Play Console web dashboard. Every form, dropdown, radio button, and checkbox is specified deterministically below.
 
@@ -14,9 +14,10 @@ This document is the **Spec-Driven Development (SDD) Runbook** for human develop
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                   REPOSITORY ASSETS (Ready to Upload)                   │
 │                                                                         │
-│  - Text Copy: docs/release/assets/{en-GB, en-US, es-ES}/                │
+│  - Text Copy: docs/release/assets/{en-GB, en-US, es-ES, es-419}/        │
 │  - App Icon: docs/release/assets/icon.png (512x512 PNG)                 │
 │  - Feature Graphics: docs/release/assets/{en-GB, es-ES}/billboard_*.png │
+│    (en-US reuses en-GB graphics; es-419 reuses es-ES graphics)          │
 │  - Screenshots: docs/release/assets/{en-GB, es-ES}/phone_screenshot_*   │
 └───────────────────────────────────┬─────────────────────────────────────┘
                                     │ (Developer upload & entry)
@@ -36,8 +37,8 @@ This document is the **Spec-Driven Development (SDD) Runbook** for human develop
 | Field / Setting | Value to Enter / Select | Notes |
 | :--- | :--- | :--- |
 | **Tipo de aplicación (App / Game)** | **Aplicación** (App) | Financial & travel ledger |
-| **Categoría principal (Category)** | **Finanzas** (Finance) | Required |
-| **Etiquetas (Tags)** | `Viajes y guías locales` (Travel & Local), `Finanzas personales` (Personal Finance) | Max 5 tags |
+| **Categoría principal (Category)** | **Finanzas** (Finance) | Single app category supported by Google Play |
+| **Etiquetas (Tags)** | `Finanzas personales` (Personal finance), `Presupuestos` (Budgeting), `Control de gastos` (Expense tracking), `Viajes y guías locales` (Travel & local), `Contabilidad` (Accounting) | Up to 5 predefined tags from Play Console's picker |
 | **Dirección de correo electrónico** | `support@splittrip.eu` | Public developer contact |
 | **Número de teléfono** | *(Leave blank / optional)* | Not required |
 | **Sitio web (Website)** | `https://splittrip.eu` | Production domain |
@@ -164,7 +165,7 @@ Follow this exact mapping:
 
 ---
 
-## Phase 3: Ficha de Play Store predeterminada (Default Store Listing - English)
+## Phase 3: Ficha de Play Store predeterminada (Default Store Listing - `en-GB`)
 
 **Navigation:** *Presencia en Google Play Store > Ficha de Play Store principal* (Store presence > Main store listing)
 
@@ -174,13 +175,13 @@ Copy directly from repository files:
 - **Nombre de la aplicación (App Name) [max 30 chars]:**  
   File: `docs/release/assets/en-GB/title.txt`
   ```text
-  SplitTrip: Group Expenses
+  SplitTrip: Group Bill Splitter
   ```
 
 - **Descripción breve (Short Description) [max 80 chars]:**  
   File: `docs/release/assets/en-GB/short_description.txt`
   ```text
-  Split group & travel expenses offline, multi-currency. Fair debts, zero stress.
+  Split bills, shared & travel expenses offline. Multi-currency receipt scanner.
   ```
 
 - **Descripción completa (Full Description) [max 4,000 chars]:**  
@@ -212,12 +213,13 @@ Upload directly from repository:
 
 ---
 
-## Phase 4: Traducción de la ficha de Play Store (Spanish - `es-ES`)
+## Phase 4: Traducciones de la ficha de Play Store (`es-ES`, `en-US`, `es-419`)
 
-In the same Main store listing screen:
-1. Click **Gestionar traducciones > Añadir tu propia traducción** (Manage translations > Add your own translation) or switch the language dropdown to **Español (España) (`es-ES`)**.
-2. Select language: **Español (España) (es-ES)**.
-3. Enter text values from repository files:
+In the same Main store listing screen, configure each additional locale tab via **Gestionar traducciones > Añadir tu propia traducción** (Manage translations > Add your own translation) or by switching the language dropdown:
+
+### Phase 4A: Spanish - Spain (`es-ES`)
+1. Select or switch to **Español (España) (`es-ES`)**.
+2. Enter text values from repository files:
 
 - **Nombre de la aplicación:**  
   File: `docs/release/assets/es-ES/title.txt`
@@ -228,16 +230,68 @@ In the same Main store listing screen:
 - **Descripción breve:**  
   File: `docs/release/assets/es-ES/short_description.txt`
   ```text
-  Divide gastos en grupo y viajes sin conexión y multidivisa. Cuentas claras.
+  Divide gastos en grupo y viajes sin conexión. Multidivisa y escáner de tickets.
   ```
 
 - **Descripción completa:**  
   File: `docs/release/assets/es-ES/full_description.txt`  
   *(Open file and paste entire content)*
 
-4. Replace localized Spanish graphic assets inside the `es-ES` translation tab:
-   - **Gráfico de funciones (Feature Graphic - 1024x500):** upload `docs/release/assets/es-ES/billboard_es.png`
-   - **Capturas de pantalla del teléfono (Phone Screenshots - 1080x2160):** remove outdated Spanish captures and upload `docs/release/assets/es-ES/phone_screenshot_01_es.png` through `phone_screenshot_06_es.png` *(plus optional `phone_screenshot_07_es.png`)* in exact numerical order.
+3. Keep/upload localized Spanish graphic assets inside the `es-ES` translation tab:
+   - **Gráfico de funciones (Feature Graphic - 1024x500):** `docs/release/assets/es-ES/billboard_es.png`
+   - **Capturas de pantalla del teléfono (Phone Screenshots - 1080x2160):** `docs/release/assets/es-ES/phone_screenshot_01_es.png` through `phone_screenshot_06_es.png` *(plus optional `phone_screenshot_07_es.png`)* in exact numerical order.
+
+*Action:* Click **Guardar**.
+
+### Phase 4B: English - United States (`en-US`)
+1. Add or switch to **Inglés (Estados Unidos) (`en-US`)**.
+2. Enter text values from repository files:
+
+- **Nombre de la aplicación:**  
+  File: `docs/release/assets/en-US/title.txt`
+  ```text
+  SplitTrip: Group Bill Splitter
+  ```
+
+- **Descripción breve:**  
+  File: `docs/release/assets/en-US/short_description.txt`
+  ```text
+  Split bills, shared & travel expenses offline. Multi-currency receipt scanner.
+  ```
+
+- **Descripción completa:**  
+  File: `docs/release/assets/en-US/full_description.txt`  
+  *(Open file and paste entire content)*
+
+3. Graphic assets (reuse `en-GB` graphics initially if Play Console prompts or does not auto-inherit):
+   - **Gráfico de funciones (Feature Graphic - 1024x500):** `docs/release/assets/en-GB/billboard_en.png`
+   - **Capturas de pantalla del teléfono (Phone Screenshots - 1080x2160):** `docs/release/assets/en-GB/phone_screenshot_01_en.png` through `phone_screenshot_06_en.png` in exact numerical order.
+
+*Action:* Click **Guardar**.
+
+### Phase 4C: Spanish - Latin America (`es-419`)
+1. Add or switch to **Español (Latinoamérica) (`es-419`)**.
+2. Enter text values from repository files:
+
+- **Nombre de la aplicación:**  
+  File: `docs/release/assets/es-419/title.txt`
+  ```text
+  SplitTrip: Dividir cuentas
+  ```
+
+- **Descripción breve:**  
+  File: `docs/release/assets/es-419/short_description.txt`
+  ```text
+  Divide cuentas y gastos sin internet. Viajes, roomies, multidivisa y recibos.
+  ```
+
+- **Descripción completa:**  
+  File: `docs/release/assets/es-419/full_description.txt`  
+  *(Open file and paste entire content)*
+
+3. Graphic assets (reuse `es-ES` graphics initially if Play Console prompts or requires uploads):
+   - **Gráfico de funciones (Feature Graphic - 1024x500):** `docs/release/assets/es-ES/billboard_es.png`
+   - **Capturas de pantalla del teléfono (Phone Screenshots - 1080x2160):** `docs/release/assets/es-ES/phone_screenshot_01_es.png` through `phone_screenshot_06_es.png` in exact numerical order.
 
 *Action:* Click **Guardar**.
 
@@ -246,10 +300,10 @@ In the same Main store listing screen:
 ## Store Listing Refresh Procedure (Post-Launch Updates)
 
 Whenever store copy or screenshots are updated after initial launch:
-1. Run `python3 scripts/validate_store_listing.py` locally to verify zero emojis, zero em-dashes, character limits, `en-GB`/`en-US` parity, and valid PNG screenshots.
-2. Update both the **Default Listing (`en-GB`)** (and `en-US` if present) and the **Spanish Translation (`es-ES`)** in *Main store listing*, saving each tab separately.
+1. Run `python3 scripts/validate_store_listing.py` locally to verify zero emojis, zero em-dashes, character limits, 4-locale markdown sync (`en-GB`, `en-US`, `es-ES`, `es-419`), and valid PNG screenshots.
+2. Update all four locale tabs in *Main store listing* (**`en-GB` Default**, **`en-US`**, **`es-ES`**, and **`es-419`**), saving each tab separately.
 3. Open **Descripción general de la publicación** (*Publishing overview*) and click **Enviar cambios a revisión** (*Send changes for review*).
-4. If **Managed Publishing** is enabled, publish the approved changes once Google Play review completes, then spot-check the live Play Store page in both English and Spanish.
+4. If **Managed Publishing** is enabled, publish the approved changes once Google Play review completes, then spot-check the live Play Store page across `gl=GB&hl=en_GB`, `gl=US&hl=en_US`, `gl=ES&hl=es_ES`, and `gl=MX&hl=es_419`.
 
 ---
 
@@ -268,10 +322,11 @@ To generate the production-signed `.aab` for the first upload:
 ## Phase 5: Verification Checklist Before Release Submission
 
 - [ ] All mandatory compliance declarations in *Contenido de la aplicación* marked with green checkmarks.
-- [ ] English (`en-GB`/`en-US`) store listing title, short description, and full description saved.
-- [ ] Spanish (`es-ES`) store listing title, short description, and full description saved.
-- [ ] App icon (512x512) and feature graphic (1024x500) uploaded and validated.
-- [ ] Phone screenshots (minimum 4, recommended 6) uploaded.
+- [ ] Category set to `Finance` with up to 5 Play Store Tags configured under *Store settings*.
+- [ ] English (`en-GB` default and `en-US`) store listing title, short description, and full description saved.
+- [ ] Spanish (`es-ES` and `es-419`) store listing title, short description, and full description saved.
+- [ ] App icon (512x512) and feature graphics (1024x500) uploaded and validated.
+- [ ] Phone screenshots (minimum 4, recommended 6) uploaded (`en-US` reusing `en-GB`, `es-419` reusing `es-ES`).
 - [ ] Privacy policy link `https://splittrip.eu/privacy-policy.html` active and accessible.
 - [ ] Data deletion request URL verified in Data Safety form.
 - [ ] Content rating approved (PEGI 3 / ESRB Everyone).

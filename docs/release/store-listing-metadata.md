@@ -12,10 +12,10 @@
 | Field | Production Value | Guidelines / Notes |
 | :--- | :--- | :--- |
 | **Package Name** | `es.pedrazamiguez.splittrip` | Defined in `:app/build.gradle.kts` |
-| **Primary Category** | `Finance` | Financial management, group expense splitting |
-| **Secondary Category** | `Travel & Local` | Vacation budget planning, multi-currency trips |
-| **Default Language** | English (`en-GB`) | European English baseline locale |
-| **Additional Languages** | Spanish (`es-ES`) | European Castilian Spanish (Tone of Voice compliant) |
+| **Category** | `Finance` | Single app category supported by Google Play (financial management, group expense splitting) |
+| **Google Play Tags (Max 5)** | `Personal finance`, `Budgeting`, `Expense tracking`, `Travel & local`, `Accounting` | Selected from Google Play Console's predefined tag picker under `Finance` |
+| **Default Language** | `English (en-GB)` | United Kingdom baseline / default store listing |
+| **Additional Languages** | `English (en-US)`, `Spanish (es-ES)`, `Spanish - Latin America (es-419)` | Four ASO-localized store listings (supersedes #1691 byte-identical English store-listing parity) |
 | **Content Rating** | PEGI 3 / ESRB Everyone | Contains ads (Free tier). No offensive content, violence, or gambling |
 | **Target Audience** | 18+ (General Audience) | Everyday groups, couples, flatmates, families, and travellers |
 | **Privacy Policy URL** | `https://splittrip.eu/privacy-policy.html` | Public web-accessible URL |
@@ -24,104 +24,223 @@
 
 ---
 
-## 2. English Store Listing (`en-GB` / `en-US`)
+## 2. English - United Kingdom Store Listing (`en-GB`, Default Locale)
 
 > [!NOTE]
-> Per [#1691](https://github.com/pedrazamiguez/split-trip/issues/1691), all English copy is standardised to British English (`en-GB`) to align with SplitTrip's primary European market (everyday shared groups and travellers) and `splittrip.eu` identity. Both `en-GB` and `en-US` listings use this unified copy.
+> Per [#2252](https://github.com/pedrazamiguez/split-trip/issues/2252) (superseding [#1691](https://github.com/pedrazamiguez/split-trip/issues/1691) store-listing parity), `en-GB` targets UK and European English search intent (*flatmates*, *flatshares*, *holidays*, *direct debits*, *penny*) while aligning with SplitTrip's `splittrip.eu` identity and `res/values/strings.xml`.
 
-### App Title (25 / 30 characters)
+### App Title (30 / 30 characters)
 ```text
-SplitTrip: Group Expenses
+SplitTrip: Group Bill Splitter
 ```
 
-### Short Description (79 / 80 characters)
+### Short Description (78 / 80 characters)
 ```text
-Split group & travel expenses offline, multi-currency. Fair debts, zero stress.
+Split bills, shared & travel expenses offline. Multi-currency receipt scanner.
 ```
 
-### Full Description (3,079 / 4,000 characters)
+### Full Description (3,532 / 4,000 characters)
 ```text
-Sharing expenses with friends, flatmates, your partner, or family should be about enjoying time together, not doing accounting gymnastics in messy spreadsheets. SplitTrip is the modern, offline-first group expense manager built for everyday shared life and travellers who cross borders.
+Split bills and track shared expenses with friends, flatmates, your partner, or family without messy spreadsheets. SplitTrip is a fast, offline-first group expense tracker and bill splitter built for everyday shared living and multi-currency travel.
 
-Whether you are splitting household bills with flatmates, managing a couple's monthly budget, planning a weekend getaway, or backpacking across continents, SplitTrip handles complex currencies, group pockets, and debt settlements effortlessly.
+Whether you are splitting household bills and direct debits in a flatshare, managing a couple's monthly budget, organising a weekend getaway, or travelling across continents, SplitTrip calculates who owes whom and simplifies every settlement automatically.
 
-TRUE OFFLINE-FIRST ARCHITECTURE
-Log expenses anywhere: at a restaurant, at the supermarket, on a flight, or in remote areas with zero mobile reception. SplitTrip writes all transactions instantly to your local device database. When internet connection is restored, background synchronisation reconciles changes across your entire group automatically.
+IDEAL FOR EVERY SHARED GROUP
+- Flatshares and household bills: split rent, utilities, groceries, and recurring direct debits fairly.
+- Couples and families: track everyday shared budgets and group members into subunits for proportional splits.
+- Group travel and holidays: log travel expenses in 150+ currencies with live exchange rates, even without internet.
+- Dinners, nights out, and events: scan receipts and assign individual items in seconds.
 
-MULTI-CURRENCY & REAL-TIME EXCHANGE RATES
-Spend in Japanese Yen, pay back in Euros, or split in US Dollars. SplitTrip supports 150+ global currencies with live exchange rates and captures immutable rate snapshots at the moment of each transaction so past calculations never shift unexpectedly.
+WORKS COMPLETELY OFFLINE
+Add shared expenses anywhere: at a restaurant, in the supermarket, on a flight, or in remote areas with zero mobile reception. SplitTrip writes every entry instantly to your local device database and runs automatic background synchronisation across your group as soon as you are back online.
 
-SETTLEMENT CONSENSUS ("YOUR POSITION")
-Eliminate awkwardness when settling up. SplitTrip simplifies tangled balances into the fewest possible transactions. Propose settlements directly within the app, review pending payments, request a review if something looks off, and track mutual confirmation in real time.
+MULTI-CURRENCY EXPENSE TRACKER (150+ CURRENCIES)
+Pay in Japanese Yen, split in British Pounds, and settle up in Euros. SplitTrip supports over 150 global currencies with live exchange rates and captures an immutable rate snapshot on every transaction so past balances never shift unexpectedly.
 
-GROUP POCKETS & FIFO CASH TRANCHES
-Keep shared virtual group funds separate from physical cash in hand. Track contributions into the group pocket and log cash withdrawals with First-In, First-Out (FIFO) currency tracking to ensure exact multi-currency precision down to the cent.
+SMART AI RECEIPT SCANNER (ON-DEVICE)
+Snap a photo or select a PDF of a restaurant, grocery, or taxi receipt on compatible devices. SplitTrip uses on-device AI to extract the total, currency, and line items automatically, letting you assign individual dishes or shared extras to group members in seconds. Includes a monthly Free allowance, with higher limits on SplitTrip Pro.
 
-SUBUNITS FOR COUPLES & FAMILIES
-Sharing expenses as a couple or family within a larger group? Create subunits to aggregate balances or split bills proportionally between units without tedious manual recalculations.
+CLEAR SETTLEMENTS ("YOUR POSITION")
+Take the awkwardness out of settling up. SplitTrip simplifies tangled group balances into the fewest possible transfers. Propose settlements directly in the app, review pending payments, request a review if something looks off, and confirm payments mutually in real time.
 
-SPENDING INSIGHTS & LEDGER EXPORTS
-Understand where your shared budget goes with interactive category breakdowns, daily spending pace, and per-member charts. Export clean PDF summaries on Free, or unlock unlimited itemised PDF and CSV ledger exports with SplitTrip Pro.
+SHARED GROUP POCKET & CASH TRACKING
+Manage a shared group fund or travel kitty separately from physical cash in hand. Track contributions to the group pocket and log cash withdrawals with First-In, First-Out (FIFO) currency tracking for exact multi-currency precision down to the penny.
 
-SMART ON-DEVICE RECEIPT SCANNING
-Snap a photo or select a PDF of your dining, grocery, or taxi receipt on compatible devices. SplitTrip uses on-device AI to extract the total, currency, and line items automatically, letting you assign specific items or add-ons to group members in seconds. Includes a monthly Free allowance, with higher limits on SplitTrip Pro.
+FLEXIBLE SPLITS & SUBUNITS FOR COUPLES
+Split bills equally, by exact amounts, by percentages, or by shares. Travelling or sharing a home as a couple or family inside a larger group? Create subunits to aggregate balances and split costs proportionally without manual recalculations.
 
-AD-FREE WITH PRO & PRIVACY-FIRST
-Your financial data belongs to you. No bank linking or credit cards required. SplitTrip is a dedicated shared-expense ledger: we never access your personal bank accounts or process money transfers. SplitTrip Pro offers an entirely ad-free experience alongside expanded limits, while the Free tier includes non-intrusive banner and occasional interstitial ads. SplitTrip never sells your transaction history to data brokers.
+SPENDING INSIGHTS, FILTERS & PDF / CSV EXPORTS
+See where your shared budget goes with interactive category charts, daily spending pace, per-member breakdowns, and smart filters by payment method or status. Export clean PDF summaries on Free, or unlock unlimited itemised PDF and CSV ledger exports with SplitTrip Pro.
+
+PRIVACY-FIRST & AD-FREE WITH PRO
+Your financial data belongs to you. No bank linking or credit cards required. SplitTrip is an independent shared-expense ledger: we never access your bank accounts, process money transfers, or sell your transaction history. SplitTrip Pro offers an entirely ad-free experience alongside expanded limits, while the Free tier includes non-intrusive ads.
 ```
-
 
 ---
 
-## 3. Spanish Store Listing (`es-ES`)
+## 3. English - United States Store Listing (`en-US`)
 
 > [!NOTE]
-> All Spanish copy follows SplitTrip's **Tone of Voice & Verbal Identity Guide** (`docs/design-system/tone-of-voice.md`) and **Ubiquitous Language** standards: adult elegance, conversational warmth, and precise shared-expense terminology (*Pocket del grupo*, *Acuerdo de pago*, *Aportación*, *Retirada de efectivo*, *Reparto*).
+> `en-US` targets US English search queries (*bill splitter*, *roommates*, *vacations*, *recurring bills*, *cent*) under the [Google Play Store ASO Metadata Exception](../design-system/tone-of-voice.md#google-play-store-aso-metadata-exception) and initially reuses `en-GB` graphic assets.
+
+### App Title (30 / 30 characters)
+```text
+SplitTrip: Group Bill Splitter
+```
+
+### Short Description (78 / 80 characters)
+```text
+Split bills, shared & travel expenses offline. Multi-currency receipt scanner.
+```
+
+### Full Description (3,499 / 4,000 characters)
+```text
+Split bills and track shared expenses with friends, roommates, your partner, or family without messy spreadsheets. SplitTrip is a fast, offline-first group expense tracker and bill splitter built for everyday shared living and multi-currency travel.
+
+Whether you are splitting rent and recurring bills with roommates, managing a couple's monthly budget, organizing a weekend getaway, or traveling across continents, SplitTrip calculates who owes whom and simplifies every settlement automatically.
+
+IDEAL FOR EVERY SHARED GROUP
+- Roommates and shared apartments: split rent, utilities, groceries, and recurring bills fairly.
+- Couples and families: track everyday shared budgets and group members into subunits for proportional splits.
+- Group travel and vacations: log travel expenses in 150+ currencies with live exchange rates, even without internet.
+- Dinners, nights out, and events: scan receipts and assign individual items in seconds.
+
+WORKS COMPLETELY OFFLINE
+Add shared expenses anywhere: at a restaurant, at the grocery store, on a flight, or in remote areas with zero cell reception. SplitTrip writes every entry instantly to your local device database and runs automatic background synchronization across your group as soon as you are back online.
+
+MULTI-CURRENCY EXPENSE TRACKER (150+ CURRENCIES)
+Pay in Japanese Yen, split in Euros, and settle up in US Dollars. SplitTrip supports over 150 global currencies with live exchange rates and captures an immutable rate snapshot on every transaction so past balances never shift unexpectedly.
+
+SMART AI RECEIPT SCANNER (ON-DEVICE)
+Snap a photo or select a PDF of a restaurant, grocery, or rideshare receipt on compatible devices. SplitTrip uses on-device AI to extract the total, currency, and line items automatically, letting you assign individual dishes or shared extras to group members in seconds. Includes a monthly Free allowance, with higher limits on SplitTrip Pro.
+
+CLEAR SETTLEMENTS ("YOUR POSITION")
+Take the awkwardness out of settling up. SplitTrip simplifies tangled group balances into the fewest possible transfers. Propose settlements directly in the app, review pending payments, request a review if something looks off, and confirm payments mutually in real time.
+
+SHARED GROUP POCKET & CASH TRACKING
+Manage a shared group fund separately from physical cash on hand. Track contributions to the group pocket and log cash withdrawals with First-In, First-Out (FIFO) currency tracking for exact multi-currency precision down to the cent.
+
+FLEXIBLE SPLITS & SUBUNITS FOR COUPLES
+Split bills equally, by exact amounts, by percentages, or by shares. Traveling or sharing a home as a couple or family inside a larger group? Create subunits to aggregate balances and split costs proportionally without manual recalculations.
+
+SPENDING INSIGHTS, FILTERS & PDF / CSV EXPORTS
+See where your shared budget goes with interactive category charts, daily spending pace, per-member breakdowns, and smart filters by payment method or status. Export clean PDF summaries on Free, or unlock unlimited itemized PDF and CSV ledger exports with SplitTrip Pro.
+
+PRIVACY-FIRST & AD-FREE WITH PRO
+Your financial data belongs to you. No bank linking or credit cards required. SplitTrip is an independent shared-expense ledger: we never access your bank accounts, process money transfers, or sell your transaction history. SplitTrip Pro offers an entirely ad-free experience alongside expanded limits, while the Free tier includes non-intrusive ads.
+```
+
+---
+
+## 4. Spanish - Spain Store Listing (`es-ES`)
+
+> [!NOTE]
+> Applies the documented Play Store ASO exception in [`docs/design-system/tone-of-voice.md`](../design-system/tone-of-voice.md#google-play-store-aso-metadata-exception) (using *tickets* and *bote común* for Spanish search discoverability alongside branded in-app terminology *pocket del grupo*, *tu posición*, and *acuerdos de pago*).
 
 ### App Title (29 / 30 characters)
 ```text
 SplitTrip: Gastos compartidos
 ```
 
-### Short Description (75 / 80 characters)
+### Short Description (79 / 80 characters)
 ```text
-Divide gastos en grupo y viajes sin conexión y multidivisa. Cuentas claras.
+Divide gastos en grupo y viajes sin conexión. Multidivisa y escáner de tickets.
 ```
 
-### Full Description (3,375 / 4,000 characters)
+### Full Description (3,701 / 4,000 characters)
 ```text
-Compartir gastos con amigos, en pareja, en piso compartido o en familia consiste en disfrutar juntos, no en pelear con hojas de cálculo ni acumular recibos arrugados. SplitTrip es el gestor inteligente de gastos compartidos pensado para grupos del día a día y viajeros que cruzan fronteras.
+Divide y reparte gastos compartidos con amigos, en pareja, en piso compartido o en familia sin pelear con hojas de cálculo ni acumular recibos. SplitTrip es una app para dividir gastos en grupo que funciona sin conexión, pensada tanto para la convivencia diaria como para viajes en varias divisas.
 
-Tanto si repartes facturas de casa con compañeros de piso, gestionas el presupuesto en pareja, organizas una escapada de fin de semana o recorres varios países, SplitTrip resuelve los cambios de moneda, los pockets del grupo y los acuerdos de pago con total claridad y elegancia.
+Tanto si repartes facturas y domiciliaciones con compañeros de piso, gestionas el presupuesto en pareja, organizas una cena o recorres varios países, SplitTrip calcula automáticamente quién debe a quién y resuelve los acuerdos de pago con claridad.
 
-FUNCIONAMIENTO REAL SIN CONEXIÓN (OFFLINE-FIRST)
-Añade gastos en cualquier lugar: en un restaurante, en el supermercado, en un vuelo o en zonas de montaña sin cobertura. SplitTrip registra todas las transacciones de forma instantánea en la base de datos local de tu móvil. En cuanto recuperes la conexión, la sincronización en segundo plano actualiza los datos del grupo de forma automática y transparente.
+IDEAL PARA TODO TIPO DE GRUPOS
+- Piso compartido y hogar: reparte alquiler, suministros, compras del supermercado y recibos o domiciliaciones recurrentes.
+- Parejas y familias: lleva un presupuesto compartido y agrupa miembros en subunidades para hacer repartos proporcionales.
+- Viajes y escapadas: registra gastos de viaje en más de 150 divisas con cambio oficial, incluso sin internet.
+- Cenas, planes y eventos: escanea tickets y asigna consumiciones individuales en segundos.
 
-MULTIDIVISA Y TIPOS DE CAMBIO OFICIALES
-Paga en yenes, aporta en dólares o acuerda pagos en euros. Compatible con más de 150 divisas internacionales con tipos de cambio actualizados. SplitTrip almacena una instantánea inmutable del cambio oficial en cada gasto para que las cuentas nunca varíen con el tiempo.
+FUNCIONA SIN CONEXIÓN (SIN INTERNET)
+Añade gastos compartidos en cualquier lugar: en un restaurante, en el supermercado, en un vuelo o en zonas de montaña sin cobertura. SplitTrip registra cada gasto al instante en la base de datos local de tu móvil y sincroniza el grupo automáticamente en segundo plano en cuanto recuperas la conexión.
+
+GASTOS MULTIDIVISA EN MÁS DE 150 MONEDAS
+Paga en yenes, aporta en dólares o acuerda pagos en euros. Compatible con más de 150 divisas internacionales con tipos de cambio oficiales actualizados. SplitTrip almacena una instantánea inmutable del cambio en cada transacción para que las cuentas nunca varíen con el tiempo.
+
+ESCÁNER DE TICKETS CON IA EN EL DISPOSITIVO
+Fotografía o selecciona el PDF de un ticket o recibo de supermercado, restaurante o transporte en dispositivos compatibles. SplitTrip utiliza IA en el dispositivo para detectar importe total, divisa y conceptos automáticamente, permitiéndote asignar extras o consumiciones individuales en segundos. Incluye un cupo mensual gratuito y límites ampliados con SplitTrip Pro.
 
 ACUERDOS DE PAGO Y CONSENSO ("TU POSICIÓN")
-Olvídate de las tensiones al ajustar cuentas. SplitTrip simplifica las deudas cruzadas para saldarlas con el menor número de transferencias posible. Propón acuerdos de pago, revisa transferencias pendientes, pide revisión si algo no cuadra y confirma recepciones con un sistema de consenso claro y transparente.
+Olvídate de las tensiones al ajustar cuentas. SplitTrip simplifica las deudas cruzadas para saldarlas con el menor número de transferencias posible. Propón acuerdos de pago, revisa transferencias pendientes, pide revisión si algo no cuadra y confirma recepciones con consenso mutuo.
 
-POCKET DEL GRUPO Y RETIRADAS DE EFECTIVO
-Gestiona el fondo virtual compartido separado del dinero físico. Registra aportaciones al pocket del grupo y retiradas de efectivo con trazabilidad FIFO de divisas, garantizando precisión exacta hasta el último céntimo.
+POCKET DEL GRUPO, BOTE COMÚN Y EFECTIVO
+Gestiona el fondo común compartido separado del dinero físico. Registra aportaciones al pocket del grupo y retiradas de efectivo con trazabilidad FIFO de divisas, garantizando precisión exacta hasta el último céntimo.
 
-SUBUNIDADES PARA PAREJAS Y FAMILIAS
-¿Compartes gastos en pareja o en familia dentro de un grupo grande? Agrupa miembros en subunidades para repartir costes de forma conjunta o proporcional sin necesidad de hacer cálculos manuales.
+REPARTOS FLEXIBLES Y SUBUNIDADES
+Reparte gastos a partes iguales, por importes exactos, por porcentajes o por cuotas. Si compartes gastos en pareja o en familia dentro de un grupo grande, crea subunidades para agrupar balances y calcular el reparto sin cuentas manuales.
 
-ANÁLISIS DE GASTOS Y EXPORTACIÓN DE INFORMES
-Descubre en qué se va el presupuesto compartido con gráficos interactivos por categoría, ritmo diario de gasto y desglose por participante. Exporta resúmenes en PDF con el plan gratuito o desbloquea informes completos en PDF y CSV con SplitTrip Pro.
+ANÁLISIS DE GASTOS, FILTROS Y EXPORTACIÓN A PDF Y CSV
+Descubre en qué se va el presupuesto compartido con gráficos por categoría, ritmo diario de gasto, desglose por participante y filtros por método de pago o estado. Exporta resúmenes en PDF con el plan gratuito o desbloquea informes completos en PDF y CSV con SplitTrip Pro.
 
-ESCANEO INTELIGENTE DE TIQUES EN EL DISPOSITIVO
-Fotografía o selecciona el PDF de un tique de supermercado, cena o transporte en dispositivos compatibles. SplitTrip utiliza IA en el dispositivo para detectar importes, divisa y conceptos automáticamente, permitiéndote asignar extras o consumiciones individuales en segundos. Incluye un cupo mensual gratuito y límites ampliados con SplitTrip Pro.
-
-SIN PUBLICIDAD CON PRO Y MÁXIMA PRIVACIDAD
-Tus datos financieros son únicamente tuyos. Sin necesidad de vincular cuentas bancarias ni tarjetas de crédito. SplitTrip es un registro de gastos compartidos independiente: nunca accedemos a tus cuentas bancarias personales ni gestionamos transferencias monetarias. SplitTrip Pro elimina por completo la publicidad y amplía los límites, mientras que la versión gratuita incluye banners y anuncios intersticiales puntuales y no intrusivos. SplitTrip jamás comercializa tus registros financieros.
+MÁXIMA PRIVACIDAD Y SIN PUBLICIDAD CON PRO
+Tus datos financieros son únicamente tuyos, sin vincular cuentas bancarias ni tarjetas. SplitTrip es un registro independiente de gastos compartidos: nunca accedemos a tu banco, no gestionamos transferencias ni comercializamos tus datos. SplitTrip Pro elimina por completo la publicidad y amplía los límites; la versión gratuita se sostiene con anuncios discretos.
 ```
 
 ---
 
-## 4. Google Play Data Safety Declarations
+## 5. Spanish - Latin America Store Listing (`es-419`)
+
+> [!NOTE]
+> `es-419` targets Latin American Spanish search intent (*dividir cuentas*, *roomies*, *pagos recurrentes*, *recibos y boletas*, *fondo común*, *centavo*, *celular*) under the [Google Play Store ASO Metadata Exception](../design-system/tone-of-voice.md#google-play-store-aso-metadata-exception) and initially reuses `es-ES` graphic assets.
+
+### App Title (26 / 30 characters)
+```text
+SplitTrip: Dividir cuentas
+```
+
+### Short Description (77 / 80 characters)
+```text
+Divide cuentas y gastos sin internet. Viajes, roomies, multidivisa y recibos.
+```
+
+### Full Description (3,724 / 4,000 characters)
+```text
+Divide cuentas y organiza gastos compartidos con amigos, roomies, tu pareja o tu familia sin pelear con hojas de cálculo ni acumular comprobantes. SplitTrip es una app para dividir gastos en grupo que funciona sin internet, pensada tanto para la convivencia diaria como para viajes en varias monedas.
+
+Ya sea que dividas la renta y los pagos recurrentes con tus roomies, lleves el presupuesto en pareja, organices una cena o viajes por varios países, SplitTrip calcula automáticamente quién le debe a quién y resuelve los acuerdos de pago con total claridad.
+
+IDEAL PARA TODO TIPO DE GRUPOS
+- Roomies y hogar compartido: divide renta, servicios, compras del supermercado y pagos recurrentes de forma justa.
+- Parejas y familias: lleva un presupuesto compartido y agrupa integrantes en subunidades para hacer repartos proporcionales.
+- Viajes y escapadas: registra gastos de viaje en más de 150 monedas con tipo de cambio oficial, incluso sin internet.
+- Cenas, salidas y eventos: escanea recibos o boletas y asigna consumos individuales en segundos.
+
+FUNCIONA SIN CONEXIÓN A INTERNET
+Agrega gastos compartidos en cualquier lugar: en un restaurante, en el supermercado, en un vuelo o en zonas sin señal. SplitTrip guarda cada registro al instante en la base de datos local de tu celular y sincroniza el grupo automáticamente en segundo plano en cuanto recuperas la conexión.
+
+GASTOS MULTIDIVISA EN MÁS DE 150 MONEDAS
+Paga en yenes, aporta en euros o liquida en dólares o en tu moneda local. Compatible con más de 150 divisas internacionales con tipos de cambio actualizados. SplitTrip guarda una instantánea inmutable del cambio en cada gasto para que las cuentas nunca se alteren con el tiempo.
+
+ESCÁNER DE RECIBOS Y BOLETAS CON IA EN EL DISPOSITIVO
+Toma una foto o selecciona el PDF de un recibo, boleta o factura de restaurante, supermercado o transporte en dispositivos compatibles. SplitTrip usa IA en el dispositivo para detectar monto total, moneda y conceptos automáticamente, permitiéndote asignar extras o consumos individuales en segundos. Incluye un límite mensual gratuito y límites ampliados con SplitTrip Pro.
+
+ACUERDOS DE PAGO Y CONSENSO ("TU POSICIÓN")
+Olvídate de las incomodidades al ajustar cuentas. SplitTrip simplifica las deudas cruzadas para liquidarlas con el menor número de transferencias posible. Propón acuerdos de pago, revisa transferencias pendientes, solicita revisión si algo no cuadra y confirma pagos con consenso mutuo.
+
+POCKET DEL GRUPO, FONDO COMÚN Y EFECTIVO
+Administra la caja o fondo común compartido por separado del dinero en efectivo. Registra aportes al pocket del grupo y retiros de efectivo con trazabilidad FIFO de divisas, garantizando precisión exacta hasta el último centavo.
+
+REPARTOS FLEXIBLES Y SUBUNIDADES
+Divide cuentas en partes iguales, por montos exactos, por porcentajes o por cuotas. Si compartes gastos en pareja o en familia dentro de un grupo más grande, crea subunidades para agrupar balances y calcular el reparto sin cuentas manuales.
+
+ANÁLISIS DE GASTOS, FILTROS Y EXPORTACIÓN A PDF Y CSV
+Descubre en qué se va el presupuesto compartido con gráficos por categoría, ritmo diario de gasto, desglose por integrante y filtros por método de pago o estado. Exporta resúmenes en PDF con el plan gratuito o desbloquea reportes completos en PDF y CSV con SplitTrip Pro.
+
+MÁXIMA PRIVACIDAD Y SIN ANUNCIOS CON PRO
+Tus datos financieros son únicamente tuyos, sin vincular cuentas bancarias ni tarjetas. SplitTrip es un registro independiente de gastos compartidos: nunca accedemos a tu banco, no procesamos transferencias ni vendemos tu información. SplitTrip Pro elimina por completo la publicidad y amplía los límites; la versión gratuita incluye anuncios discretos.
+```
+
+---
+
+## 6. Google Play Data Safety Declarations
 
 Every declaration below directly maps to Google Play Console's Data Safety questionnaire requirements, verified against our codebase architecture (Room local database, Firebase Auth, Cloud Firestore, Firebase Storage, Firebase Crashlytics):
 
@@ -148,7 +267,7 @@ Every declaration below directly maps to Google Play Console's Data Safety quest
 
 ---
 
-## 5. Graphic Assets & Screenshots Specification
+## 7. Graphic Assets & Screenshots Specification
 
 ### Core Store Assets
 
@@ -161,7 +280,7 @@ Every declaration below directly maps to Google Play Console's Data Safety quest
 
 ### Phone Screenshots Checklist (1080 x 2160 px PNG, 1:2 Portrait Aspect Ratio)
 
-A minimum of 4 and maximum of 8 screenshots are required per locale (`docs/release/assets/en-GB/phone_screenshot_01_en.png`..`06_en.png` and `docs/release/assets/es-ES/phone_screenshot_01_es.png`..`06_es.png`, plus optional `07_en.png` / `07_es.png`). All posters MUST show the current Horizon Narrative UI, mixed everyday + travel sample data, and zero emojis:
+A minimum of 4 and maximum of 8 screenshots are required per locale (`docs/release/assets/en-GB/phone_screenshot_01_en.png`..`06_en.png` and `docs/release/assets/es-ES/phone_screenshot_01_es.png`..`06_es.png`, plus optional `07_en.png` / `07_es.png`). `en-US` initially reuses `en-GB` screenshots and feature graphic, and `es-419` initially reuses `es-ES` screenshots and feature graphic. All posters MUST show the current Horizon Narrative UI, mixed everyday + travel sample data, and zero emojis:
 
 | Slot | File (`en-GB` / `es-ES`) | Screen & Sample Data | EN Headline & Subheadline | ES Headline & Subheadline |
 | :---: | :--- | :--- | :--- | :--- |
