@@ -9,6 +9,7 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
 import es.pedrazamiguez.splittrip.core.common.extensions.toLocalDateTimeUtc
 import es.pedrazamiguez.splittrip.core.common.provider.LocaleProvider
+import es.pedrazamiguez.splittrip.core.logging.LogTag
 import es.pedrazamiguez.splittrip.core.performance.PerformanceMonitor
 import es.pedrazamiguez.splittrip.core.performance.PerformanceTraces
 import es.pedrazamiguez.splittrip.data.firebase.auth.mapper.mapAuthFailure
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 @Suppress("TooManyFunctions")
 class AuthenticationServiceImpl(
@@ -167,8 +169,8 @@ class AuthenticationServiceImpl(
 
     override suspend fun signInWithGoogle(idToken: String): Result<User> = runCatching {
         performanceMonitor.traceAsync(PerformanceTraces.AUTH_SIGN_IN_GOOGLE) {
-            val googleEmail = extractEmailFromIdToken(idToken)?.trim()?.lowercase()
-            val canonicalEmail = googleEmail?.let { User.canonicalizeEmail(it) }
+            val googleEmail = extractEmailFromIdToken(idToken)?.let(User::normalizeEmail)
+            val canonicalEmail = googleEmail?.let(User::canonicalizeEmail)
 
             checkPreSignInGoogleCollision(canonicalEmail, googleEmail, idToken)
 
@@ -178,12 +180,22 @@ class AuthenticationServiceImpl(
                 val firebaseUser = authResult.user
                     ?: error("Google sign-in succeeded but Firebase user is null")
 
-                val isNewUser = authResult.additionalUserInfo?.isNewUser == true
-                checkPostSignInGoogleCollision(canonicalEmail, firebaseUser, isNewUser, idToken)
-
                 val resolvedEmail = resolveFirebaseUserEmail(firebaseUser)?.let(User::normalizeEmail)
                     ?: googleEmail
                     ?: ""
+                val postSignInCanonicalEmail = resolvedEmail
+                    .takeIf(String::isNotBlank)
+                    ?.let(User::canonicalizeEmail)
+                    ?: canonicalEmail
+
+                val isNewUser = authResult.additionalUserInfo?.isNewUser == true
+                checkPostSignInGoogleCollision(
+                    canonicalEmail = postSignInCanonicalEmail,
+                    resolvedEmail = resolvedEmail,
+                    firebaseUser = firebaseUser,
+                    isNewUser = isNewUser,
+                    idToken = idToken
+                )
 
                 val user = User(
                     userId = firebaseUser.uid,
@@ -330,11 +342,14 @@ class AuthenticationServiceImpl(
 
     private suspend fun checkPostSignInGoogleCollision(
         canonicalEmail: String?,
+        resolvedEmail: String,
         firebaseUser: FirebaseUser,
         isNewUser: Boolean,
         idToken: String
     ) {
-        if (canonicalEmail == null) return
+        // Firebase Auth enforces exact-email uniqueness; a separate Firestore doc for the exact same
+        // email after signInWithCredential() can only be an orphaned document, not a live Auth account.
+        if (canonicalEmail == null || canonicalEmail == resolvedEmail) return
         val registeredCollisions = cloudUserDataSource.searchUsersByEmail(
             canonicalEmail,
             excludeUserId = firebaseUser.uid
@@ -342,6 +357,12 @@ class AuthenticationServiceImpl(
         if (registeredCollisions.isEmpty()) return
 
         val collisionUser = registeredCollisions.first()
+        Timber.tag(LogTag.SERVICE).w(
+            "Rolling back Google sign-in due to canonical email collision " +
+                "(isNewUser=%s, registeredCollisionCount=%d)",
+            isNewUser,
+            registeredCollisions.size
+        )
         if (!isNewUser) {
             runCatching { cloudUserDataSource.deleteUser(firebaseUser.uid) }
         }
