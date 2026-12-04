@@ -4,6 +4,9 @@
 [![Static Analysis](https://github.com/pedrazamiguez/split-trip/actions/workflows/static-analysis.yml/badge.svg)](https://github.com/pedrazamiguez/split-trip/actions/workflows/static-analysis.yml)
 [![Coverage & Architecture](https://github.com/pedrazamiguez/split-trip/actions/workflows/coverage-and-architecture.yml/badge.svg)](https://github.com/pedrazamiguez/split-trip/actions/workflows/coverage-and-architecture.yml)
 
+> [!NOTE]
+> **Source-Available, Proprietary Repository:** SplitTrip is published on GitHub for architecture reference and portfolio visibility only. It is not open-source software and is not available for cloning, self-hosting, redistribution, or external contributions. See [LICENSE](LICENSE) for full terms.
+
 ## Overview
 
 **SplitTrip** is a modular Android application built as a reliable shared-group companion for everyday life and multi-currency trips abroad. Whether you are a couple, flatmates, a household, a family, or a group of friends, it helps you organise shared expenses, track group pockets, calculate member positions, and synchronise data across devices.
@@ -53,69 +56,15 @@ The app follows a strict **Multi-Module** architecture to ensure separation of c
 * **`build-logic/`**: Gradle convention plugins shared across modules.
 * **`functions/`**: Firebase Cloud Functions (including scheduled Open Exchange Rates synchronisation in `functions/src/triggers/scheduled/syncExchangeRates.ts`).
 
-## 🚀 Setup Instructions
+## 🧪 Testing & Quality Gates
 
-### Prerequisites
+SplitTrip enforces automated quality gates across unit tests, instrumentation tests, architectural rules, static analysis, and coverage in CI (see the workflow badges above):
 
-* Android Studio Ladybug or newer.
-* JDK 21.
-* A Firebase Project with Authentication and Firestore enabled.
-
-### Steps
-
-1. **Clone the Repository**:
-
-```bash
-git clone https://github.com/pedrazamiguez/split-trip.git
-cd split-trip
-```
-
-2. **Run the bootstrap script** (installs git hooks, scaffolds `local.properties`, and checks prerequisites):
-
-```bash
-make setup
-```
-
-> Run `make help` to see all available targets.
-
-3. **Firebase Configuration**:
-
-* Go to the [Firebase Console](https://console.firebase.google.com).
-* Create a project and add an Android app (package: `es.pedrazamiguez.splittrip`).
-* Download `google-services.json` and place it in the `app/` directory.
-
-> Open Exchange Rates integration runs server-side via Firebase Cloud Functions (`functions/src/triggers/scheduled/syncExchangeRates.ts` using `defineSecret("OER_APP_ID")`), so no Open Exchange Rates API key is needed for local Android builds.
-
-4. **Build & Run**:
-
-* Sync Gradle files in Android Studio.
-* Select the `app` configuration and run on an Emulator (API 26+ recommended).
-
-### Verify your setup
-
-```bash
-make doctor      # checks JDK 21, app/google-services.json, sdk.dir in local.properties, pre-commit hook, AI taxonomy files, and local AI tooling
-make fast-check  # fast incremental check: Andaluz string generation (when available), Remote Config validation, ktlint, detekt, lintDebug, Konsist tests, and >= 80% JaCoCo line coverage
-make check       # full cold quality gate from a clean state mirroring CI
-```
-
-## 🧪 Testing
-
-The project uses a comprehensive testing strategy:
-
-* **Unit Tests**: JUnit 5 & MockK for Domain and Data layers.
-
-```bash
-./gradlew test
-
-```
-
-* **UI Tests**: Compose Testing for Screens and Navigation flows.
-
-```bash
-./gradlew connectedAndroidTest
-
-```
+* **Unit Tests**: JUnit 5 and MockK across Domain (use cases, calculators, domain services), Data (offline-first repositories and sync delegates), and Presentation (ViewModels and UI mappers).
+* **UI & Instrumentation Tests**: Jetpack Compose UI tests and Android instrumentation tests covering stateless screens, navigation graphs, and end-to-end user flows.
+* **Architecture Enforcement**: Automated [Konsist](https://docs.konsist.lemonappdev.com/) tests (`:konsist-tests`) verifying strict module visibility, naming conventions, zero fully qualified names, and the 600-line file size limit.
+* **Static Analysis & Security**: Automated formatting and code-quality checks via Ktlint, Detekt, Android Lint, CPD (copy-paste detection), and CodeQL security scanning.
+* **Code Coverage**: Per-module and merged JaCoCo line/branch coverage reports tracked against quality gate thresholds and SonarQube analysis.
 
 ## 📐 Architecture & Patterns
 
@@ -127,13 +76,18 @@ This project adheres to the **"Strict Visibility"** principle:
 
 **Key Patterns:**
 
-* **Navigation Discovery**: Features expose `NavigationProvider` interfaces so the App module can "
-  plug them in" dynamically.
+* **Navigation Discovery**: Features expose `NavigationProvider` interfaces so the App module can "plug them in" dynamically.
 * **Repository Pattern**: Mediates between Local (Room) and Cloud (Firestore) data sources.
 * **ScreenUiProvider**: Decouples the Main Activity's Scaffold (TopBar/FAB) from individual screens.
 
 ## Licence
 
-This project is proprietary. See the [LICENSE](LICENSE) file for full terms.
+SplitTrip is proprietary, source-available software published on GitHub solely for architecture reference and portfolio visibility.
+
+* **Permitted**: Viewing and reading the source code directly on GitHub.
+* **Not Permitted**: Cloning, copying, building, self-hosting, modifying, redistributing, commercialising, or deploying the software (in whole or in part) without prior written consent from the copyright holder.
+* **Contributions**: This repository does not accept external pull requests or third-party contributions.
+
+See the [LICENSE](LICENSE) file for the full legal terms.
 
 © 2026 Andrés Pedraza Míguez. All Rights Reserved.

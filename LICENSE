@@ -2,21 +2,28 @@ Proprietary License
 
 Copyright (c) 2026 Andrés Pedraza Míguez. All Rights Reserved.
 
-This repository and its source code are provided for viewing and educational
-purposes only on GitHub.
+This repository and its source code are made publicly visible on GitHub solely
+for viewing and reference purposes. This is NOT open-source software.
 
 You MAY:
-  - View and study the source code on GitHub.
-  - Clone and build the project locally for personal, non-commercial learning.
+  - View and read the source code directly on GitHub for reference and
+    evaluation purposes.
 
-You MAY NOT:
-  - Use this software, in whole or in part, for any commercial purpose.
-  - Redistribute, sublicense, or publish copies of this software.
-  - Modify and distribute derivative works based on this software.
-  - Deploy this software or any derivative of it to production environments.
+You MAY NOT, without prior written consent from the copyright holder:
+  - Clone, download, copy, or store local copies of this repository or its
+    source code.
+  - Build, compile, run, or self-host this software, in whole or in part.
+  - Modify, adapt, translate, or create derivative works based on this
+    software.
+  - Use this software, in whole or in part, for any commercial or
+    non-commercial purpose outside viewing it on GitHub.
+  - Redistribute, sublicense, publish, or share copies of this software.
+  - Deploy this software or any derivative of it to any local, staging, or
+    production environment.
 
-No permission is granted beyond the rights explicitly stated above without
-prior written consent from the copyright holder.
+No rights or licenses are granted beyond the limited viewing permission
+explicitly stated above. All other rights are strictly reserved by the
+copyright holder.
 
 THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
