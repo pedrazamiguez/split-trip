@@ -3,13 +3,13 @@
 Google Play Store Listing Validator for SplitTrip.
 
 Validates:
-  1. Required text assets exist and are non-empty for en-GB, en-US, and es-ES.
+  1. Required text assets exist and are non-empty for en-GB, en-US, es-ES, and es-419 (12 .txt files).
   2. Character limits (title <= 30, short_description <= 80, full_description <= 4000).
-  3. Zero emojis across all 9 .txt files and docs/release/store-listing-metadata.md.
-  4. Zero em-dashes across all 9 .txt files.
-  5. Byte-exact parity between en-GB/*.txt and en-US/*.txt.
-  6. Exact sync between docs/release/store-listing-metadata.md and {en-GB,es-ES}/*.txt.
-  7. Screenshot count (4-8 per locale) and valid PNG magic header for phone screenshots.
+  3. Zero emojis across all 12 .txt files and docs/release/store-listing-metadata.md.
+  4. Zero em-dashes across all 12 .txt files.
+  5. Exact sync between docs/release/store-listing-metadata.md and {en-GB,en-US,es-ES,es-419}/*.txt.
+  6. Screenshot count (4-8 per locale) and valid PNG magic header for phone screenshots
+     in ("en-GB", "en") and ("es-ES", "es") only.
 
 Usage:
     python3 scripts/validate_store_listing.py [--repo-root <path>]
@@ -31,7 +31,7 @@ MAX_PHONE_SCREENSHOTS: int = 8
 PNG_MAGIC_HEADER: bytes = b"\x89PNG\r\n\x1a\n"
 UTF8_BOM: bytes = b"\xef\xbb\xbf"
 
-LOCALES: tuple[str, ...] = ("en-GB", "en-US", "es-ES")
+LOCALES: tuple[str, ...] = ("en-GB", "en-US", "es-ES", "es-419")
 TEXT_ASSET_FIELDS: tuple[tuple[str, str, int], ...] = (
     ("title", "title.txt", MAX_TITLE_CHARS),
     ("short_description", "short_description.txt", MAX_SHORT_DESCRIPTION_CHARS),
@@ -52,6 +52,9 @@ EMOJI_PATTERN: re.Pattern[str] = re.compile(
     r"|[0-9#*]\uFE0F?\u20E3"
 )
 
+_LOCALE_HEADING_PATTERN: re.Pattern[str] = re.compile(
+    r"\b(en-GB|en-US|es-ES|es-419)\b"
+)
 _FIELD_HEADING_MAP: tuple[tuple[str, str], ...] = (
     ("### App Title", "title"),
     ("### Short Description", "short_description"),
@@ -88,8 +91,8 @@ def find_em_dash_violations(text: str, source_label: str) -> list[str]:
 
 
 def extract_markdown_store_blocks(markdown_text: str) -> dict[str, dict[str, str]]:
-    """Parse fenced ```text blocks under ## 2. English and ## 3. Spanish Store Listing."""
-    blocks: dict[str, dict[str, str]] = {"en-GB": {}, "es-ES": {}}
+    """Parse fenced ```text blocks under ## locale Store Listing headings."""
+    blocks: dict[str, dict[str, str]] = {locale: {} for locale in LOCALES}
     current_locale: str | None = None
     current_field: str | None = None
     in_text_fence = False
@@ -108,12 +111,8 @@ def extract_markdown_store_blocks(markdown_text: str) -> dict[str, dict[str, str
             continue
 
         if raw_line.startswith("## "):
-            if raw_line.startswith("## 2. English Store Listing"):
-                current_locale = "en-GB"
-            elif raw_line.startswith("## 3. Spanish Store Listing"):
-                current_locale = "es-ES"
-            else:
-                current_locale = None
+            match = _LOCALE_HEADING_PATTERN.search(raw_line)
+            current_locale = match.group(1) if match else None
             current_field = None
             continue
 
@@ -138,10 +137,9 @@ def extract_markdown_store_blocks(markdown_text: str) -> dict[str, dict[str, str
 
 def _validate_text_assets(
     assets_root: Path,
-) -> tuple[dict[str, dict[str, str]], dict[str, dict[str, bytes]], list[str]]:
+) -> tuple[dict[str, dict[str, str]], list[str]]:
     errors: list[str] = []
     parsed_texts: dict[str, dict[str, str]] = {locale: {} for locale in LOCALES}
-    raw_bytes_map: dict[str, dict[str, bytes]] = {locale: {} for locale in LOCALES}
 
     for locale in LOCALES:
         for field_name, filename, max_chars in TEXT_ASSET_FIELDS:
@@ -153,7 +151,6 @@ def _validate_text_assets(
                 continue
 
             raw = file_path.read_bytes()
-            raw_bytes_map[locale][filename] = raw
             if raw.startswith(UTF8_BOM):
                 errors.append(f"UTF-8 BOM is not allowed in {rel_label}")
 
@@ -178,20 +175,7 @@ def _validate_text_assets(
             errors.extend(find_emoji_violations(normalized, rel_label))
             errors.extend(find_em_dash_violations(normalized, rel_label))
 
-    return parsed_texts, raw_bytes_map, errors
-
-
-def _validate_en_parity(raw_bytes_map: dict[str, dict[str, bytes]]) -> list[str]:
-    errors: list[str] = []
-    for _, filename, _ in TEXT_ASSET_FIELDS:
-        en_gb_bytes = raw_bytes_map.get("en-GB", {}).get(filename)
-        en_us_bytes = raw_bytes_map.get("en-US", {}).get(filename)
-        if en_gb_bytes is not None and en_us_bytes is not None and en_gb_bytes != en_us_bytes:
-            errors.append(
-                f"Parity mismatch between en-GB/{filename} and en-US/{filename} "
-                "(must be byte-identical)."
-            )
-    return errors
+    return parsed_texts, errors
 
 
 def _validate_markdown_sync(
@@ -207,7 +191,7 @@ def _validate_markdown_sync(
     errors.extend(find_emoji_violations(markdown_text, rel_label))
 
     markdown_blocks = extract_markdown_store_blocks(markdown_text)
-    for locale in ("en-GB", "es-ES"):
+    for locale in LOCALES:
         for field_name, filename, _ in TEXT_ASSET_FIELDS:
             md_value = markdown_blocks.get(locale, {}).get(field_name)
             txt_value = parsed_texts.get(locale, {}).get(field_name)
@@ -258,8 +242,7 @@ def validate_store_listing(repo_root: Path) -> list[str]:
     assets_root = repo_root / "docs" / "release" / "assets"
     metadata_path = repo_root / "docs" / "release" / "store-listing-metadata.md"
 
-    parsed_texts, raw_bytes_map, errors = _validate_text_assets(assets_root)
-    errors.extend(_validate_en_parity(raw_bytes_map))
+    parsed_texts, errors = _validate_text_assets(assets_root)
     errors.extend(_validate_markdown_sync(metadata_path, parsed_texts))
     errors.extend(_validate_screenshots(assets_root))
     return errors
@@ -286,7 +269,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print(
         "Store listing validation passed (0 emojis, 0 em-dashes, "
-        "char limits OK, en-GB/en-US parity OK, markdown sync OK, PNG screenshots OK)."
+        "char limits OK, 4-locale markdown sync OK, PNG screenshots OK)."
     )
     return 0
 

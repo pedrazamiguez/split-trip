@@ -1,0 +1,33 @@
+Divide cuentas y organiza gastos compartidos con amigos, roomies, tu pareja o tu familia sin pelear con hojas de cálculo ni acumular comprobantes. SplitTrip es una app para dividir gastos en grupo que funciona sin internet, pensada tanto para la convivencia diaria como para viajes en varias monedas.
+
+Ya sea que dividas la renta y los pagos recurrentes con tus roomies, lleves el presupuesto en pareja, organices una cena o viajes por varios países, SplitTrip calcula automáticamente quién le debe a quién y resuelve los acuerdos de pago con total claridad.
+
+IDEAL PARA TODO TIPO DE GRUPOS
+- Roomies y hogar compartido: divide renta, servicios, compras del supermercado y pagos recurrentes de forma justa.
+- Parejas y familias: lleva un presupuesto compartido y agrupa integrantes en subunidades para hacer repartos proporcionales.
+- Viajes y escapadas: registra gastos de viaje en más de 150 monedas con tipo de cambio oficial, incluso sin internet.
+- Cenas, salidas y eventos: escanea recibos o boletas y asigna consumos individuales en segundos.
+
+FUNCIONA SIN CONEXIÓN A INTERNET
+Agrega gastos compartidos en cualquier lugar: en un restaurante, en el supermercado, en un vuelo o en zonas sin señal. SplitTrip guarda cada registro al instante en la base de datos local de tu celular y sincroniza el grupo automáticamente en segundo plano en cuanto recuperas la conexión.
+
+GASTOS MULTIDIVISA EN MÁS DE 150 MONEDAS
+Paga en yenes, aporta en euros o liquida en dólares o en tu moneda local. Compatible con más de 150 divisas internacionales con tipos de cambio actualizados. SplitTrip guarda una instantánea inmutable del cambio en cada gasto para que las cuentas nunca se alteren con el tiempo.
+
+ESCÁNER DE RECIBOS Y BOLETAS CON IA EN EL DISPOSITIVO
+Toma una foto o selecciona el PDF de un recibo, boleta o factura de restaurante, supermercado o transporte en dispositivos compatibles. SplitTrip usa IA en el dispositivo para detectar monto total, moneda y conceptos automáticamente, permitiéndote asignar extras o consumos individuales en segundos. Incluye un límite mensual gratuito y límites ampliados con SplitTrip Pro.
+
+ACUERDOS DE PAGO Y CONSENSO ("TU POSICIÓN")
+Olvídate de las incomodidades al ajustar cuentas. SplitTrip simplifica las deudas cruzadas para liquidarlas con el menor número de transferencias posible. Propón acuerdos de pago, revisa transferencias pendientes, solicita revisión si algo no cuadra y confirma pagos con consenso mutuo.
+
+POCKET DEL GRUPO, FONDO COMÚN Y EFECTIVO
+Administra la caja o fondo común compartido por separado del dinero en efectivo. Registra aportes al pocket del grupo y retiros de efectivo con trazabilidad FIFO de divisas, garantizando precisión exacta hasta el último centavo.
+
+REPARTOS FLEXIBLES Y SUBUNIDADES
+Divide cuentas en partes iguales, por montos exactos, por porcentajes o por cuotas. Si compartes gastos en pareja o en familia dentro de un grupo más grande, crea subunidades para agrupar balances y calcular el reparto sin cuentas manuales.
+
+ANÁLISIS DE GASTOS, FILTROS Y EXPORTACIÓN A PDF Y CSV
+Descubre en qué se va el presupuesto compartido con gráficos por categoría, ritmo diario de gasto, desglose por integrante y filtros por método de pago o estado. Exporta resúmenes en PDF con el plan gratuito o desbloquea reportes completos en PDF y CSV con SplitTrip Pro.
+
+MÁXIMA PRIVACIDAD Y SIN ANUNCIOS CON PRO
+Tus datos financieros son únicamente tuyos, sin vincular cuentas bancarias ni tarjetas. SplitTrip es un registro independiente de gastos compartidos: nunca accedemos a tu banco, no procesamos transferencias ni vendemos tu información. SplitTrip Pro elimina por completo la publicidad y amplía los límites; la versión gratuita incluye anuncios discretos.
