@@ -3,7 +3,9 @@ package es.pedrazamiguez.splittrip.features.authentication.presentation.preview
 import androidx.compose.runtime.Composable
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.designsystem.preview.PreviewComplete
+import es.pedrazamiguez.splittrip.core.designsystem.preview.PreviewNarrowThemes
 import es.pedrazamiguez.splittrip.core.designsystem.preview.PreviewThemeWrapper
+import es.pedrazamiguez.splittrip.core.designsystem.preview.PreviewThemes
 import es.pedrazamiguez.splittrip.features.authentication.presentation.model.AuthenticationUiState
 import es.pedrazamiguez.splittrip.features.authentication.presentation.screen.LoginScreen
 
@@ -68,6 +70,42 @@ private fun LoginScreenErrorPreview() {
                 password = "wrong",
                 isEmailFormExpanded = true,
                 error = UiText.DynamicString("Invalid email or password")
+            )
+        )
+    }
+}
+
+@PreviewNarrowThemes
+@Composable
+private fun LoginScreenNarrowPreview() {
+    PreviewThemeWrapper {
+        LoginScreen(
+            uiState = AuthenticationUiState()
+        )
+    }
+}
+
+@PreviewNarrowThemes
+@Composable
+private fun LoginScreenNarrowExpandedEmailPreview() {
+    PreviewThemeWrapper {
+        LoginScreen(
+            uiState = AuthenticationUiState(
+                email = "user@example.com",
+                password = "password123",
+                isEmailFormExpanded = true
+            )
+        )
+    }
+}
+
+@PreviewThemes
+@Composable
+private fun LoginScreenGuestLoadingPreview() {
+    PreviewThemeWrapper {
+        LoginScreen(
+            uiState = AuthenticationUiState(
+                isGuestLoading = true
             )
         )
     }

@@ -73,12 +73,15 @@ All components are `@Composable` functions following Material 3 design. They acc
 | `SectionCard` | `layout/SectionCard.kt` | A card container with a title section header. Built on `FlatCard`. **Use for:** Grouping related content in forms or detail screens. |
 | `AnimatedAmount` | `layout/AnimatedAmount.kt` | Animates numeric text changes with a smooth counter effect. **Use for:** Balance totals, expense amounts that change dynamically. |
 | `DeferredLoadingContainer` | `layout/DeferredLoadingContainer.kt` | Delays showing loading indicator until a threshold has passed, preventing brief loading flashes. **Use for:** Wrapping content that may load quickly — avoids shimmer flicker on fast connections. |
+| `BrandWordmark` | `brand/BrandWordmark.kt` | Displays the dual-tone SplitTrip wordmark (`Split` in `onBackground`, `Trip` in Horizon Blue `primary`) using the sealed `ScreenTitleText` typography contract. Also exposes `buildBrandWordmark()`. |
+| `BrandLogoBadge` | `brand/BrandLogoBadge.kt` | Horizon brand logo container featuring a soft radial tonal halo around a rounded-squircle `FlatCard` (`surfaceContainerLowest` / `surfaceContainerHigh` with `ghostBorder`). |
 
 ### A.3 Input
 
 | Component | File | Purpose |
 |---|---|---|
 | `StyledOutlinedTextField` | `input/StyledOutlinedTextField.kt` | App-standard "Soft Field" text field (Horizon §5): `surfaceContainerLow` background, no border at rest, ghost indicator on focus. Also provides `softFieldColors()`. **Use for:** All text inputs across the app. |
+| `PasswordTextField` | `input/PasswordTextField.kt` | Reusable Horizon password field wrapping `StyledOutlinedTextField` with a built-in `TablerIcons.Outline.Eye` / `EyeOff` visibility toggle icon button. **Use for:** All password inputs across auth and security sheets. |
 | `SegmentedPillSelector<T>` | `input/SegmentedPillSelector.kt` | Horizon pill-shaped segmented control with tonal layering (no `1px` borders), spring-animated sliding indicator, slot-width-aware compact typography, `selectableGroup()` semantics, and `debouncedClickable`. Use `SegmentedPillSelectorDefaults.nestedColors()` when hosted inside an elevated `FlatCard`. **Use instead of:** Stock Material 3 `SingleChoiceSegmentedButtonRow` / `SegmentedButton`. |
 | `SearchableChipSelector<T>` | `input/SearchableChipSelector.kt` | A searchable dropdown that displays selected items as chips. Generic type `T` for any selectable item. **Use for:** Selecting members, categories, or other enumerable items from a local list. |
 | `AsyncSearchableChipSelector<T>` | `input/AsyncSearchableChipSelector.kt` | Like `SearchableChipSelector` but with async search support (debounced query → results callback). **Use for:** Searching users by email (remote lookup). |
@@ -119,7 +122,8 @@ All components are `@Composable` functions following Material 3 design. They acc
 | Component | File | Purpose |
 |---|---|---|
 | `GradientButton` | `form/GradientButton.kt` | Gradient CTA button with Box-based shadow and loading state. Parameterised via `GradientButtonColors` — use `GradientButtonDefaults.primaryColors()` (default), `.secondaryColors()`, or `.tertiaryColors()` to switch tiers. Supports `leadingIcon` and `trailingIcon`. |
-| `SecondaryButton` | `form/SecondaryButton.kt` | Flat neutral button with `surfaceContainerHigh` fill, Box-based shadow, same height as `GradientButton`. Supports `isLoading` (replaces label with spinner), `leadingIcon`, and `trailingIcon`. **Use for:** Non-gradient secondary actions (Back, Cancel, Google Sign-In). |
+| `SecondaryButton` | `form/SecondaryButton.kt` | Flat neutral button with `surfaceContainerHigh` fill (or custom `containerColor`), Box-based shadow, same height as `GradientButton`. Supports `isLoading` (replaces label with spinner), `leadingIcon`, and `trailingIcon`. **Use for:** Non-gradient secondary actions (Back, Cancel, Continue with email). |
+| `TertiaryButton` | `form/TertiaryButton.kt` | Ghost-outlined tertiary button with transparent fill, subtle `outlineVariant` border, and `onSurfaceVariant` content, completing the 3-tier button hierarchy (`GradientButton` > `SecondaryButton` > `TertiaryButton`). Supports `isLoading`, `leadingIcon`, `trailingIcon`, and `contentColor`. **Use for:** Low-emphasis actions such as "Continue as Guest". |
 | `DestructiveButton` | `form/DestructiveButton.kt` | Destructive-action button with `errorContainer` fill, Box-based shadow, and loading state. **Use for:** Dangerous actions (Logout, Delete). |
 | `FormErrorBanner` | `form/FormErrorBanner.kt` | Animated error banner displayed at the top of a form. **Use for:** Showing validation errors that apply to the form as a whole (not a specific field). |
 | `FormSubmitButton` | `form/FormSubmitButton.kt` | Full-width submit button with loading state. Delegates to `GradientButton`. **Use for:** Form submission buttons (Create Group, Save Expense, etc.). |

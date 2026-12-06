@@ -6,14 +6,17 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
+import es.pedrazamiguez.splittrip.core.designsystem.R as DesignSystemR
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.SplitTripTheme
 import es.pedrazamiguez.splittrip.features.authentication.R
 import es.pedrazamiguez.splittrip.features.authentication.presentation.model.AuthenticationUiState
 import es.pedrazamiguez.splittrip.features.authentication.presentation.screen.LoginScreen
 import es.pedrazamiguez.splittrip.helpers.ScreenshotRule
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -165,5 +168,124 @@ class LoginScreenTest {
         composeRule.onNodeWithText(emailDisclosureButton).assertDoesNotExist()
         composeRule.onNodeWithText(emailLabel).assertIsDisplayed()
         composeRule.onNodeWithText(passwordLabel).assertIsDisplayed()
+    }
+
+    // ═════════════════════════════════════════════════════════════════════
+    //  Brand wordmark & welcome subtitle
+    // ═════════════════════════════════════════════════════════════════════
+
+    @Test
+    fun rendersBrandWordmarkAndWelcomeSubtitle_inDefaultState() {
+        val appName = context.getString(DesignSystemR.string.app_name)
+        val welcomeSubtitle = context.getString(R.string.login_welcome)
+
+        composeRule.setContent {
+            SplitTripTheme {
+                LoginScreen(uiState = AuthenticationUiState())
+            }
+        }
+
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(appName).assertIsDisplayed()
+        composeRule.onNodeWithText(welcomeSubtitle).assertIsDisplayed()
+    }
+
+    // ═════════════════════════════════════════════════════════════════════
+    //  Password visibility toggle
+    // ═════════════════════════════════════════════════════════════════════
+
+    @Test
+    fun togglesPasswordVisibility_whenEyeIconClicked() {
+        val showPasswordCd = context.getString(DesignSystemR.string.content_description_show_password)
+        val hidePasswordCd = context.getString(DesignSystemR.string.content_description_hide_password)
+
+        composeRule.setContent {
+            SplitTripTheme {
+                LoginScreen(
+                    uiState = AuthenticationUiState(
+                        isEmailFormExpanded = true,
+                        password = "Secret123!"
+                    )
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription(showPasswordCd)
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .performClick()
+
+        composeRule.onNodeWithContentDescription(hidePasswordCd)
+            .assertIsDisplayed()
+            .performClick()
+
+        composeRule.onNodeWithContentDescription(showPasswordCd).assertIsDisplayed()
+    }
+
+    @Test
+    fun disablesPasswordVisibilityToggle_whenLoading() {
+        val showPasswordCd = context.getString(DesignSystemR.string.content_description_show_password)
+
+        composeRule.setContent {
+            SplitTripTheme {
+                LoginScreen(
+                    uiState = AuthenticationUiState(
+                        isEmailFormExpanded = true,
+                        isLoading = true
+                    )
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription(showPasswordCd).assertIsNotEnabled()
+    }
+
+    // ═════════════════════════════════════════════════════════════════════
+    //  Guest button loading & interaction
+    // ═════════════════════════════════════════════════════════════════════
+
+    @Test
+    fun hidesGuestLabelAndDisablesOtherActions_whenGuestLoading() {
+        val guestButton = context.getString(R.string.login_guest_button)
+        val googleButton = context.getString(R.string.login_google_button)
+        val emailDisclosureButton = context.getString(R.string.login_continue_with_email)
+
+        composeRule.setContent {
+            SplitTripTheme {
+                LoginScreen(uiState = AuthenticationUiState(isGuestLoading = true))
+            }
+        }
+
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(guestButton).assertDoesNotExist()
+        composeRule.onNodeWithText(googleButton).assertIsNotEnabled()
+        composeRule.onNodeWithText(emailDisclosureButton).assertIsNotEnabled()
+    }
+
+    @Test
+    fun invokesContinueAsGuestCallback_whenGuestButtonClicked() {
+        val guestButton = context.getString(R.string.login_guest_button)
+        var guestClicked = false
+
+        composeRule.setContent {
+            SplitTripTheme {
+                LoginScreen(
+                    uiState = AuthenticationUiState(),
+                    onContinueAsGuestClick = { guestClicked = true }
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(guestButton).performClick()
+
+        assertTrue(guestClicked)
     }
 }

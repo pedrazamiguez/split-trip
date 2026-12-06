@@ -17,9 +17,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import es.pedrazamiguez.splittrip.core.designsystem.extension.debouncedClickable
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.spacing
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.input.PasswordTextField
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.input.StyledOutlinedTextField
 import es.pedrazamiguez.splittrip.features.authentication.R
 import es.pedrazamiguez.splittrip.features.authentication.presentation.model.AuthenticationUiEvent
@@ -47,14 +47,11 @@ internal fun LoginFormFields(
             imeAction = ImeAction.Next,
             modifier = Modifier.fillMaxWidth()
         )
-        StyledOutlinedTextField(
+        PasswordTextField(
             label = stringResource(R.string.login_password_label),
             value = uiState.password,
             onValueChange = { onEvent(AuthenticationUiEvent.PasswordChanged(it)) },
-            visualTransformation = PasswordVisualTransformation(),
-            singleLine = true,
             enabled = !anyLoading,
-            keyboardType = KeyboardType.Password,
             imeAction = ImeAction.Done,
             modifier = Modifier.fillMaxWidth()
         )
