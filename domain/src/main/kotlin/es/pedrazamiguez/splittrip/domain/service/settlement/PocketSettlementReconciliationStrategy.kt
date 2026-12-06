@@ -21,20 +21,20 @@ class PocketSettlementReconciliationStrategy : SettlementReconciliationStrategy 
         withdrawals: List<CashWithdrawal>,
         groupCurrency: String
     ) {
-        // If a linked contribution exists, the settlement is already materialized in the pot.
-        val isAlreadyMaterialized = contributions.any { it.linkedSettlementId == record.id }
+        if (record.settlement.fromUserId == record.settlement.toUserId) return
 
-        // If it is NOT materialized, we must apply the resolution virtually for BOTH users.
-        // If it IS materialized, we do NOTHING (the pot absorbed the contribution).
-        if (!isAlreadyMaterialized) {
-            balanceMap[record.settlement.fromUserId] = fromUser.copy(
-                contributed = fromUser.contributed + record.settlement.amount,
-                pocketBalance = fromUser.pocketBalance + record.settlement.amount
-            )
-            balanceMap[record.settlement.toUserId] = toUser.copy(
-                withdrawn = toUser.withdrawn + record.settlement.amount,
-                pocketBalance = toUser.pocketBalance - record.settlement.amount
-            )
-        }
+        // Backward compatibility: legacy settlements already materialized as a linked Contribution
+        // are reflected in fromUser's pocketBalance and group.virtualBalance via contributions.
+        val isAlreadyMaterialized = contributions.any { it.linkedSettlementId == record.id }
+        if (isAlreadyMaterialized) return
+
+        // Peer-to-peer pocket settlements occur outside the shared pot: adjust pocketBalance
+        // symmetrically without mutating contributed or withdrawn.
+        balanceMap[record.settlement.fromUserId] = fromUser.copy(
+            pocketBalance = fromUser.pocketBalance + record.settlement.amount
+        )
+        balanceMap[record.settlement.toUserId] = toUser.copy(
+            pocketBalance = toUser.pocketBalance - record.settlement.amount
+        )
     }
 }

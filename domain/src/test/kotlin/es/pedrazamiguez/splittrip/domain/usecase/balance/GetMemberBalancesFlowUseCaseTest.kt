@@ -16,11 +16,18 @@ import es.pedrazamiguez.splittrip.domain.model.SettlementRecord
 import es.pedrazamiguez.splittrip.domain.model.SettlementStatus
 import es.pedrazamiguez.splittrip.domain.model.Subunit
 import es.pedrazamiguez.splittrip.domain.service.impl.AddOnCalculationServiceImpl
+import es.pedrazamiguez.splittrip.domain.service.impl.CashDebtScalingServiceImpl
+import es.pedrazamiguez.splittrip.domain.service.impl.DebtSimplificationServiceImpl
+import es.pedrazamiguez.splittrip.domain.service.impl.PocketDebtDistributionServiceImpl
+import es.pedrazamiguez.splittrip.domain.service.impl.RemainderDistributionServiceImpl
 import es.pedrazamiguez.splittrip.domain.service.impl.SettlementReconciliationServiceImpl
+import es.pedrazamiguez.splittrip.domain.usecase.balance.impl.GetGroupPocketBalanceFlowUseCaseImpl
 import es.pedrazamiguez.splittrip.domain.usecase.balance.impl.GetMemberBalancesFlowUseCaseImpl
+import es.pedrazamiguez.splittrip.domain.usecase.balance.impl.GetSettlementSuggestionsUseCaseImpl
 import es.pedrazamiguez.splittrip.domain.usecase.balance.strategy.ContributionAttributionStrategy
 import es.pedrazamiguez.splittrip.domain.usecase.balance.strategy.StandardContributionAttributionStrategy
 import es.pedrazamiguez.splittrip.domain.usecase.balance.support.MemberBalanceCalculationInputs
+import io.mockk.mockk
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDateTime
@@ -1197,7 +1204,7 @@ class GetMemberBalancesFlowUseCaseTest {
     @DisplayName("Settlement reconciliation")
     inner class SettlementReconciliation {
         @Test
-        fun `resolved pocket settlement adjusts contributed, withdrawn, and pocketBalance`() {
+        fun `resolved pocket settlement adjusts pocketBalance symmetrically`() {
             // Andres (user-1) contributed 10000, Antonio (user-2) withdrew 10000.
             // Antonio has -10000 pocket balance. Andres has +10000 pocket balance.
             // Resolved pocket settlement of 10000 from user-2 to user-1.
@@ -1234,13 +1241,14 @@ class GetMemberBalancesFlowUseCaseTest {
             )
             val balanceMap = result.associateBy { it.userId }
 
-            // Payer user-2: contributed increases by 10000, pocketBalance increases by 10000 (from -10000 to 0)
-            assertEquals(10000L, balanceMap["user-2"]!!.contributed)
+            // Payer user-2: contributed unchanged, pocketBalance increases by 10000 (from -10000 to 0)
+            assertEquals(0L, balanceMap["user-2"]!!.contributed)
             assertEquals(0L, balanceMap["user-2"]!!.pocketBalance)
 
-            // Creditor user-1: withdrawn increases by 10000, pocketBalance decreases by 10000 (from 10000 to 0)
-            assertEquals(10000L, balanceMap["user-1"]!!.withdrawn)
+            // Creditor user-1: withdrawn unchanged, pocketBalance decreases by 10000 (from 10000 to 0)
+            assertEquals(0L, balanceMap["user-1"]!!.withdrawn)
             assertEquals(0L, balanceMap["user-1"]!!.pocketBalance)
+            assertEquals(0L, result.sumOf { it.pocketBalance })
         }
 
         @Test
@@ -1306,6 +1314,137 @@ class GetMemberBalancesFlowUseCaseTest {
             assertEquals(4000L, balanceMap["user-1"]!!.withdrawn) // 10000 - 6000
             assertEquals(0L, balanceMap["user-1"]!!.contributed)
             assertEquals(10000L, balanceMap["user-1"]!!.cashInHand) // 4000 + 6000
+        }
+
+        private fun createGroupPocketUseCase() = GetGroupPocketBalanceFlowUseCaseImpl(
+            contributionRepository = mockk(relaxed = true),
+            expenseRepository = mockk(relaxed = true),
+            cashWithdrawalRepository = mockk(relaxed = true),
+            addOnCalculationService = AddOnCalculationServiceImpl()
+        )
+
+        private fun createSuggestionsUseCase() = GetSettlementSuggestionsUseCaseImpl(
+            debtSimplificationService = DebtSimplificationServiceImpl(
+                cashDebtScalingService = CashDebtScalingServiceImpl(RemainderDistributionServiceImpl()),
+                pocketDebtDistributionService = PocketDebtDistributionServiceImpl()
+            ),
+            settlementRepository = mockk(relaxed = true),
+            groupRepository = mockk(relaxed = true),
+            expenseRepository = mockk(relaxed = true),
+            contributionRepository = mockk(relaxed = true),
+            cashWithdrawalRepository = mockk(relaxed = true),
+            subunitRepository = mockk(relaxed = true),
+            cashTransferRepository = mockk(relaxed = true),
+            getMemberBalancesFlowUseCase = useCase
+        )
+
+        private fun nonCashExpense(id: String, userId: String, amountCents: Long) = Expense(
+            id = id,
+            groupId = groupId,
+            sourceAmount = amountCents,
+            groupAmount = amountCents,
+            paymentMethod = PaymentMethod.CREDIT_CARD,
+            splits = listOf(ExpenseSplit(userId = userId, amountCents = amountCents))
+        )
+
+        @Test
+        fun `Cantalobos end-to-end - virtualBalance invariant holds and settlement does not resurrect`() {
+            val memberIds = listOf("andres", "marisa")
+            val contributions = listOf(
+                Contribution(userId = "andres", contributionScope = PayerType.USER, amount = 50268L),
+                Contribution(userId = "marisa", contributionScope = PayerType.USER, amount = 50267L)
+            )
+            val expenses = listOf(
+                nonCashExpense("exp-andres", "andres", 125268L),
+                nonCashExpense("exp-marisa", "marisa", 25267L)
+            )
+
+            val groupPocketUseCase = createGroupPocketUseCase()
+            val suggestionsUseCase = createSuggestionsUseCase()
+
+            val preGroupPocket = groupPocketUseCase.calculate(contributions, expenses, emptyList(), "EUR")
+            val preBalances = compute(contributions = contributions, expenses = expenses, memberIds = memberIds)
+            val preSuggestions = suggestionsUseCase.getEphemeralSettlements(groupId, preBalances, "EUR", emptyList())
+
+            assertEquals(-50000L, preGroupPocket.virtualBalance)
+            assertEquals(-50000L, preBalances.sumOf { it.pocketBalance })
+            assertEquals(1, preSuggestions.size)
+            assertEquals(
+                Settlement("andres", "marisa", 25000L, "EUR", SettlementPocketType.POCKET),
+                preSuggestions.single().settlement
+            )
+
+            val resolvedSettlement = SettlementRecord(
+                id = "set-cantalobos-resolved",
+                groupId = groupId,
+                settlement = Settlement("andres", "marisa", 25000L, "EUR", SettlementPocketType.POCKET),
+                status = SettlementStatus.RESOLVED,
+                createdAt = LocalDateTime.now(),
+                resolvedAt = LocalDateTime.now()
+            )
+            val postGroupPocket = groupPocketUseCase.calculate(contributions, expenses, emptyList(), "EUR")
+            val postBalances = compute(
+                contributions = contributions,
+                expenses = expenses,
+                memberIds = memberIds,
+                settlements = listOf(resolvedSettlement)
+            )
+            val postBalanceMap = postBalances.associateBy { it.userId }
+            val postSuggestions = suggestionsUseCase.getEphemeralSettlements(
+                groupId,
+                postBalances,
+                "EUR",
+                listOf(resolvedSettlement)
+            )
+
+            assertEquals(-50000L, postGroupPocket.virtualBalance)
+            assertEquals(-50000L, postBalances.sumOf { it.pocketBalance })
+            assertEquals(-50000L, postBalanceMap["andres"]!!.pocketBalance)
+            assertEquals(0L, postBalanceMap["marisa"]!!.pocketBalance)
+            assertEquals(0L, postBalanceMap["marisa"]!!.withdrawn)
+            assertTrue(postSuggestions.isEmpty())
+        }
+
+        @Test
+        fun `legacy linkedSettlementId end-to-end - preserves #1505 without double-counting fromUser`() {
+            val memberIds = listOf("antonio", "andres")
+            val contributions = listOf(
+                Contribution(userId = "antonio", contributionScope = PayerType.USER, amount = 50000L),
+                Contribution(userId = "andres", contributionScope = PayerType.USER, amount = 50000L),
+                Contribution(
+                    id = "legacy-contrib-1",
+                    userId = "antonio",
+                    contributionScope = PayerType.USER,
+                    amount = 10000L,
+                    linkedSettlementId = "legacy-set-1"
+                )
+            )
+            val expenses = listOf(nonCashExpense("exp-antonio", "antonio", 60000L))
+            val settlements = listOf(
+                SettlementRecord(
+                    id = "legacy-set-1",
+                    groupId = groupId,
+                    settlement = Settlement("antonio", "andres", 10000L, "EUR", SettlementPocketType.POCKET),
+                    status = SettlementStatus.RESOLVED,
+                    createdAt = LocalDateTime.now(),
+                    resolvedAt = LocalDateTime.now()
+                )
+            )
+
+            val groupPocket = createGroupPocketUseCase().calculate(contributions, expenses, emptyList(), "EUR")
+            val balances = compute(
+                contributions = contributions,
+                expenses = expenses,
+                memberIds = memberIds,
+                settlements = settlements
+            )
+            val balanceMap = balances.associateBy { it.userId }
+
+            assertEquals(50000L, groupPocket.virtualBalance)
+            assertEquals(0L, balanceMap["antonio"]!!.pocketBalance)
+            assertEquals(50000L, balanceMap["andres"]!!.pocketBalance)
+            assertEquals(0L, balanceMap["andres"]!!.withdrawn)
+            assertEquals(groupPocket.virtualBalance, balances.sumOf { it.pocketBalance })
         }
     }
 }
