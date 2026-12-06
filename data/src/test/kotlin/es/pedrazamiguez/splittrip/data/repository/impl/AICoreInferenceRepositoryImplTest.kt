@@ -20,6 +20,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -252,4 +253,53 @@ class AICoreInferenceRepositoryImplTest {
             assertEquals("cancelled", e.message)
         }
     }
+
+    @Test
+    fun `generateStructuredOutput prepends jsonSchema instruction to prompt and sanitizes fenced JSON output`() =
+        runTest(testDispatcher) {
+            val promptSlot = slot<String>()
+            val mockResponse = mockk<GenerateContentResponse>()
+            every { mockResponse.text } returns "Here is the JSON:\n```json\n{\"amount\":\"12.50\"}\n```"
+            coEvery { generativeModel.generateContent(capture(promptSlot)) } returns mockResponse
+
+            val result = repository.generateStructuredOutput("Extract receipt", """{"type":"object"}""")
+
+            assertTrue(result.isSuccess)
+            assertTrue(promptSlot.captured.contains("""{"type":"object"}"""))
+            assertTrue(promptSlot.captured.endsWith("Extract receipt"))
+            assertEquals("""{"amount":"12.50"}""", result.getOrThrow())
+        }
+
+    @Test
+    fun `generateStructuredOutput omits schema section when jsonSchema is blank and sanitizes output`() =
+        runTest(testDispatcher) {
+            val promptSlot = slot<String>()
+            val mockResponse = mockk<GenerateContentResponse>()
+            every { mockResponse.text } returns "```json\n{\"ok\":true}\n```"
+            coEvery { generativeModel.generateContent(capture(promptSlot)) } returns mockResponse
+
+            val result = repository.generateStructuredOutput("Extract receipt", "   ")
+
+            assertTrue(result.isSuccess)
+            assertEquals("Extract receipt", promptSlot.captured)
+            assertEquals("""{"ok":true}""", result.getOrThrow())
+        }
+
+    @Test
+    fun `generateStructuredOutput maps AICore SDK errors and resets enginePrepared when required`() =
+        runTest(testDispatcher) {
+            val mockResponse = mockk<GenerateContentResponse>()
+            every { mockResponse.text } returns """{"ok":true}"""
+            coEvery {
+                generativeModel.generateContent(any<String>())
+            } throws connectionException("disconnected", null, ErrorCode.SERVICE_DISCONNECTED) andThen mockResponse
+
+            val failedResult = repository.generateStructuredOutput("Extract receipt", """{"type":"object"}""")
+            val secondResult = repository.generateStructuredOutput("Extract receipt", """{"type":"object"}""")
+
+            assertTrue(failedResult.isFailure)
+            assertTrue(failedResult.exceptionOrNull() is AiCoreServiceDisconnectedException)
+            assertTrue(secondResult.isSuccess)
+            coVerify(exactly = 2) { generativeModel.prepareInferenceEngine() }
+        }
 }
