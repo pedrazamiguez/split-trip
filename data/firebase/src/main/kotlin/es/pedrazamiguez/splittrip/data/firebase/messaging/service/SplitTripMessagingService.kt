@@ -55,7 +55,7 @@ class SplitTripMessagingService :
         scope.launch {
             try {
                 notificationRepository.registerDeviceTokenWithRetry(token)
-                Timber.i("FCM token registered successfully via onNewToken")
+                Timber.d("FCM onNewToken processing finished")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -3,6 +3,7 @@ package es.pedrazamiguez.splittrip.data.repository.impl
 import es.pedrazamiguez.splittrip.data.local.datastore.UserPreferences
 import es.pedrazamiguez.splittrip.domain.datasource.cloud.CloudNotificationDataSource
 import es.pedrazamiguez.splittrip.domain.repository.NotificationRepository
+import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -17,6 +18,7 @@ import timber.log.Timber
 class NotificationRepositoryImpl(
     private val cloudNotificationDataSource: CloudNotificationDataSource,
     private val userPreferences: UserPreferences,
+    private val authenticationService: AuthenticationService,
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : NotificationRepository {
 
@@ -54,11 +56,25 @@ class NotificationRepositoryImpl(
     override suspend fun registerDeviceTokenWithRetry(token: String) {
         // Persist immediately so the token survives process death during retries
         savePendingToken(token)
+        if (authenticationService.currentUserId() == null) {
+            Timber.d(
+                "registerDeviceTokenWithRetry: user not logged in, pending token saved (token=%s…)",
+                token.take(10)
+            )
+            return
+        }
         Timber.d("registerDeviceTokenWithRetry: pending token saved, starting retries for token=%s…", token.take(10))
 
         var currentDelay = INITIAL_DELAY_MS
 
         repeat(MAX_RETRIES) { attempt ->
+            if (attempt > 0 && authenticationService.currentUserId() == null) {
+                Timber.d(
+                    "registerDeviceTokenWithRetry: user signed out mid-retry, stopping (token=%s…)",
+                    token.take(10)
+                )
+                return
+            }
             try {
                 registerDeviceToken(token)
                 Timber.i("registerDeviceTokenWithRetry: SUCCESS on attempt %d/%d", attempt + 1, MAX_RETRIES)
