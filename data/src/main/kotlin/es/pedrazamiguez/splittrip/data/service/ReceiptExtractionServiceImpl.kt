@@ -203,25 +203,6 @@ internal class ReceiptExtractionServiceImpl(
         return true
     }
 
-    private fun isNonRetriableAiCoreError(error: Throwable): Boolean {
-        val aiCoreError = findAiCoreException(error) ?: return false
-        return when (aiCoreError) {
-            is AiCoreInferenceException -> false
-            is AiCoreBusyException,
-            is AiCoreModelUnavailableException,
-            is AiCoreInsufficientStorageException,
-            is AiCoreUpdateRequiredException,
-            is AiCoreServiceDisconnectedException -> true
-        }
-    }
-
-    private fun findAiCoreException(error: Throwable): AiCoreException? {
-        return generateSequence(error) { it.cause }
-            .take(MAX_CAUSE_CHAIN_DEPTH)
-            .filterIsInstance<AiCoreException>()
-            .firstOrNull()
-    }
-
     private fun isInputLengthError(error: Throwable): Boolean {
         return generateSequence(error) { it.cause }
             .take(MAX_CAUSE_CHAIN_DEPTH)
@@ -349,6 +330,25 @@ internal class ReceiptExtractionServiceImpl(
             LITE_RT_MAX_OCR_INPUT_CHARS - LITE_RT_OCR_INPUT_HEAD_CHARS - SEPARATOR.length
 
         private const val MAX_CAUSE_CHAIN_DEPTH = 5
+
+        private fun isNonRetriableAiCoreError(error: Throwable): Boolean {
+            val aiCoreError = findAiCoreException(error) ?: return false
+            return when (aiCoreError) {
+                is AiCoreInferenceException -> false
+                is AiCoreBusyException,
+                is AiCoreModelUnavailableException,
+                is AiCoreInsufficientStorageException,
+                is AiCoreUpdateRequiredException,
+                is AiCoreServiceDisconnectedException -> true
+            }
+        }
+
+        private fun findAiCoreException(error: Throwable): AiCoreException? {
+            return generateSequence(error) { it.cause }
+                .take(MAX_CAUSE_CHAIN_DEPTH)
+                .filterIsInstance<AiCoreException>()
+                .firstOrNull()
+        }
         private val INPUT_LENGTH_ERROR_KEYWORDS = listOf(
             "token",
             "context",
