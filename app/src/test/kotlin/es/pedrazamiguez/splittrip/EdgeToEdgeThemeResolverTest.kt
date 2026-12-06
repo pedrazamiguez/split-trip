@@ -41,20 +41,4 @@ class EdgeToEdgeThemeResolverTest {
         assertEquals(true, resolveDarkTheme(themeCode = "invalid", isSystemDark = true))
         assertEquals(false, resolveDarkTheme(themeCode = "invalid", isSystemDark = false))
     }
-
-    @Test
-    fun `resolveDarkStatusBarStyle returns false in light mode without dark top surface`() {
-        assertFalse(resolveDarkStatusBarStyle(darkTheme = false, hasDarkTopSurface = false))
-    }
-
-    @Test
-    fun `resolveDarkStatusBarStyle returns true in light mode with dark top surface`() {
-        assertTrue(resolveDarkStatusBarStyle(darkTheme = false, hasDarkTopSurface = true))
-    }
-
-    @Test
-    fun `resolveDarkStatusBarStyle returns true in dark mode regardless of top surface`() {
-        assertTrue(resolveDarkStatusBarStyle(darkTheme = true, hasDarkTopSurface = false))
-        assertTrue(resolveDarkStatusBarStyle(darkTheme = true, hasDarkTopSurface = true))
-    }
 }

@@ -23,6 +23,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.foundation.LocalStatusBarApp
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.SplitTripTheme
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.StatusBarAppearanceController
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.rememberStatusBarAppearanceController
+import es.pedrazamiguez.splittrip.core.designsystem.foundation.resolveDarkStatusBarStyle
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.NavigationUtils
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.NavigationUtils.DeepLinkDispatchAction
 import es.pedrazamiguez.splittrip.core.logging.LogTag
