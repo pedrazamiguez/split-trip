@@ -63,7 +63,6 @@ class AddExpenseViewModel(
     private val wizardNavigator = WizardNavigator()
 
     init {
-        // Bind all handlers to the shared state and actions flows
         configEventHandler.bind(_uiState, _actions, viewModelScope)
         currencyEventHandler.bind(_uiState, _actions, viewModelScope)
         splitEventHandler.bind(_uiState, _actions, viewModelScope)
@@ -101,7 +100,6 @@ class AddExpenseViewModel(
             }
         }
 
-        // Wire post-config callback: ViewModel routes cross-handler actions
         configEventHandler.setPostConfigCallback { action ->
             when (action) {
                 is PostConfigAction.FetchRate ->
@@ -126,7 +124,6 @@ class AddExpenseViewModel(
             }
         }
 
-        // Wire post-form callback: ViewModel routes cross-handler actions
         formEventHandler.setFormPostCallback { action ->
             when (action) {
                 is FormPostAction.RecalculateAfterAmount ->
@@ -138,24 +135,37 @@ class AddExpenseViewModel(
                         action.isGroupPocket
                     )
 
-                is FormPostAction.FundingSourceChanged ->
+                is FormPostAction.FundingSourceChanged -> {
+                    if (action.isGroupPocket) {
+                        val currentUserSubunits = configEventHandler.filterSubunitsForMember(
+                            _uiState.value.currentUserId
+                        )
+                        _uiState.update { it.copy(contributionSubunitOptions = currentUserSubunits) }
+                    }
                     currencyEventHandler.handleFundingSourceChanged(action.isGroupPocket)
+                }
+
+                is FormPostAction.PayerMemberChanged ->
+                    currencyEventHandler.handlePayerMemberChanged()
             }
         }
 
-        // Wire pool-resolved callback: auto-selection path triggers split smart-default.
-        // Explicit user selection is handled directly in the WithdrawalPoolSelected branch of onEvent.
+        // Auto-selection path triggers split smart-default; explicit selection runs in onEvent.
         currencyEventHandler.setOnPoolResolvedCallback { poolScope, poolOwnerId ->
-            splitEventHandler.applyPersonalPoolSplitDefault(
-                poolScope = poolScope,
-                poolOwnerId = poolOwnerId,
-                currentUserId = _uiState.value.currentUserId
-            )
-            if (poolScope == PayerType.SUBUNIT) {
-                subunitSplitEventHandler.applySubunitPoolDefault(poolOwnerId)
-            } else {
-                subunitSplitEventHandler.disableSubunitMode()
-            }
+            applyPoolSplitDefault(poolScope, poolOwnerId)
+        }
+    }
+
+    private fun applyPoolSplitDefault(poolScope: PayerType, poolOwnerId: String?) {
+        splitEventHandler.applyPersonalPoolSplitDefault(
+            poolScope = poolScope,
+            poolOwnerId = poolOwnerId,
+            currentUserId = _uiState.value.effectivePayerMemberId
+        )
+        if (poolScope == PayerType.SUBUNIT) {
+            subunitSplitEventHandler.applySubunitPoolDefault(poolOwnerId)
+        } else {
+            subunitSplitEventHandler.disableSubunitMode()
         }
     }
 
@@ -201,16 +211,7 @@ class AddExpenseViewModel(
 
             is AddExpenseUiEvent.WithdrawalPoolSelected -> {
                 currencyEventHandler.handleWithdrawalPoolSelected(event.scope, event.scopeOwnerId)
-                splitEventHandler.applyPersonalPoolSplitDefault(
-                    poolScope = event.scope,
-                    poolOwnerId = event.scopeOwnerId,
-                    currentUserId = _uiState.value.currentUserId
-                )
-                if (event.scope == PayerType.SUBUNIT) {
-                    subunitSplitEventHandler.applySubunitPoolDefault(event.scopeOwnerId)
-                } else {
-                    subunitSplitEventHandler.disableSubunitMode()
-                }
+                applyPoolSplitDefault(event.scope, event.scopeOwnerId)
             }
 
             // ── Splits ──────────────────────────────────────────────────
@@ -304,6 +305,11 @@ class AddExpenseViewModel(
             is AddExpenseUiEvent.FundingSourceSelected ->
                 formEventHandler.handleFundingSourceSelected(event.fundingSourceId)
 
+            is AddExpenseUiEvent.PayerMemberSelected -> {
+                val subunitOptions = configEventHandler.filterSubunitsForMember(event.userId)
+                formEventHandler.handlePayerMemberSelected(event.userId, subunitOptions)
+            }
+
             is AddExpenseUiEvent.ContributionScopeSelected ->
                 formEventHandler.handleContributionScopeSelected(event.scope, event.subunitId)
 
@@ -366,43 +372,25 @@ class AddExpenseViewModel(
                 addOnEventHandler.handleModeChanged(event.addOnId, event.mode)
 
             is AddExpenseUiEvent.AddOnValueTypeChanged ->
-                addOnEventHandler.handleValueTypeChanged(
-                    event.addOnId,
-                    event.valueType
-                )
+                addOnEventHandler.handleValueTypeChanged(event.addOnId, event.valueType)
 
             is AddExpenseUiEvent.AddOnAmountChanged ->
                 addOnEventHandler.handleAmountChanged(event.addOnId, event.amount)
 
             is AddExpenseUiEvent.AddOnCurrencySelected ->
-                addOnEventHandler.handleCurrencySelected(
-                    event.addOnId,
-                    event.currencyCode
-                )
+                addOnEventHandler.handleCurrencySelected(event.addOnId, event.currencyCode)
 
             is AddExpenseUiEvent.AddOnPaymentMethodSelected ->
-                addOnEventHandler.handlePaymentMethodSelected(
-                    event.addOnId,
-                    event.methodId
-                )
+                addOnEventHandler.handlePaymentMethodSelected(event.addOnId, event.methodId)
 
             is AddExpenseUiEvent.AddOnDescriptionChanged ->
-                addOnEventHandler.handleDescriptionChanged(
-                    event.addOnId,
-                    event.description
-                )
+                addOnEventHandler.handleDescriptionChanged(event.addOnId, event.description)
 
             is AddExpenseUiEvent.AddOnExchangeRateChanged ->
-                addOnEventHandler.handleExchangeRateChanged(
-                    event.addOnId,
-                    event.rate
-                )
+                addOnEventHandler.handleExchangeRateChanged(event.addOnId, event.rate)
 
             is AddExpenseUiEvent.AddOnGroupAmountChanged ->
-                addOnEventHandler.handleGroupAmountChanged(
-                    event.addOnId,
-                    event.amount
-                )
+                addOnEventHandler.handleGroupAmountChanged(event.addOnId, event.amount)
 
             is AddExpenseUiEvent.AddOnExpandedToggled ->
                 addOnEventHandler.handleExpandedToggled(event.addOnId)

@@ -434,6 +434,20 @@ class CurrencyEventHandler(
     }
 
     /**
+     * Re-probes personal withdrawal pools when the selected paying member changes on a foreign
+     * CASH out-of-pocket expense.
+     */
+    fun handlePayerMemberChanged() {
+        if (!isCashPaymentMethod() || currentPayerType() != PayerType.USER) return
+        val state = _uiState.value
+        val isForeign = state.selectedCurrency?.code != state.groupCurrency?.code
+        if (!isForeign) return
+        cashRateDelegate.cancelPendingCashJobs()
+        withdrawalPoolSelectionDelegate.clearPoolState(_uiState)
+        fetchPoolsIfNeeded()
+    }
+
+    /**
      * Registers a callback that fires after any automatic pool resolution (auto-select single pool
      * or pre-select first of many). The ViewModel wires this to call
      * [SplitEventHandler.applyPersonalPoolSplitDefault] with the resolved pool's scope and ownerId.
@@ -539,12 +553,13 @@ class CurrencyEventHandler(
      * - **GROUP:** the current user's ID ([AddExpenseUiState.currentUserId]), forwarded to
      *   [GetAvailableWithdrawalPoolsUseCase] so it can probe the user's personal (USER-scoped)
      *   pool as a supplement to the GROUP pool.
-     * - **USER:** the current user's ID ([AddExpenseUiState.currentUserId]).
+     * - **USER:** the selected paying member's ID ([AddExpenseUiState.effectivePayerMemberId]).
      * - **SUBUNIT:** the selected contribution subunit ID ([AddExpenseUiState.selectedContributionSubunitId])
      *   so the use case can look up cash pools owned by that specific subunit.
      */
     internal fun currentPayerId(): String? = when (currentPayerType()) {
-        PayerType.USER, PayerType.GROUP -> _uiState.value.currentUserId
+        PayerType.GROUP -> _uiState.value.currentUserId
+        PayerType.USER -> _uiState.value.effectivePayerMemberId
         PayerType.SUBUNIT -> _uiState.value.selectedContributionSubunitId
     }
 

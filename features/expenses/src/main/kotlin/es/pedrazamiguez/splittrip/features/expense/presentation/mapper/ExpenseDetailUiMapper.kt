@@ -513,8 +513,9 @@ private fun getPaidByText(
     userUiMapper: UserUiMapper,
     resourceProvider: ResourceProvider
 ): String {
-    val paidByName = resolveDisplayName(expense.createdBy, memberProfiles, currentUserId, youLabel, userUiMapper)
-    return resolvePaidByText(expense.createdBy, currentUserId, paidByName, resourceProvider)
+    val effectivePayerId = expense.payerId ?: expense.createdBy
+    val paidByName = resolveDisplayName(effectivePayerId, memberProfiles, currentUserId, youLabel, userUiMapper)
+    return resolvePaidByText(effectivePayerId, currentUserId, paidByName, resourceProvider)
 }
 
 private fun getCreatedByText(

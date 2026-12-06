@@ -4,6 +4,7 @@ import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.common.provider.LocaleProvider
 import es.pedrazamiguez.splittrip.core.common.provider.ResourceProvider
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.FormattingHelper
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.SubunitOptionUiModel
 import es.pedrazamiguez.splittrip.domain.constant.DomainConstants
 import es.pedrazamiguez.splittrip.domain.converter.CurrencyConverter
 import es.pedrazamiguez.splittrip.domain.enums.ExpenseCategory
@@ -32,6 +33,7 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
@@ -154,7 +156,7 @@ class AddExpenseUiMapper(
             runCatching { PayerType.fromString(it) }.getOrDefault(PayerType.GROUP)
         } ?: PayerType.GROUP
 
-        val payerId = if (payerType == PayerType.USER) state.currentUserId else null
+        val payerId = if (payerType == PayerType.USER) state.effectivePayerMemberId else null
         val operationDate = state.expenseDateMillis?.let {
             LocalDateTime.ofInstant(Instant.ofEpochMilli(it), ZoneOffset.UTC)
         }
@@ -371,6 +373,12 @@ class AddExpenseUiMapper(
 
         val selectedSplitType = currentState.availableSplitTypes.find { it.id == expense.splitType.name }
 
+        val (selectedPayerMemberId, contributionSubunitOptions) = resolvePayerAndSubunitOptions(
+            expense = expense,
+            contribution = contribution,
+            currentUserId = currentState.currentUserId,
+            subunits = subunits
+        )
         val contributionScope = contribution?.contributionScope ?: PayerType.USER
         val selectedContributionSubunitId = contribution?.subunitId
 
@@ -438,6 +446,8 @@ class AddExpenseUiMapper(
             entitySplits = mappedEntitySplits,
             contributionScope = contributionScope,
             selectedContributionSubunitId = selectedContributionSubunitId,
+            selectedPayerMemberId = selectedPayerMemberId,
+            contributionSubunitOptions = contributionSubunitOptions,
             expenseDateMillis = expenseDateMillis,
             formattedExpenseDate = formattedExpenseDate,
             selectedSplitType = selectedSplitType,
@@ -454,6 +464,32 @@ class AddExpenseUiMapper(
             error = null,
             splitError = null,
             addOnError = null
+        )
+    }
+
+    private data class PayerAndSubunitOptions(
+        val payerMemberId: String?,
+        val subunitOptions: ImmutableList<SubunitOptionUiModel>
+    )
+
+    private fun resolvePayerAndSubunitOptions(
+        expense: Expense,
+        contribution: Contribution?,
+        currentUserId: String?,
+        subunits: List<Subunit>
+    ): PayerAndSubunitOptions {
+        val payerMemberId = if (expense.payerType == PayerType.USER) {
+            expense.payerId ?: contribution?.userId ?: currentUserId
+        } else {
+            currentUserId
+        }
+        val subunitOptions = subunits
+            .filter { payerMemberId != null && payerMemberId in it.memberIds }
+            .map { SubunitOptionUiModel(id = it.id, name = it.name) }
+            .toImmutableList()
+        return PayerAndSubunitOptions(
+            payerMemberId = payerMemberId,
+            subunitOptions = subunitOptions
         )
     }
 

@@ -15,6 +15,7 @@ sealed interface AddExpenseUiEvent {
     data class CurrencySelected(val currencyCode: String) : AddExpenseUiEvent
     data class PaymentMethodSelected(val methodId: String) : AddExpenseUiEvent
     data class FundingSourceSelected(val fundingSourceId: String) : AddExpenseUiEvent
+    data class PayerMemberSelected(val userId: String) : AddExpenseUiEvent
     data class ContributionScopeSelected(val scope: PayerType, val subunitId: String?) : AddExpenseUiEvent
 
     /**

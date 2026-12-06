@@ -6,6 +6,7 @@ import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.extensions.toIconVector
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.extensions.toStringRes
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.CurrencyUiModel
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.MemberOptionUiModel
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.SubunitOptionUiModel
 import es.pedrazamiguez.splittrip.core.designsystem.preview.PreviewComplete
 import es.pedrazamiguez.splittrip.core.designsystem.preview.PreviewThemeWrapper
@@ -258,9 +259,15 @@ private fun AddExpenseScreenContributionScopeStepPreview() {
                 availableCurrencies = PREVIEW_CURRENCIES,
                 selectedCurrency = CurrencyUiModel("EUR", "EUR - Euro", 2),
                 groupCurrency = CurrencyUiModel("EUR", "EUR - Euro", 2),
+                currentUserId = "user-1",
+                selectedPayerMemberId = "user-1",
+                groupMembers = persistentListOf(
+                    MemberOptionUiModel(userId = "user-1", displayName = "Andrés", isCurrentUser = true),
+                    MemberOptionUiModel(userId = "user-2", displayName = "María", isCurrentUser = false)
+                ),
                 selectedFundingSource = FundingSourceUiModel(
                     id = PayerType.USER.name,
-                    displayText = "Your Money"
+                    displayText = "Personal Money"
                 ),
                 contributionScope = PayerType.USER,
                 contributionSubunitOptions = persistentListOf(

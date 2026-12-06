@@ -8,6 +8,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Car
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.FormattingHelper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.UserUiMapper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.CurrencyUiModel
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.SubunitOptionUiModel
 import es.pedrazamiguez.splittrip.core.logging.TelemetryTracker
 import es.pedrazamiguez.splittrip.domain.constant.DomainConstants
 import es.pedrazamiguez.splittrip.domain.enums.AddOnMode
@@ -1244,6 +1245,75 @@ class AddExpenseUiMapperTest {
             assertEquals(PayerType.GROUP, expense.payerType)
             assertNull(expense.payerId)
         }
+
+        @Test
+        fun `maps USER funding source with selectedPayerMemberId to that member as payerId`() {
+            val state = AddExpenseUiState(
+                expenseTitle = "Coffee",
+                sourceAmount = "5.00",
+                selectedCurrency = eurUi,
+                groupCurrency = eurUi,
+                displayExchangeRate = "1.0",
+                calculatedGroupAmount = "",
+                selectedPaymentMethod = cashPaymentMethod,
+                selectedFundingSource = FundingSourceUiModel(id = "USER", displayText = "Personal Money"),
+                currentUserId = "user-1",
+                selectedPayerMemberId = "user-2"
+            )
+
+            val result = mapper.mapToDomain(state, "group-123")
+
+            assertTrue(result.isSuccess)
+            val expense = result.getOrThrow()
+            assertEquals(PayerType.USER, expense.payerType)
+            assertEquals("user-2", expense.payerId)
+        }
+
+        @Test
+        fun `maps USER funding source falling back to currentUserId when selectedPayerMemberId is null`() {
+            val state = AddExpenseUiState(
+                expenseTitle = "Coffee",
+                sourceAmount = "5.00",
+                selectedCurrency = eurUi,
+                groupCurrency = eurUi,
+                displayExchangeRate = "1.0",
+                calculatedGroupAmount = "",
+                selectedPaymentMethod = cashPaymentMethod,
+                selectedFundingSource = FundingSourceUiModel(id = "USER", displayText = "Personal Money"),
+                currentUserId = "user-1",
+                selectedPayerMemberId = null
+            )
+
+            val result = mapper.mapToDomain(state, "group-123")
+
+            assertTrue(result.isSuccess)
+            val expense = result.getOrThrow()
+            assertEquals(PayerType.USER, expense.payerType)
+            assertEquals("user-1", expense.payerId)
+        }
+
+        @Test
+        fun `maps GROUP funding source to null payerId even when selectedPayerMemberId is set`() {
+            val state = AddExpenseUiState(
+                expenseTitle = "Dinner",
+                sourceAmount = "25.00",
+                selectedCurrency = eurUi,
+                groupCurrency = eurUi,
+                displayExchangeRate = "1.0",
+                calculatedGroupAmount = "",
+                selectedPaymentMethod = cashPaymentMethod,
+                selectedFundingSource = FundingSourceUiModel(id = "GROUP", displayText = "Group Pocket"),
+                currentUserId = "user-1",
+                selectedPayerMemberId = "user-2"
+            )
+
+            val result = mapper.mapToDomain(state, "group-123")
+
+            assertTrue(result.isSuccess)
+            val expense = result.getOrThrow()
+            assertEquals(PayerType.GROUP, expense.payerType)
+            assertNull(expense.payerId)
+        }
     }
 
     // ── Lookup state for mapExpenseToState tests ───────────────────────────
@@ -1890,6 +1960,89 @@ class AddExpenseUiMapperTest {
             assertEquals(savedExpense.addOns.first().groupAmountCents, reSavedExpense.addOns.first().groupAmountCents)
             assertEquals(savedExpense.splits[0].amountCents, reSavedExpense.splits[0].amountCents)
             assertEquals(savedExpense.splits[1].amountCents, reSavedExpense.splits[1].amountCents)
+        }
+    }
+
+    @Nested
+    inner class MapExpenseToStatePayerAttribution {
+
+        @Test
+        fun `mapExpenseToState restores selectedPayerMemberId and filters subunits for payer`() {
+            val sub1 = Subunit(id = "sub-1", groupId = "group-1", name = "Alice Sub", memberIds = listOf("user-1"))
+            val sub2 = Subunit(id = "sub-2", groupId = "group-1", name = "Bob Sub", memberIds = listOf("user-2"))
+            val expense = Expense(
+                id = "exp-payer",
+                groupId = "group-1",
+                title = "Dinner",
+                sourceAmount = 2000L,
+                sourceCurrency = "EUR",
+                groupAmount = 2000L,
+                groupCurrency = "EUR",
+                exchangeRate = BigDecimal.ONE,
+                paymentMethod = PaymentMethod.CASH,
+                paymentStatus = PaymentStatus.FINISHED,
+                splitType = SplitType.EQUAL,
+                payerType = PayerType.USER,
+                payerId = "user-2"
+            )
+            val state = baseEditState().copy(currentUserId = "user-1")
+
+            val result = mapper.mapExpenseToState(expense, null, state, emptyMap(), listOf(sub1, sub2))
+
+            assertEquals("user-2", result.selectedPayerMemberId)
+            assertEquals(
+                listOf(SubunitOptionUiModel(id = "sub-2", name = "Bob Sub")),
+                result.contributionSubunitOptions
+            )
+        }
+
+        @Test
+        fun `mapExpenseToState falls back to paired contribution userId when expense payerId is null`() {
+            val expense = Expense(
+                id = "exp-contrib-payer",
+                groupId = "group-1",
+                title = "Dinner",
+                sourceAmount = 2000L,
+                sourceCurrency = "EUR",
+                groupAmount = 2000L,
+                groupCurrency = "EUR",
+                exchangeRate = BigDecimal.ONE,
+                paymentMethod = PaymentMethod.CASH,
+                paymentStatus = PaymentStatus.FINISHED,
+                splitType = SplitType.EQUAL,
+                payerType = PayerType.USER,
+                payerId = null
+            )
+            val contribution = Contribution(userId = "user-2", contributionScope = PayerType.USER)
+            val state = baseEditState().copy(currentUserId = "user-1")
+
+            val result = mapper.mapExpenseToState(expense, contribution, state, emptyMap(), emptyList())
+
+            assertEquals("user-2", result.selectedPayerMemberId)
+        }
+
+        @Test
+        fun `mapExpenseToState defaults selectedPayerMemberId to currentUserId for GROUP expenses`() {
+            val expense = Expense(
+                id = "exp-group-payer",
+                groupId = "group-1",
+                title = "Dinner",
+                sourceAmount = 2000L,
+                sourceCurrency = "EUR",
+                groupAmount = 2000L,
+                groupCurrency = "EUR",
+                exchangeRate = BigDecimal.ONE,
+                paymentMethod = PaymentMethod.CASH,
+                paymentStatus = PaymentStatus.FINISHED,
+                splitType = SplitType.EQUAL,
+                payerType = PayerType.GROUP,
+                payerId = null
+            )
+            val state = baseEditState().copy(currentUserId = "user-1")
+
+            val result = mapper.mapExpenseToState(expense, null, state, emptyMap(), emptyList())
+
+            assertEquals("user-1", result.selectedPayerMemberId)
         }
     }
 
