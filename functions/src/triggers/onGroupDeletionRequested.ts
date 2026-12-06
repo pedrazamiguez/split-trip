@@ -26,11 +26,11 @@ import {
 } from "../types";
 import { getRecipientTokens } from "../services/token.service";
 import { sendDataMessage } from "../services/notification.service";
+import { getActorDisplayName } from "../services/firestore.service";
 import {
-  getActorDisplayName,
   isPendingUserId,
   deletePendingUserIfOrphaned,
-} from "../services/firestore.service";
+} from "../services/pendingUser.service";
 
 const db = () => admin.firestore();
 

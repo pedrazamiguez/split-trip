@@ -9,6 +9,9 @@ jest.mock("firebase-admin", () => ({
 jest.mock("../services/firestore.service", () => ({
   getGroupData: jest.fn(),
   getActorDisplayName: jest.fn(),
+}));
+
+jest.mock("../services/pendingUser.service", () => ({
   deletePendingUserIfOrphaned: jest.fn(),
 }));
 
@@ -24,8 +27,8 @@ import { onMemberRemoved } from "../triggers/onMemberRemoved";
 import {
   getGroupData,
   getActorDisplayName,
-  deletePendingUserIfOrphaned,
 } from "../services/firestore.service";
+import { deletePendingUserIfOrphaned } from "../services/pendingUser.service";
 import { getRecipientTokens } from "../services/token.service";
 import { sendDataMessage } from "../services/notification.service";
 import { NotificationType, NotificationChannelId } from "../types";

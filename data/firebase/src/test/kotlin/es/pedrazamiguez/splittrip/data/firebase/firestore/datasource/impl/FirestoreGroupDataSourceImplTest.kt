@@ -1,18 +1,23 @@
 package es.pedrazamiguez.splittrip.data.firebase.firestore.datasource.impl
 
 import com.google.android.gms.tasks.Tasks
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.WriteBatch
 import es.pedrazamiguez.splittrip.core.performance.PerformanceMonitor
 import es.pedrazamiguez.splittrip.data.firebase.firestore.document.GroupDocument
 import es.pedrazamiguez.splittrip.data.firebase.firestore.document.GroupMemberDocument
+import es.pedrazamiguez.splittrip.data.firebase.firestore.document.UserDocument
 import es.pedrazamiguez.splittrip.domain.enums.GroupContext
 import es.pedrazamiguez.splittrip.domain.model.Group
+import es.pedrazamiguez.splittrip.domain.model.User
 import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
 import io.mockk.coEvery
 import io.mockk.every
@@ -20,6 +25,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import java.time.LocalDateTime
+import java.util.Date
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -83,11 +89,46 @@ class FirestoreGroupDataSourceImplTest {
         return memberDocRef
     }
 
+    private fun mockMemberCollectionRefs(groupId: String, vararg userIds: String): Map<String, DocumentReference> {
+        val membersCollection = mockk<CollectionReference>(relaxed = true)
+        every {
+            firestore.collection(GroupMemberDocument.collectionPath(groupId))
+        } returns membersCollection
+        return userIds.associateWith { userId ->
+            val memberDocRef = mockk<DocumentReference>(relaxed = true)
+            every { membersCollection.document(userId) } returns memberDocRef
+            memberDocRef
+        }
+    }
+
+    private fun mockPendingUserDocRef(
+        userId: String,
+        exists: Boolean = false,
+        displayName: String? = null,
+        createdAt: Timestamp? = null
+    ): DocumentReference {
+        val usersCollection = mockk<CollectionReference>(relaxed = true)
+        val userDocRef = mockk<DocumentReference>(relaxed = true)
+        val snapshot = mockk<DocumentSnapshot>(relaxed = true)
+        every { firestore.collection(UserDocument.COLLECTION_PATH) } returns usersCollection
+        every { usersCollection.document(userId) } returns userDocRef
+        every { userDocRef.get() } returns Tasks.forResult(snapshot)
+        every { snapshot.exists() } returns exists
+        every { snapshot.getString("email") } returns if (exists) "$userId@example.com" else null
+        every { snapshot.getString("displayName") } returns displayName
+        every { snapshot.get("createdAt") } returns createdAt
+        every { snapshot.getString("createdBy") } returns if (exists) userId else null
+        every { snapshot.getString("tier") } returns if (exists) "FREE" else null
+        return userDocRef
+    }
+
     private fun mockBatch(): WriteBatch {
         val batch = mockk<WriteBatch>(relaxed = true)
         every { firestore.batch() } returns batch
         every { batch.set(any(), any()) } returns batch
+        every { batch.set(any(), any(), any()) } returns batch
         every { batch.update(any(), any<Map<String, Any>>()) } returns batch
+        every { batch.update(any(), any<String>(), any()) } returns batch
         every { batch.delete(any()) } returns batch
         every { batch.commit() } returns Tasks.forResult(null)
         return batch
@@ -354,6 +395,100 @@ class FirestoreGroupDataSourceImplTest {
             // Then
             verify(exactly = 2) { batch.set(any(), any()) }
             verify(exactly = 1) { batch.commit() }
+        }
+
+        @Test
+        fun `writes pending users in same WriteBatch as group and member docs with merge`() =
+            runTest {
+                val pendingUser = User(
+                    userId = "pending_abc",
+                    email = "abc@example.com",
+                    displayName = "Pending ABC",
+                    isPending = true
+                )
+                val group = Group(
+                    id = testGroupId,
+                    name = "Atomic Pending Group",
+                    members = listOf(testUserId, "pending_abc")
+                )
+                val groupDocRef = mockGroupDocumentRef(testGroupId)
+                val memberRefs = mockMemberCollectionRefs(testGroupId, testUserId, "pending_abc")
+                val pendingUserDocRef = mockPendingUserDocRef("pending_abc", exists = false)
+                val batch = mockBatch()
+
+                val payloadSlot = slot<Map<String, Any>>()
+                every { batch.set(pendingUserDocRef, capture(payloadSlot), SetOptions.merge()) } returns batch
+
+                dataSource.createGroup(group, listOf(pendingUser))
+
+                verify(exactly = 1) { batch.set(groupDocRef, any<GroupDocument>()) }
+                verify(exactly = 1) { batch.set(memberRefs.getValue(testUserId), any<GroupMemberDocument>()) }
+                verify(exactly = 1) { batch.set(memberRefs.getValue("pending_abc"), any<GroupMemberDocument>()) }
+                verify(exactly = 1) { batch.set(pendingUserDocRef, any<Map<String, Any>>(), SetOptions.merge()) }
+                verify(exactly = 1) { batch.commit() }
+                assertEquals(true, payloadSlot.captured["isPending"])
+                assertEquals("pending_abc", payloadSlot.captured["userId"])
+                assertEquals("Pending ABC", payloadSlot.captured["displayName"])
+            }
+
+        @Test
+        fun `does not create pending user document when batch commit fails`() = runTest {
+            val pendingUser = User(
+                userId = "pending_abc",
+                email = "abc@example.com",
+                isPending = true
+            )
+            val group = Group(
+                id = testGroupId,
+                name = "Failing Batch Group",
+                members = listOf(testUserId, "pending_abc")
+            )
+            mockGroupDocumentRef(testGroupId)
+            mockMemberCollectionRefs(testGroupId, testUserId, "pending_abc")
+            mockPendingUserDocRef("pending_abc", exists = false)
+            val batch = mockBatch()
+            every { batch.commit() } returns Tasks.forException(RuntimeException("permission denied"))
+
+            val thrown = assertThrows<RuntimeException> {
+                dataSource.createGroup(group, listOf(pendingUser))
+            }
+
+            assertEquals("permission denied", thrown.message)
+            verify(exactly = 1) { batch.commit() }
+        }
+
+        @Test
+        fun `preserves existing non-blank displayName and createdAt on re-invite during createGroup`() = runTest {
+            val existingTs = Timestamp(Date(1_600_000_000_000L))
+            val pendingUser = User(
+                userId = "pending_abc",
+                email = "alice@example.com",
+                displayName = "New Name",
+                createdAt = LocalDateTime.of(2026, 5, 1, 10, 0),
+                isPending = true
+            )
+            val group = Group(
+                id = testGroupId,
+                name = "Reinvite Group",
+                members = listOf(testUserId, "pending_abc")
+            )
+            mockGroupDocumentRef(testGroupId)
+            mockMemberCollectionRefs(testGroupId, testUserId, "pending_abc")
+            val pendingUserDocRef = mockPendingUserDocRef(
+                userId = "pending_abc",
+                exists = true,
+                displayName = "Alice",
+                createdAt = existingTs
+            )
+            val batch = mockBatch()
+            val payloadSlot = slot<Map<String, Any>>()
+            every { batch.set(pendingUserDocRef, capture(payloadSlot), SetOptions.merge()) } returns batch
+
+            dataSource.createGroup(group, listOf(pendingUser))
+
+            assertEquals(true, payloadSlot.captured["isPending"])
+            assertFalse(payloadSlot.captured.containsKey("displayName"))
+            assertFalse(payloadSlot.captured.containsKey("createdAt"))
         }
     }
 
@@ -775,6 +910,104 @@ class FirestoreGroupDataSourceImplTest {
                 dataSource.hasPendingGroups(pendingUserId)
             }
             assertEquals("network error", thrown.message)
+        }
+    }
+
+    @Nested
+    inner class AddMembers {
+
+        @Test
+        fun `adds new members and pending users atomically in a single WriteBatch with SetOptions merge`() = runTest {
+            val pendingUser = User(
+                userId = "pending_abc",
+                email = "abc@example.com",
+                displayName = "Pending ABC",
+                isPending = true
+            )
+            val groupDocRef = mockGroupDocumentRef(testGroupId)
+            val memberRefs = mockMemberCollectionRefs(testGroupId, "user-2", "pending_abc")
+            val pendingUserDocRef = mockPendingUserDocRef("pending_abc", exists = false)
+            val batch = mockBatch()
+
+            val payloadSlot = slot<Map<String, Any>>()
+            every { batch.set(pendingUserDocRef, capture(payloadSlot), SetOptions.merge()) } returns batch
+
+            dataSource.addMembers(
+                groupId = testGroupId,
+                newMemberIds = listOf("user-2", "pending_abc"),
+                addedBy = testUserId,
+                pendingUsers = listOf(pendingUser)
+            )
+
+            verify(exactly = 1) { batch.update(groupDocRef, "memberIds", any<FieldValue>()) }
+            verify(exactly = 1) { batch.set(memberRefs.getValue("user-2"), any<GroupMemberDocument>()) }
+            verify(exactly = 1) { batch.set(memberRefs.getValue("pending_abc"), any<GroupMemberDocument>()) }
+            verify(exactly = 1) { batch.update(groupDocRef, "lastUpdatedAt", any<FieldValue>()) }
+            verify(exactly = 1) { batch.set(pendingUserDocRef, any<Map<String, Any>>(), SetOptions.merge()) }
+            verify(exactly = 1) { batch.commit() }
+            assertEquals(true, payloadSlot.captured["isPending"])
+            assertEquals("Pending ABC", payloadSlot.captured["displayName"])
+        }
+
+        @Test
+        fun `preserves existing pending user metadata when re-inviting to a second group via addMembers`() = runTest {
+            val existingTs = Timestamp(Date(1_600_000_000_000L))
+            val pendingUser = User(
+                userId = "pending_abc",
+                email = "abc@example.com",
+                displayName = "Overwrite Attempt",
+                createdAt = LocalDateTime.of(2026, 6, 1, 12, 0),
+                isPending = true
+            )
+            mockGroupDocumentRef(testGroupId)
+            mockMemberCollectionRefs(testGroupId, "pending_abc")
+            val pendingUserDocRef = mockPendingUserDocRef(
+                userId = "pending_abc",
+                exists = true,
+                displayName = "Existing Name",
+                createdAt = existingTs
+            )
+            val batch = mockBatch()
+
+            val payloadSlot = slot<Map<String, Any>>()
+            every { batch.set(pendingUserDocRef, capture(payloadSlot), SetOptions.merge()) } returns batch
+
+            dataSource.addMembers(
+                groupId = testGroupId,
+                newMemberIds = listOf("pending_abc"),
+                addedBy = testUserId,
+                pendingUsers = listOf(pendingUser)
+            )
+
+            assertEquals(true, payloadSlot.captured["isPending"])
+            assertFalse(payloadSlot.captured.containsKey("displayName"))
+            assertFalse(payloadSlot.captured.containsKey("createdAt"))
+        }
+
+        @Test
+        fun `propagates exception without separate user write when addMembers batch commit fails`() = runTest {
+            val pendingUser = User(
+                userId = "pending_abc",
+                email = "abc@example.com",
+                isPending = true
+            )
+            mockGroupDocumentRef(testGroupId)
+            mockMemberCollectionRefs(testGroupId, "pending_abc")
+            mockPendingUserDocRef("pending_abc", exists = false)
+            val batch = mockBatch()
+            every { batch.commit() } returns Tasks.forException(RuntimeException("batch error"))
+
+            val thrown = assertThrows<RuntimeException> {
+                dataSource.addMembers(
+                    groupId = testGroupId,
+                    newMemberIds = listOf("pending_abc"),
+                    addedBy = testUserId,
+                    pendingUsers = listOf(pendingUser)
+                )
+            }
+
+            assertEquals("batch error", thrown.message)
+            verify(exactly = 1) { batch.commit() }
         }
     }
 }

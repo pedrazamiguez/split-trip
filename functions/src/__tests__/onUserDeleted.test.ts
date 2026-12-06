@@ -47,7 +47,7 @@ jest.mock("firebase-admin", () => ({
   })),
 }));
 
-jest.mock("../services/firestore.service", () => ({
+jest.mock("../services/pendingUser.service", () => ({
   isPendingUserId: jest.fn((userId: string) => userId.startsWith("pending_")),
 }));
 

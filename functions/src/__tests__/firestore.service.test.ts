@@ -17,8 +17,6 @@ import * as admin from "firebase-admin";
 import {
   getGroupData,
   getActorDisplayName,
-  isPendingUserId,
-  deletePendingUserIfOrphaned,
 } from "../services/firestore.service";
 
 describe("firestore.service", () => {
@@ -146,86 +144,6 @@ describe("firestore.service", () => {
 
       const result = await getActorDisplayName("u1");
       expect(result).toBe("Someone");
-    });
-  });
-
-  describe("isPendingUserId", () => {
-    it("returns true for pending_ prefix and false otherwise", () => {
-      expect(isPendingUserId("pending_abc123")).toBe(true);
-      expect(isPendingUserId("firebase-uid-123")).toBe(false);
-      expect(isPendingUserId("pending")).toBe(false);
-      expect(isPendingUserId("")).toBe(false);
-    });
-  });
-
-  describe("deletePendingUserIfOrphaned", () => {
-    it("skips query and returns false for non-pending user IDs", async () => {
-      const result = await deletePendingUserIfOrphaned("user-123");
-
-      expect(result).toBe(false);
-      expect(firestoreMock.collection).not.toHaveBeenCalled();
-    });
-
-    it("returns false and does not delete users/{memberId} when another group still references it", async () => {
-      const limitGetMock = jest.fn().mockResolvedValue({ empty: false });
-      const limitMock = jest.fn().mockReturnValue({ get: limitGetMock });
-      const whereMock = jest.fn().mockReturnValue({ limit: limitMock });
-      const deleteMock = jest.fn();
-
-      (firestoreMock.collection as jest.Mock).mockImplementation((name: string) => {
-        if (name === "groups") {
-          return { where: whereMock };
-        }
-        if (name === "users") {
-          return { doc: jest.fn().mockReturnValue({ delete: deleteMock }) };
-        }
-        return {};
-      });
-
-      const result = await deletePendingUserIfOrphaned("pending_abc");
-
-      expect(result).toBe(false);
-      expect(whereMock).toHaveBeenCalledWith("memberIds", "array-contains", "pending_abc");
-      expect(limitMock).toHaveBeenCalledWith(1);
-      expect(deleteMock).not.toHaveBeenCalled();
-    });
-
-    it("deletes users/{memberId} and returns true when no remaining groups reference pending_abc", async () => {
-      const limitGetMock = jest.fn().mockResolvedValue({ empty: true });
-      const limitMock = jest.fn().mockReturnValue({ get: limitGetMock });
-      const whereMock = jest.fn().mockReturnValue({ limit: limitMock });
-      const deleteMock = jest.fn().mockResolvedValue(undefined);
-      const userDocMock = jest.fn().mockReturnValue({ delete: deleteMock });
-
-      (firestoreMock.collection as jest.Mock).mockImplementation((name: string) => {
-        if (name === "groups") {
-          return { where: whereMock };
-        }
-        if (name === "users") {
-          return { doc: userDocMock };
-        }
-        return {};
-      });
-
-      const result = await deletePendingUserIfOrphaned("pending_abc");
-
-      expect(result).toBe(true);
-      expect(whereMock).toHaveBeenCalledWith("memberIds", "array-contains", "pending_abc");
-      expect(limitMock).toHaveBeenCalledWith(1);
-      expect(userDocMock).toHaveBeenCalledWith("pending_abc");
-      expect(deleteMock).toHaveBeenCalledTimes(1);
-    });
-
-    it("catches Firestore errors, logs, and returns false without throwing", async () => {
-      const limitGetMock = jest.fn().mockRejectedValue(new Error("Firestore error"));
-      const limitMock = jest.fn().mockReturnValue({ get: limitGetMock });
-      const whereMock = jest.fn().mockReturnValue({ limit: limitMock });
-
-      (firestoreMock.collection as jest.Mock).mockReturnValue({ where: whereMock });
-
-      const result = await deletePendingUserIfOrphaned("pending_abc");
-
-      expect(result).toBe(false);
     });
   });
 });

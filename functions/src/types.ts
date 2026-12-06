@@ -128,6 +128,9 @@ export interface UserDoc {
   displayName?: string;
   timezone?: string;
   preferredReminderTime?: string;
+  isPending?: boolean;
+  createdAt?: unknown;
+  lastUpdatedAt?: unknown;
 }
 
 export interface DeviceDoc {

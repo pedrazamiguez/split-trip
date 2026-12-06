@@ -209,7 +209,9 @@ object JacocoExclusions {
         "**/features/authentication/presentation/model/AuthenticationUiEvent*.*",
         // ── Repository & datasource interfaces ───────────────────────────────────
         "**/domain/repository/CurrencyRepository*.*",
+        "**/domain/repository/GroupRepository*.*",
         "**/domain/repository/SettlementNudgeRepository*.*",
+        "**/domain/datasource/cloud/CloudGroupDataSource*.*",
         "**/domain/datasource/cloud/CloudUserDataSource*.*",
         "**/domain/datasource/cloud/CloudSettlementDataSource*.*",
         // ── UseCase implementations returning inline class Result ────────────────

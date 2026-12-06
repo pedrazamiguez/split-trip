@@ -26,4 +26,5 @@ export { onGroupDeletionRequested } from "./triggers/onGroupDeletionRequested";
 export { onUserDeleted } from "./triggers/onUserDeleted";
 export { expenseReminders } from "./triggers/scheduled/expenseReminders";
 export { syncExchangeRates } from "./triggers/scheduled/syncExchangeRates";
+export { cleanupOrphanedPendingUsers } from "./triggers/scheduled/cleanupOrphanedPendingUsers";
 export { onBillingBudgetAlert } from "./triggers/onBillingBudgetAlert";

@@ -11,7 +11,6 @@ import es.pedrazamiguez.splittrip.domain.repository.GroupRepository
 import es.pedrazamiguez.splittrip.domain.repository.SettlementRepository
 import es.pedrazamiguez.splittrip.domain.repository.SubunitRepository
 import es.pedrazamiguez.splittrip.domain.repository.UserPreferenceRepository
-import es.pedrazamiguez.splittrip.domain.repository.UserRepository
 import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
 import es.pedrazamiguez.splittrip.domain.service.EmailValidationService
 import es.pedrazamiguez.splittrip.domain.service.ExchangeRateCalculationService
@@ -70,7 +69,6 @@ val groupsDomainModule = module {
         createLoggingProxy<CreateGroupUseCase>(
             CreateGroupUseCaseImpl(
                 groupRepository = get<GroupRepository>(),
-                userRepository = get<UserRepository>(),
                 userPreferenceRepository = get<UserPreferenceRepository>()
             ),
             LogTag.USE_CASE
@@ -174,8 +172,7 @@ val groupsDomainModule = module {
     factory<AddGroupMembersUseCase> {
         createLoggingProxy<AddGroupMembersUseCase>(
             AddGroupMembersUseCaseImpl(
-                groupRepository = get<GroupRepository>(),
-                userRepository = get<UserRepository>()
+                groupRepository = get<GroupRepository>()
             ),
             LogTag.USE_CASE
         )
