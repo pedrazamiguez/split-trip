@@ -4,6 +4,7 @@ import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.domain.enums.BillingInterval
 import es.pedrazamiguez.splittrip.domain.enums.SubscriptionTier
 import es.pedrazamiguez.splittrip.domain.model.ExtractionCapability
+import es.pedrazamiguez.splittrip.domain.model.LocalAiModelPackState
 import es.pedrazamiguez.splittrip.domain.model.SubscriptionProduct
 import es.pedrazamiguez.splittrip.features.settings.presentation.model.SubscriptionPlanUiModel
 import kotlinx.collections.immutable.ImmutableList
@@ -13,7 +14,8 @@ interface SubscriptionsUiMapper {
         currentTier: SubscriptionTier,
         selectedInterval: BillingInterval,
         products: List<SubscriptionProduct>,
-        extractionCapability: ExtractionCapability
+        extractionCapability: ExtractionCapability,
+        localAiModelPackState: LocalAiModelPackState? = null
     ): ImmutableList<SubscriptionPlanUiModel>
 
     fun formatSavingsBadge(): UiText

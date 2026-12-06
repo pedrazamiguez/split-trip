@@ -52,24 +52,25 @@ internal class FeatureGateServiceImpl(
         val proLimitFlow: Flow<Int>
     )
 
-    override fun isFeatureEnabled(feature: GatedFeature, groupId: String?): Flow<Boolean> {
-        if (feature == GatedFeature.AI_RECEIPT_SCANNING) {
-            return observeAiReceiptQuota()
-                .map { it.canScan }
-                .distinctUntilChanged()
-        }
-        if (feature == GatedFeature.GROUP_COVER_UPLOAD) {
-            return observeMediaUploadQuota()
-                .map { it.canUpload }
-                .distinctUntilChanged()
-        }
-        if (feature == GatedFeature.TRIP_REPORT_EXPORT) {
-            return observeReportExportQuota()
-                .map { it.canExportPdf }
-                .distinctUntilChanged()
-        }
+    override fun isFeatureEnabled(feature: GatedFeature, groupId: String?): Flow<Boolean> = when (feature) {
+        GatedFeature.AI_RECEIPT_SCANNING -> observeAiReceiptQuota()
+            .map { it.canScan }
+            .distinctUntilChanged()
+        GatedFeature.LOCAL_AI_MODEL_PACK -> observeAiReceiptQuota()
+            .map { it.isProTier || it.isUnlimited || it.isFreeTrialEligible }
+            .distinctUntilChanged()
+        GatedFeature.GROUP_COVER_UPLOAD -> observeMediaUploadQuota()
+            .map { it.canUpload }
+            .distinctUntilChanged()
+        GatedFeature.TRIP_REPORT_EXPORT -> observeReportExportQuota()
+            .map { it.canExportPdf }
+            .distinctUntilChanged()
+        GatedFeature.AD_FREE,
+        GatedFeature.SUBUNIT_CREATION -> observeTierGatedFeature(feature = feature, groupId = groupId)
+    }
 
-        return combine(
+    private fun observeTierGatedFeature(feature: GatedFeature, groupId: String?): Flow<Boolean> =
+        combine(
             appConfigRepository.subscriptionGatingEnabled,
             observeActingUserTier(),
             appConfigRepository.proAllowlistEmailHashes
@@ -78,22 +79,16 @@ internal class FeatureGateServiceImpl(
                 true
             } else {
                 val effectiveTier = when (feature) {
-                    GatedFeature.AI_RECEIPT_SCANNING,
-                    GatedFeature.TRIP_REPORT_EXPORT,
-                    GatedFeature.AD_FREE,
-                    GatedFeature.LOCAL_AI_MODEL_PACK -> actingTier
-                    GatedFeature.GROUP_COVER_UPLOAD ->
-                        resolveGroupCreatorTier(groupId, actingTier, allowlistHashes)
                     GatedFeature.SUBUNIT_CREATION -> if (actingTier == SubscriptionTier.PRO) {
                         SubscriptionTier.PRO
                     } else {
                         resolveGroupCreatorTier(groupId, actingTier, allowlistHashes)
                     }
+                    else -> actingTier
                 }
                 effectiveTier == SubscriptionTier.PRO
             }
         }.distinctUntilChanged()
-    }
 
     override fun observeAiReceiptQuota(): Flow<AiReceiptQuota> =
         combine(

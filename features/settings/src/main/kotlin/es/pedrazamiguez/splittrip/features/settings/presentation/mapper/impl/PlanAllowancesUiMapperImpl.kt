@@ -3,6 +3,7 @@ package es.pedrazamiguez.splittrip.features.settings.presentation.mapper.impl
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.common.provider.LocaleProvider
 import es.pedrazamiguez.splittrip.domain.model.ExtractionCapability
+import es.pedrazamiguez.splittrip.domain.model.LocalAiModelPackState
 import es.pedrazamiguez.splittrip.domain.service.featuregate.PlanAllowances
 import es.pedrazamiguez.splittrip.features.settings.R
 import es.pedrazamiguez.splittrip.features.settings.presentation.mapper.PlanAllowancesUiMapper
@@ -29,9 +30,11 @@ class PlanAllowancesUiMapperImpl(
 
     override fun map(
         allowances: PlanAllowances,
-        extractionCapability: ExtractionCapability
+        extractionCapability: ExtractionCapability,
+        localAiModelPackState: LocalAiModelPackState?
     ): PlanAllowancesUiState {
-        val isAiSupported = extractionCapability == ExtractionCapability.ON_DEVICE_AI
+        val isAiSupported = extractionCapability == ExtractionCapability.ON_DEVICE_AI ||
+            localAiModelPackState?.isDeviceAiCapable == true
         val (tierTitle, tierSubtitle, tierBadge) = resolveTierHeader(allowances)
 
         return PlanAllowancesUiState(

@@ -233,7 +233,7 @@ class ObserveLocalAiModelPackStateUseCaseImplTest {
     }
 
     @Test
-    fun `isOptInBannerEligible is false when Free user, incompatible device, or already Installed`() = runTest {
+    fun `isOptInBannerEligible is false when not entitled, incompatible device, or already Installed`() = runTest {
         entitledFlow.value = false
         assertFalse(useCase().first().isOptInBannerEligible)
 
@@ -255,4 +255,172 @@ class ObserveLocalAiModelPackStateUseCaseImplTest {
 
         assertFalse(useCase().first().isOptInBannerEligible)
     }
+
+    @Test
+    fun `isDeviceAiCapable is true when AICore is unsupported but at least one catalog pack is compatible`() =
+        runTest {
+            every { aiModelResolverService.isAiCoreSupported() } returns false
+            entitledFlow.value = false
+            val incompatibleResult = compatibleResult.copy(
+                isCompatible = false,
+                reason = ModelPackIncompatibilityReason.INSUFFICIENT_RAM
+            )
+            val compactCompatible = ModelPackCatalogEntry(
+                config = ModelPackConfig(
+                    packId = "qwen3-0.6b-litert-v1",
+                    tier = ModelPackTier.COMPACT,
+                    priority = 10,
+                    version = "1.0.0",
+                    downloadUrl = "https://models.splittrip.eu/compact.litertlm",
+                    sha256Checksum = "a".repeat(64),
+                    sizeBytes = 343_490_560L,
+                    minRamMb = 2048,
+                    minFreeStorageBytes = 1_073_741_824L,
+                    isEnabled = true
+                ),
+                compatibility = compatibleResult,
+                status = ModelPackStatus.NotInstalled("1.0.0", 343_490_560L, packId = "qwen3-0.6b-litert-v1"),
+                isRecommended = true,
+                isInstalled = false,
+                isActiveDownload = false
+            )
+            val highIncompatible = compactCompatible.copy(
+                config = compactCompatible.config.copy(
+                    packId = "gemma4-e2b-litert-v1",
+                    tier = ModelPackTier.HIGH_QUALITY,
+                    priority = 30
+                ),
+                compatibility = incompatibleResult,
+                status = ModelPackStatus.Incompatible(
+                    reason = ModelPackIncompatibilityReason.INSUFFICIENT_RAM,
+                    requiredRamMb = 6144,
+                    availableRamMb = 2048L,
+                    requiredStorageBytes = 5_368_709_120L,
+                    availableStorageBytes = 8_000_000_000L,
+                    packId = "gemma4-e2b-litert-v1"
+                ),
+                isRecommended = false
+            )
+            catalogEntriesFlow.value = listOf(compactCompatible, highIncompatible)
+
+            val state = useCase().first()
+
+            assertTrue(state.isDeviceAiCapable)
+            assertFalse(state.isOptInBannerEligible)
+        }
+
+    @Test
+    fun `isDeviceAiCapable is true when AICore is supported even if all catalog packs are incompatible`() =
+        runTest {
+            every { aiModelResolverService.isAiCoreSupported() } returns true
+            val incompatibleResult = compatibleResult.copy(
+                isCompatible = false,
+                reason = ModelPackIncompatibilityReason.INSUFFICIENT_RAM
+            )
+            val incompatibleEntry = ModelPackCatalogEntry(
+                config = ModelPackConfig(
+                    packId = "qwen3-0.6b-litert-v1",
+                    tier = ModelPackTier.COMPACT,
+                    priority = 10,
+                    version = "1.0.0",
+                    downloadUrl = "https://models.splittrip.eu/compact.litertlm",
+                    sha256Checksum = "a".repeat(64),
+                    sizeBytes = 343_490_560L,
+                    minRamMb = 2048,
+                    minFreeStorageBytes = 1_073_741_824L,
+                    isEnabled = true
+                ),
+                compatibility = incompatibleResult,
+                status = ModelPackStatus.Incompatible(
+                    reason = ModelPackIncompatibilityReason.INSUFFICIENT_RAM,
+                    requiredRamMb = 2048,
+                    availableRamMb = 1024L,
+                    requiredStorageBytes = 1_073_741_824L,
+                    availableStorageBytes = 4_000_000_000L,
+                    packId = "qwen3-0.6b-litert-v1"
+                ),
+                isRecommended = false,
+                isInstalled = false,
+                isActiveDownload = false
+            )
+            catalogEntriesFlow.value = listOf(incompatibleEntry)
+
+            val state = useCase().first()
+
+            assertTrue(state.isDeviceAiCapable)
+        }
+
+    @Test
+    fun `isDeviceAiCapable is false when neither AICore is supported nor any catalog pack is compatible`() =
+        runTest {
+            every { aiModelResolverService.isAiCoreSupported() } returns false
+            val incompatibleResult = compatibleResult.copy(
+                isCompatible = false,
+                reason = ModelPackIncompatibilityReason.INSUFFICIENT_RAM
+            )
+            val incompatibleEntry = ModelPackCatalogEntry(
+                config = ModelPackConfig(
+                    packId = "qwen3-0.6b-litert-v1",
+                    tier = ModelPackTier.COMPACT,
+                    priority = 10,
+                    version = "1.0.0",
+                    downloadUrl = "https://models.splittrip.eu/compact.litertlm",
+                    sha256Checksum = "a".repeat(64),
+                    sizeBytes = 343_490_560L,
+                    minRamMb = 2048,
+                    minFreeStorageBytes = 1_073_741_824L,
+                    isEnabled = true
+                ),
+                compatibility = incompatibleResult,
+                status = ModelPackStatus.Incompatible(
+                    reason = ModelPackIncompatibilityReason.INSUFFICIENT_RAM,
+                    requiredRamMb = 2048,
+                    availableRamMb = 1024L,
+                    requiredStorageBytes = 1_073_741_824L,
+                    availableStorageBytes = 4_000_000_000L,
+                    packId = "qwen3-0.6b-litert-v1"
+                ),
+                isRecommended = false,
+                isInstalled = false,
+                isActiveDownload = false
+            )
+            catalogEntriesFlow.value = listOf(incompatibleEntry)
+
+            val state = useCase().first()
+
+            assertFalse(state.isDeviceAiCapable)
+            assertFalse(state.isOptInBannerEligible)
+        }
+
+    @Test
+    fun `isOptInBannerEligible is true for Free trial user on compatible non-AICore device when NotInstalled`() =
+        runTest {
+            every { aiModelResolverService.isAiCoreSupported() } returns false
+            entitledFlow.value = true
+            val compactCompatible = ModelPackCatalogEntry(
+                config = ModelPackConfig(
+                    packId = "qwen3-0.6b-litert-v1",
+                    tier = ModelPackTier.COMPACT,
+                    priority = 10,
+                    version = "1.0.0",
+                    downloadUrl = "https://models.splittrip.eu/compact.litertlm",
+                    sha256Checksum = "a".repeat(64),
+                    sizeBytes = 343_490_560L,
+                    minRamMb = 2048,
+                    minFreeStorageBytes = 1_073_741_824L,
+                    isEnabled = true
+                ),
+                compatibility = compatibleResult,
+                status = ModelPackStatus.NotInstalled("1.0.0", 343_490_560L, packId = "qwen3-0.6b-litert-v1"),
+                isRecommended = true,
+                isInstalled = false,
+                isActiveDownload = false
+            )
+            catalogEntriesFlow.value = listOf(compactCompatible)
+
+            val state = useCase().first()
+
+            assertTrue(state.isOptInBannerEligible)
+            assertTrue(state.isDeviceAiCapable)
+        }
 }

@@ -122,7 +122,9 @@ class ConfigEventHandler(
                     configLoadFailed = false,
                     isEditMode = current.isEditMode,
                     screenTitleRes = current.screenTitleRes,
-                    submitLabelRes = current.submitLabelRes
+                    submitLabelRes = current.submitLabelRes,
+                    isAiCapable = current.isAiCapable,
+                    localAiPackBanner = current.localAiPackBanner
                 )
             }
             postConfigCallback?.invoke(PostConfigAction.ResetCategorySuggestion)
@@ -177,7 +179,8 @@ class ConfigEventHandler(
         )
         val userSubunitOptions = filterSubunitsForCurrentUser(currentUserId, config)
 
-        val isAiCapable = receiptExtractionService.capability() == ExtractionCapability.ON_DEVICE_AI
+        val isAiCapable = receiptExtractionService.capability() == ExtractionCapability.ON_DEVICE_AI ||
+            _uiState.value.isAiCapable
         val aiQuota = featureGateService.observeAiReceiptQuota().first()
         val aiQuotaUi = aiReceiptQuotaUiMapper.mapQuotaToUiModel(aiQuota)
         val manualReceiptQuota = featureGateService.observeManualReceiptQuota().first()

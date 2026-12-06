@@ -2,13 +2,22 @@ package es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel
 
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.common.provider.LocaleProvider
+import es.pedrazamiguez.splittrip.domain.enums.AiEngineType
 import es.pedrazamiguez.splittrip.domain.enums.SubscriptionTier
+import es.pedrazamiguez.splittrip.domain.model.DeviceCompatibilityResult
 import es.pedrazamiguez.splittrip.domain.model.ExtractionCapability
+import es.pedrazamiguez.splittrip.domain.model.LocalAiModelPackState
+import es.pedrazamiguez.splittrip.domain.model.ModelPackCatalogEntry
+import es.pedrazamiguez.splittrip.domain.model.ModelPackConfig
+import es.pedrazamiguez.splittrip.domain.model.ModelPackIncompatibilityReason
+import es.pedrazamiguez.splittrip.domain.model.ModelPackStatus
+import es.pedrazamiguez.splittrip.domain.model.ModelPackTier
 import es.pedrazamiguez.splittrip.domain.service.featuregate.AiReceiptQuota
 import es.pedrazamiguez.splittrip.domain.service.featuregate.MediaUploadQuota
 import es.pedrazamiguez.splittrip.domain.service.featuregate.PlanAllowances
 import es.pedrazamiguez.splittrip.domain.service.featuregate.ReportExportQuota
 import es.pedrazamiguez.splittrip.domain.usecase.setting.GetReceiptExtractionCapabilityUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.setting.ObserveLocalAiModelPackStateUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.setting.ObservePlanAllowancesUseCase
 import es.pedrazamiguez.splittrip.features.settings.R
 import es.pedrazamiguez.splittrip.features.settings.presentation.mapper.impl.PlanAllowancesUiMapperImpl
@@ -21,6 +30,7 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -42,21 +52,31 @@ class PlanAllowancesViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var observePlanAllowancesUseCase: ObservePlanAllowancesUseCase
     private lateinit var getReceiptExtractionCapabilityUseCase: GetReceiptExtractionCapabilityUseCase
+    private lateinit var observeLocalAiModelPackStateUseCase: ObserveLocalAiModelPackStateUseCase
     private lateinit var localeProvider: LocaleProvider
     private lateinit var mapper: PlanAllowancesUiMapperImpl
     private lateinit var upstreamFlow: MutableSharedFlow<PlanAllowances>
+    private lateinit var localAiPackStateFlow: MutableStateFlow<LocalAiModelPackState>
+
+    private val defaultAiCoreSupportedPackState = createPackState(
+        isAiCoreSupported = true,
+        hasCompatibleEntry = true
+    )
 
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         observePlanAllowancesUseCase = mockk()
         getReceiptExtractionCapabilityUseCase = mockk()
+        observeLocalAiModelPackStateUseCase = mockk()
         localeProvider = mockk()
         every { localeProvider.getCurrentLocale() } returns Locale.ENGLISH
         every { getReceiptExtractionCapabilityUseCase() } returns ExtractionCapability.ON_DEVICE_AI
         mapper = PlanAllowancesUiMapperImpl(localeProvider = localeProvider)
         upstreamFlow = MutableSharedFlow(replay = 1)
+        localAiPackStateFlow = MutableStateFlow(defaultAiCoreSupportedPackState)
         every { observePlanAllowancesUseCase() } returns upstreamFlow
+        every { observeLocalAiModelPackStateUseCase() } returns localAiPackStateFlow
     }
 
     @AfterEach
@@ -67,6 +87,7 @@ class PlanAllowancesViewModelTest {
     private fun createViewModel(): PlanAllowancesViewModel = PlanAllowancesViewModel(
         observePlanAllowancesUseCase = observePlanAllowancesUseCase,
         getReceiptExtractionCapabilityUseCase = getReceiptExtractionCapabilityUseCase,
+        observeLocalAiModelPackStateUseCase = observeLocalAiModelPackStateUseCase,
         planAllowancesUiMapper = mapper
     )
 
@@ -197,6 +218,7 @@ class PlanAllowancesViewModelTest {
     fun `uiState maps AI_RECEIPT_SCANS as UNSUPPORTED_ON_DEVICE and adapts upgrade description`() =
         runTest(testDispatcher) {
             every { getReceiptExtractionCapabilityUseCase() } returns ExtractionCapability.UNSUPPORTED
+            localAiPackStateFlow.value = createPackState(isAiCoreSupported = false, hasCompatibleEntry = false)
             val viewModel = createViewModel()
             val collectJob = launch { viewModel.uiState.collect {} }
             advanceUntilIdle()
@@ -220,6 +242,7 @@ class PlanAllowancesViewModelTest {
     fun `uiState maps AI_RECEIPT_SCANS as UNSUPPORTED_ON_DEVICE for Pro tier when device is UNSUPPORTED`() =
         runTest(testDispatcher) {
             every { getReceiptExtractionCapabilityUseCase() } returns ExtractionCapability.UNSUPPORTED
+            localAiPackStateFlow.value = createPackState(isAiCoreSupported = false, hasCompatibleEntry = false)
             val viewModel = createViewModel()
             val collectJob = launch { viewModel.uiState.collect {} }
             advanceUntilIdle()
@@ -241,6 +264,103 @@ class PlanAllowancesViewModelTest {
 
             collectJob.cancel()
         }
+
+    @Test
+    fun `uiState shows Free trial AI quota on non-AICore device when a compatible LiteRT-LM catalog pack exists`() =
+        runTest(testDispatcher) {
+            every { getReceiptExtractionCapabilityUseCase() } returns ExtractionCapability.UNSUPPORTED
+            localAiPackStateFlow.value = createPackState(isAiCoreSupported = false, hasCompatibleEntry = true)
+            val viewModel = createViewModel()
+            val collectJob = launch { viewModel.uiState.collect {} }
+            advanceUntilIdle()
+
+            upstreamFlow.emit(createPlanAllowances(tier = SubscriptionTier.FREE, usedScans = 1, aiMonthlyLimit = 3))
+            advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals(AllowanceUsageStatus.HEALTHY, state.quotas[0].status)
+            assertEquals(
+                UiText.StringResource(R.string.plan_allowances_upgrade_description),
+                state.upgradeDescription
+            )
+
+            collectJob.cancel()
+        }
+
+    @Test
+    fun `uiState updates reactively when local AI pack compatibility changes`() =
+        runTest(testDispatcher) {
+            every { getReceiptExtractionCapabilityUseCase() } returns ExtractionCapability.UNSUPPORTED
+            localAiPackStateFlow.value = createPackState(isAiCoreSupported = false, hasCompatibleEntry = false)
+            val viewModel = createViewModel()
+            val collectJob = launch { viewModel.uiState.collect {} }
+            advanceUntilIdle()
+
+            upstreamFlow.emit(createPlanAllowances(tier = SubscriptionTier.FREE, usedScans = 1, aiMonthlyLimit = 3))
+            advanceUntilIdle()
+            assertEquals(AllowanceUsageStatus.UNSUPPORTED_ON_DEVICE, viewModel.uiState.value.quotas[0].status)
+
+            localAiPackStateFlow.value = createPackState(isAiCoreSupported = false, hasCompatibleEntry = true)
+            advanceUntilIdle()
+            assertEquals(AllowanceUsageStatus.HEALTHY, viewModel.uiState.value.quotas[0].status)
+
+            collectJob.cancel()
+        }
+
+    private fun createPackState(
+        isAiCoreSupported: Boolean,
+        hasCompatibleEntry: Boolean
+    ): LocalAiModelPackState {
+        val compatibility = DeviceCompatibilityResult(
+            isCompatible = hasCompatibleEntry,
+            reason = if (hasCompatibleEntry) null else ModelPackIncompatibilityReason.INSUFFICIENT_RAM,
+            availableRamMb = if (hasCompatibleEntry) 6144L else 1024L,
+            requiredRamMb = 2048,
+            availableStorageBytes = 4_000_000_000L,
+            requiredStorageBytes = 1_073_741_824L,
+            supportedAbis = listOf("arm64-v8a")
+        )
+        val entry = ModelPackCatalogEntry(
+            config = ModelPackConfig(
+                packId = "qwen3-0.6b-litert-v1",
+                displayName = "Compact",
+                tier = ModelPackTier.COMPACT,
+                priority = 10,
+                version = "1.0.0",
+                downloadUrl = "https://models.splittrip.eu/compact.litertlm",
+                sha256Checksum = "a".repeat(64),
+                sizeBytes = 343_490_560L,
+                minRamMb = 2048,
+                minFreeStorageBytes = 1_073_741_824L,
+                isEnabled = true
+            ),
+            compatibility = compatibility,
+            status = if (hasCompatibleEntry) {
+                ModelPackStatus.NotInstalled("1.0.0", 343_490_560L, "qwen3-0.6b-litert-v1")
+            } else {
+                ModelPackStatus.Incompatible(
+                    reason = ModelPackIncompatibilityReason.INSUFFICIENT_RAM,
+                    requiredRamMb = 2048,
+                    availableRamMb = 1024L,
+                    requiredStorageBytes = 1_073_741_824L,
+                    availableStorageBytes = 4_000_000_000L,
+                    packId = "qwen3-0.6b-litert-v1"
+                )
+            },
+            isRecommended = hasCompatibleEntry,
+            isInstalled = false,
+            isActiveDownload = false
+        )
+        return LocalAiModelPackState(
+            status = entry.status,
+            compatibility = compatibility,
+            isEntitled = true,
+            isWifiOnly = true,
+            isAiCoreSupported = isAiCoreSupported,
+            activeEngine = AiEngineType.AI_CORE_GEMMA_4,
+            catalogEntries = listOf(entry)
+        )
+    }
 
     @Suppress("LongParameterList")
     private fun createPlanAllowances(

@@ -25,9 +25,17 @@ data class LocalAiModelPackState(
         }
 
     /**
+     * True when this device is hardware-capable of on-device AI receipt scanning —
+     * either via native AICore support or via at least one compatible LiteRT-LM catalog pack.
+     */
+    val isDeviceAiCapable: Boolean
+        get() = isAiCoreSupported || hasCompatiblePack
+
+    /**
      * True when the non-intrusive opt-in banner in the expense flow may be shown:
-     * AICore is unsupported on the device, user has Pro entitlement, at least one enabled pack
-     * is compatible, and no pack is yet installed.
+     * AICore is unsupported on the device, user is entitled to local model packs
+     * (Pro, subscription gating disabled, or active Free-tier AI receipt trial),
+     * at least one enabled pack is compatible, and no pack is yet installed.
      */
     val isOptInBannerEligible: Boolean
         get() = !isAiCoreSupported &&

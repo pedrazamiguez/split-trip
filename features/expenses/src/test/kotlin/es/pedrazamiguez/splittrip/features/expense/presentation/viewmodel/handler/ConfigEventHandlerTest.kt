@@ -1,5 +1,6 @@
 package es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handler
 
+import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.common.provider.LocaleProvider
 import es.pedrazamiguez.splittrip.core.common.provider.ResourceProvider
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.FormattingHelper
@@ -33,6 +34,7 @@ import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AddExpens
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AddExpenseUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AiReceiptQuotaUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.ManualReceiptQuotaUiMapper
+import es.pedrazamiguez.splittrip.features.expense.presentation.model.LocalAiPackBannerUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.action.AddExpenseUiAction
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.AddExpenseStep
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.AddExpenseUiState
@@ -1085,6 +1087,43 @@ class ConfigEventHandlerTest {
             assertFalse(uiState.value.isAiGated)
             assertFalse(uiState.value.isAiProFeature)
             assertEquals(AddExpenseStep.TITLE, uiState.value.currentStep)
+        }
+
+        @Test
+        fun `suspendLoadGroupConfig preserves localAiPackBanner set before initial group config load`() = runTest {
+            val testBanner = LocalAiPackBannerUiModel(
+                title = UiText.DynamicString("Enable receipt scanning"),
+                description = UiText.DynamicString("Download model pack"),
+                sizeBadge = "328 MB",
+                actionLabel = UiText.DynamicString("Download")
+            )
+            coEvery { getGroupExpenseConfigUseCase("group-1", false) } returns Result.success(testConfig)
+            every { receiptExtractionService.capability() } returns ExtractionCapability.UNSUPPORTED
+            every { featureGateService.observeAiReceiptQuota() } returns flowOf(
+                AiReceiptQuota(usedScans = 0, monthlyLimit = 3, isProTier = false)
+            )
+            uiState.value = AddExpenseUiState(localAiPackBanner = testBanner)
+
+            handler.bind(uiState, actions, this)
+            handler.suspendLoadGroupConfig("group-1")
+
+            assertEquals(testBanner, uiState.value.localAiPackBanner)
+        }
+
+        @Test
+        fun `applyConfig preserves isAiCapable true when already confirmed by local AI pack observer`() = runTest {
+            every { receiptExtractionService.capability() } returns ExtractionCapability.UNSUPPORTED
+            every { featureGateService.observeAiReceiptQuota() } returns flowOf(
+                AiReceiptQuota(usedScans = 0, monthlyLimit = 3, isProTier = false)
+            )
+            uiState.value = AddExpenseUiState(isAiCapable = true)
+
+            handler.bind(uiState, actions, this)
+            handler.applyConfig("group-1", testConfig)
+
+            assertTrue(uiState.value.isAiCapable)
+            assertTrue(uiState.value.isAiModeActive)
+            assertEquals(AddExpenseStep.RECEIPT, uiState.value.currentStep)
         }
     }
 

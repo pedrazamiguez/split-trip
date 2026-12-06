@@ -3,9 +3,17 @@ package es.pedrazamiguez.splittrip.features.settings.presentation.mapper.impl
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.common.provider.LocaleProvider
 import es.pedrazamiguez.splittrip.domain.constant.BillingConstants
+import es.pedrazamiguez.splittrip.domain.enums.AiEngineType
 import es.pedrazamiguez.splittrip.domain.enums.BillingInterval
 import es.pedrazamiguez.splittrip.domain.enums.SubscriptionTier
+import es.pedrazamiguez.splittrip.domain.model.DeviceCompatibilityResult
 import es.pedrazamiguez.splittrip.domain.model.ExtractionCapability
+import es.pedrazamiguez.splittrip.domain.model.LocalAiModelPackState
+import es.pedrazamiguez.splittrip.domain.model.ModelPackCatalogEntry
+import es.pedrazamiguez.splittrip.domain.model.ModelPackConfig
+import es.pedrazamiguez.splittrip.domain.model.ModelPackIncompatibilityReason
+import es.pedrazamiguez.splittrip.domain.model.ModelPackStatus
+import es.pedrazamiguez.splittrip.domain.model.ModelPackTier
 import es.pedrazamiguez.splittrip.domain.model.SubscriptionProduct
 import es.pedrazamiguez.splittrip.features.settings.R
 import es.pedrazamiguez.splittrip.features.settings.presentation.model.SubscriptionFeatureStatus
@@ -522,6 +530,178 @@ class SubscriptionsUiMapperImplTest {
             val noticeRes = assertInstanceOf(UiText.StringResource::class.java, proPlan.compatibilityNotice)
             assertEquals(R.string.subscriptions_ai_unsupported_device_notice, noticeRes.resId)
             assertEquals(SubscriptionFeatureStatus.UNAVAILABLE_ON_DEVICE, proPlan.features[5].status)
+        }
+    }
+
+    @Nested
+    @DisplayName("LocalAiPackCompatibility")
+    inner class LocalAiPackCompatibility {
+
+        private val compatibleResult = DeviceCompatibilityResult(
+            isCompatible = true,
+            reason = null,
+            availableRamMb = 6144L,
+            requiredRamMb = 2048,
+            availableStorageBytes = 4_000_000_000L,
+            requiredStorageBytes = 1_073_741_824L,
+            supportedAbis = listOf("arm64-v8a")
+        )
+
+        private fun catalogEntry(isCompatible: Boolean): ModelPackCatalogEntry = ModelPackCatalogEntry(
+            config = ModelPackConfig(
+                packId = "qwen3-0.6b-litert-v1",
+                displayName = "Compact",
+                tier = ModelPackTier.COMPACT,
+                priority = 10,
+                version = "1.0.0",
+                downloadUrl = "https://models.splittrip.eu/compact.litertlm",
+                sha256Checksum = "a".repeat(64),
+                sizeBytes = 343_490_560L,
+                minRamMb = 2048,
+                minFreeStorageBytes = 1_073_741_824L,
+                isEnabled = true
+            ),
+            compatibility = compatibleResult.copy(
+                isCompatible = isCompatible,
+                reason = if (isCompatible) null else ModelPackIncompatibilityReason.INSUFFICIENT_RAM
+            ),
+            status = if (isCompatible) {
+                ModelPackStatus.NotInstalled("1.0.0", 343_490_560L, "qwen3-0.6b-litert-v1")
+            } else {
+                ModelPackStatus.Incompatible(
+                    reason = ModelPackIncompatibilityReason.INSUFFICIENT_RAM,
+                    requiredRamMb = 2048,
+                    availableRamMb = 1024L,
+                    requiredStorageBytes = 1_073_741_824L,
+                    availableStorageBytes = 4_000_000_000L,
+                    packId = "qwen3-0.6b-litert-v1"
+                )
+            },
+            isRecommended = isCompatible,
+            isInstalled = false,
+            isActiveDownload = false
+        )
+
+        @Test
+        fun `mapPlans treats non-AICore device with compatible LiteRT-LM catalog pack as AI-supported`() {
+            val packState = LocalAiModelPackState(
+                status = ModelPackStatus.NotInstalled("1.0.0", 343_490_560L),
+                compatibility = compatibleResult,
+                isEntitled = true,
+                isWifiOnly = true,
+                isAiCoreSupported = false,
+                activeEngine = AiEngineType.AI_CORE_GEMMA_4,
+                catalogEntries = listOf(catalogEntry(isCompatible = true))
+            )
+
+            val plans = mapper.mapPlans(
+                currentTier = SubscriptionTier.FREE,
+                selectedInterval = BillingInterval.ANNUAL,
+                products = emptyList(),
+                extractionCapability = ExtractionCapability.UNSUPPORTED,
+                localAiModelPackState = packState
+            )
+
+            val freePlan = plans.first { it.tier == SubscriptionTier.FREE }
+            val proPlan = plans.first { it.tier == SubscriptionTier.PRO }
+
+            val descriptionRes = assertInstanceOf(UiText.StringResource::class.java, proPlan.description)
+            assertEquals(R.string.subscriptions_tier_pro_description, descriptionRes.resId)
+            assertNull(proPlan.compatibilityNotice)
+            assertFeature(
+                proPlan.features[3],
+                R.string.subscriptions_feature_pro_ai_ocr,
+                expectedStatus = SubscriptionFeatureStatus.INCLUDED,
+                expectedHighlighted = true
+            )
+            assertFeature(
+                freePlan.features[5],
+                R.string.subscriptions_feature_pro_ai_ocr,
+                expectedStatus = SubscriptionFeatureStatus.EXCLUDED,
+                expectedHighlighted = false
+            )
+        }
+
+        @Test
+        fun `mapPlans treats non-AICore device with no compatible LiteRT-LM catalog pack as UNAVAILABLE_ON_DEVICE`() {
+            val incompatibleResult = compatibleResult.copy(
+                isCompatible = false,
+                reason = ModelPackIncompatibilityReason.INSUFFICIENT_RAM
+            )
+            val packState = LocalAiModelPackState(
+                status = ModelPackStatus.Incompatible(
+                    reason = ModelPackIncompatibilityReason.INSUFFICIENT_RAM,
+                    requiredRamMb = 2048,
+                    availableRamMb = 1024L,
+                    requiredStorageBytes = 1_073_741_824L,
+                    availableStorageBytes = 4_000_000_000L
+                ),
+                compatibility = incompatibleResult,
+                isEntitled = true,
+                isWifiOnly = true,
+                isAiCoreSupported = false,
+                activeEngine = AiEngineType.AI_CORE_GEMMA_4,
+                catalogEntries = listOf(catalogEntry(isCompatible = false))
+            )
+
+            val plans = mapper.mapPlans(
+                currentTier = SubscriptionTier.FREE,
+                selectedInterval = BillingInterval.ANNUAL,
+                products = emptyList(),
+                extractionCapability = ExtractionCapability.UNSUPPORTED,
+                localAiModelPackState = packState
+            )
+
+            val freePlan = plans.first { it.tier == SubscriptionTier.FREE }
+            val proPlan = plans.first { it.tier == SubscriptionTier.PRO }
+
+            val descriptionRes = assertInstanceOf(UiText.StringResource::class.java, proPlan.description)
+            assertEquals(R.string.subscriptions_tier_pro_description_no_ai, descriptionRes.resId)
+            val noticeRes = assertInstanceOf(UiText.StringResource::class.java, proPlan.compatibilityNotice)
+            assertEquals(R.string.subscriptions_ai_unsupported_device_notice, noticeRes.resId)
+            assertFeature(
+                proPlan.features[5],
+                R.string.subscriptions_feature_pro_ai_ocr_unsupported,
+                expectedStatus = SubscriptionFeatureStatus.UNAVAILABLE_ON_DEVICE,
+                expectedHighlighted = false
+            )
+            val freeFeatureResIds = freePlan.features.map {
+                assertInstanceOf(UiText.StringResource::class.java, it.label).resId
+            }
+            assertFalse(freeFeatureResIds.contains(R.string.subscriptions_feature_pro_ai_ocr))
+        }
+
+        @Test
+        fun `mapPlans treats device with isAiCoreSupported true in packState as AI-supported`() {
+            val incompatibleResult = compatibleResult.copy(
+                isCompatible = false,
+                reason = ModelPackIncompatibilityReason.INSUFFICIENT_RAM
+            )
+            val packState = LocalAiModelPackState(
+                status = ModelPackStatus.NotInstalled("1.0.0", 343_490_560L),
+                compatibility = incompatibleResult,
+                isEntitled = true,
+                isWifiOnly = true,
+                isAiCoreSupported = true,
+                activeEngine = AiEngineType.AI_CORE_GEMMA_4,
+                catalogEntries = listOf(catalogEntry(isCompatible = false))
+            )
+
+            val plans = mapper.mapPlans(
+                currentTier = SubscriptionTier.FREE,
+                selectedInterval = BillingInterval.ANNUAL,
+                products = emptyList(),
+                extractionCapability = ExtractionCapability.UNSUPPORTED,
+                localAiModelPackState = packState
+            )
+
+            val proPlan = plans.first { it.tier == SubscriptionTier.PRO }
+            assertFeature(
+                proPlan.features[3],
+                R.string.subscriptions_feature_pro_ai_ocr,
+                expectedStatus = SubscriptionFeatureStatus.INCLUDED,
+                expectedHighlighted = true
+            )
         }
     }
 }
