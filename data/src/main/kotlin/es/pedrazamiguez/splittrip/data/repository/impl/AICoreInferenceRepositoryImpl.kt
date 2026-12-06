@@ -3,6 +3,7 @@ package es.pedrazamiguez.splittrip.data.repository.impl
 import com.google.ai.edge.aicore.GenerativeModel
 import es.pedrazamiguez.splittrip.data.aicore.AICoreDownloadStateTracker
 import es.pedrazamiguez.splittrip.data.aicore.AICoreErrorMapper
+import es.pedrazamiguez.splittrip.data.service.JsonSanitizer
 import es.pedrazamiguez.splittrip.domain.enums.AiEngineType
 import es.pedrazamiguez.splittrip.domain.repository.AiInferenceRepository
 import kotlinx.coroutines.CancellationException
@@ -45,7 +46,13 @@ internal class AICoreInferenceRepositoryImpl(
     }
 
     override suspend fun generateStructuredOutput(prompt: String, jsonSchema: String): Result<String> {
-        return generateContent(prompt)
+        val structuredPrompt = StructuredOutputPromptFormatter.prependSchemaInstruction(
+            prompt = prompt,
+            jsonSchema = jsonSchema
+        )
+        return generateContent(structuredPrompt).map { rawOutput ->
+            JsonSanitizer.sanitize(rawOutput)
+        }
     }
 
     override fun getEngineType(): AiEngineType = AiEngineType.AI_CORE_GEMMA_4

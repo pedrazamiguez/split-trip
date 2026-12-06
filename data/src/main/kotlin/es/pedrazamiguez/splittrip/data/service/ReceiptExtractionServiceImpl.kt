@@ -3,6 +3,13 @@ package es.pedrazamiguez.splittrip.data.service
 import android.content.Context
 import es.pedrazamiguez.splittrip.data.R
 import es.pedrazamiguez.splittrip.domain.enums.AiEngineType
+import es.pedrazamiguez.splittrip.domain.exception.AiCoreBusyException
+import es.pedrazamiguez.splittrip.domain.exception.AiCoreException
+import es.pedrazamiguez.splittrip.domain.exception.AiCoreInferenceException
+import es.pedrazamiguez.splittrip.domain.exception.AiCoreInsufficientStorageException
+import es.pedrazamiguez.splittrip.domain.exception.AiCoreModelUnavailableException
+import es.pedrazamiguez.splittrip.domain.exception.AiCoreServiceDisconnectedException
+import es.pedrazamiguez.splittrip.domain.exception.AiCoreUpdateRequiredException
 import es.pedrazamiguez.splittrip.domain.exception.LocalAiModelNotEntitledException
 import es.pedrazamiguez.splittrip.domain.exception.LocalAiModelUnavailableException
 import es.pedrazamiguez.splittrip.domain.model.ExtractedReceipt
@@ -192,7 +199,27 @@ internal class ReceiptExtractionServiceImpl(
         if (aggressiveText.length >= primaryText.length) return false
         if (error is LocalAiModelNotEntitledException) return false
         if (error is LocalAiModelUnavailableException && !isInputLengthError(error)) return false
+        if (error != null && isNonRetriableAiCoreError(error)) return false
         return true
+    }
+
+    private fun isNonRetriableAiCoreError(error: Throwable): Boolean {
+        val aiCoreError = findAiCoreException(error) ?: return false
+        return when (aiCoreError) {
+            is AiCoreInferenceException -> false
+            is AiCoreBusyException,
+            is AiCoreModelUnavailableException,
+            is AiCoreInsufficientStorageException,
+            is AiCoreUpdateRequiredException,
+            is AiCoreServiceDisconnectedException -> true
+        }
+    }
+
+    private fun findAiCoreException(error: Throwable): AiCoreException? {
+        return generateSequence(error) { it.cause }
+            .take(MAX_CAUSE_CHAIN_DEPTH)
+            .filterIsInstance<AiCoreException>()
+            .firstOrNull()
     }
 
     private fun isInputLengthError(error: Throwable): Boolean {

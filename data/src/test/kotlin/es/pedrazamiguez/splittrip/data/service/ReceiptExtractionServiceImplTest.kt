@@ -3,6 +3,12 @@ package es.pedrazamiguez.splittrip.data.service
 import android.content.Context
 import android.content.res.Resources
 import es.pedrazamiguez.splittrip.domain.enums.AiEngineType
+import es.pedrazamiguez.splittrip.domain.exception.AiCoreBusyException
+import es.pedrazamiguez.splittrip.domain.exception.AiCoreInferenceException
+import es.pedrazamiguez.splittrip.domain.exception.AiCoreInsufficientStorageException
+import es.pedrazamiguez.splittrip.domain.exception.AiCoreModelUnavailableException
+import es.pedrazamiguez.splittrip.domain.exception.AiCoreServiceDisconnectedException
+import es.pedrazamiguez.splittrip.domain.exception.AiCoreUpdateRequiredException
 import es.pedrazamiguez.splittrip.domain.exception.LocalAiModelNotEntitledException
 import es.pedrazamiguez.splittrip.domain.exception.LocalAiModelUnavailableException
 import es.pedrazamiguez.splittrip.domain.model.ExtractionCapability
@@ -31,6 +37,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
@@ -797,6 +804,112 @@ class ReceiptExtractionServiceImplTest {
                 timedService.close()
             }
         }
+
+    @Test
+    fun `extract does not retry AI_CORE_GEMMA_4 on AiCoreBusyException`() = runTest(testDispatcher) {
+        assertAiCoreErrorDoesNotRetry(AiCoreBusyException()) { it is AiCoreBusyException }
+    }
+
+    @Test
+    fun `extract does not retry AI_CORE_GEMMA_4 on AiCoreModelUnavailableException`() = runTest(testDispatcher) {
+        assertAiCoreErrorDoesNotRetry(AiCoreModelUnavailableException()) { it is AiCoreModelUnavailableException }
+    }
+
+    @Test
+    fun `extract does not retry AI_CORE_GEMMA_4 on AiCoreInsufficientStorageException`() = runTest(testDispatcher) {
+        assertAiCoreErrorDoesNotRetry(AiCoreInsufficientStorageException()) {
+            it is AiCoreInsufficientStorageException
+        }
+    }
+
+    @Test
+    fun `extract does not retry AI_CORE_GEMMA_4 on AiCoreUpdateRequiredException`() = runTest(testDispatcher) {
+        assertAiCoreErrorDoesNotRetry(AiCoreUpdateRequiredException()) { it is AiCoreUpdateRequiredException }
+    }
+
+    @Test
+    fun `extract does not retry AI_CORE_GEMMA_4 on AiCoreServiceDisconnectedException`() = runTest(testDispatcher) {
+        assertAiCoreErrorDoesNotRetry(AiCoreServiceDisconnectedException()) {
+            it is AiCoreServiceDisconnectedException
+        }
+    }
+
+    @Test
+    fun `extract does not retry AI_CORE_GEMMA_4 when non-recoverable AiCoreException is wrapped in cause chain`() =
+        runTest(testDispatcher) {
+            assertAiCoreErrorDoesNotRetry(
+                IllegalStateException("wrapper", AiCoreBusyException())
+            ) { it is IllegalStateException }
+        }
+
+    @Test
+    fun `extract retries AI_CORE_GEMMA_4 once with aggressive truncation on AiCoreInferenceException`() =
+        runTest(testDispatcher) {
+            activeEngineFlow.value = AiEngineType.AI_CORE_GEMMA_4
+            every { aiCoreCapabilityProvider.isSupported() } returns true
+            advanceUntilIdle()
+            val longReceipt = RawReceiptText(
+                fullText = "A".repeat(2_000),
+                blocks = persistentListOf(),
+                recognisedAt = Instant.now()
+            )
+            val prompts = mutableListOf<String>()
+            coEvery { aiCoreInferenceRepository.generateContent(capture(prompts)) } returnsMany listOf(
+                Result.failure(AiCoreInferenceException("Request too large")),
+                Result.success("""{"amounts":["12.00"],"currency":"EUR"}""")
+            )
+
+            val result = service.extract(longReceipt)
+
+            assertTrue(result.isSuccess)
+            assertEquals(2, prompts.size)
+            assertTrue(prompts[1].length < prompts[0].length)
+        }
+
+    @Test
+    fun `extract does not retry AI_CORE_GEMMA_4 fallback on AiCoreBusyException after LITE_RT_LM failure`() =
+        runTest(testDispatcher) {
+            activeEngineFlow.value = AiEngineType.LITE_RT_LM
+            every { localAiModelPackService.isPackInstalled() } returns true
+            every { aiCoreCapabilityProvider.isSupported() } returns true
+            advanceUntilIdle()
+            val longReceipt = RawReceiptText(
+                fullText = "A".repeat(2_000),
+                blocks = persistentListOf(),
+                recognisedAt = Instant.now()
+            )
+            coEvery { liteRtInferenceRepository.generateStructuredOutput(any(), any()) } returns
+                Result.failure(LocalAiModelUnavailableException("Failed"))
+            coEvery { aiCoreInferenceRepository.generateContent(any()) } returns
+                Result.failure(AiCoreBusyException())
+
+            val result = service.extract(longReceipt)
+
+            assertTrue(result.isFailure)
+            assertTrue(result.exceptionOrNull() is AiCoreBusyException)
+            coVerify(exactly = 1) { aiCoreInferenceRepository.generateContent(any()) }
+        }
+
+    private suspend fun TestScope.assertAiCoreErrorDoesNotRetry(
+        failure: Throwable,
+        errorPredicate: (Throwable?) -> Boolean
+    ) {
+        activeEngineFlow.value = AiEngineType.AI_CORE_GEMMA_4
+        every { aiCoreCapabilityProvider.isSupported() } returns true
+        advanceUntilIdle()
+        val longReceipt = RawReceiptText(
+            fullText = "A".repeat(2_000),
+            blocks = persistentListOf(),
+            recognisedAt = Instant.now()
+        )
+        coEvery { aiCoreInferenceRepository.generateContent(any()) } returns Result.failure(failure)
+
+        val result = service.extract(longReceipt)
+
+        assertTrue(result.isFailure)
+        assertTrue(errorPredicate(result.exceptionOrNull()))
+        coVerify(exactly = 1) { aiCoreInferenceRepository.generateContent(any()) }
+    }
 
     private fun createService(
         liteRtInferenceTimeoutMs: Long = ReceiptExtractionServiceImpl.DEFAULT_LITE_RT_INFERENCE_TIMEOUT_MS,
