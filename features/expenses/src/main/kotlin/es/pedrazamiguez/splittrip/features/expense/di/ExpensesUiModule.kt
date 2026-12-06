@@ -282,7 +282,8 @@ val expensesUiModule = module {
             receiptExtractionService = get<ReceiptExtractionService>(),
             featureGateService = featureGateService,
             aiReceiptQuotaUiMapper = aiReceiptQuotaUiMapper,
-            manualReceiptQuotaUiMapper = manualReceiptQuotaUiMapper
+            manualReceiptQuotaUiMapper = manualReceiptQuotaUiMapper,
+            userUiMapper = get<UserUiMapper>()
         )
 
         val submitResultDelegate = SubmitResultDelegate(

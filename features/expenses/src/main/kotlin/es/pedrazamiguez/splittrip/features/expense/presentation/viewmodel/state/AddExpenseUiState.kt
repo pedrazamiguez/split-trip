@@ -2,6 +2,7 @@ package es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state
 
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.CurrencyUiModel
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.MemberOptionUiModel
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.SubunitOptionUiModel
 import es.pedrazamiguez.splittrip.domain.converter.CurrencyConverter
 import es.pedrazamiguez.splittrip.domain.enums.GroupContext
@@ -191,11 +192,15 @@ data class AddExpenseUiState(
     val entitySplits: ImmutableList<SplitUiModel> = persistentListOf(),
 
     // Contribution scope (out-of-pocket)
+    /** Available active group members for out-of-pocket payer selection. */
+    val groupMembers: ImmutableList<MemberOptionUiModel> = persistentListOf(),
+    /** Member ID of who paid out of pocket (defaults to [currentUserId]). */
+    val selectedPayerMemberId: String? = null,
     /** Selected contribution scope for the paired contribution (USER / SUBUNIT / GROUP). */
     val contributionScope: PayerType = PayerType.USER,
     /** Selected subunit ID when contribution scope is SUBUNIT. */
     val selectedContributionSubunitId: String? = null,
-    /** Subunits the current user belongs to — drives the scope step's subunit picker. */
+    /** Subunits the selected paying member belongs to — drives the scope step's subunit picker. */
     val contributionSubunitOptions: ImmutableList<SubunitOptionUiModel> = persistentListOf(),
 
     // Errors
@@ -329,8 +334,13 @@ data class AddExpenseUiState(
         expenseDateMillis = expenseDateMillis,
         contributionScope = contributionScope,
         selectedContributionSubunitId = selectedContributionSubunitId,
+        selectedPayerMemberId = selectedPayerMemberId,
         selectedRecurrenceFrequency = selectedRecurrenceFrequency
     )
+
+    /** Effective payer ID for out-of-pocket flows, falling back to [currentUserId]. */
+    val effectivePayerMemberId: String?
+        get() = selectedPayerMemberId ?: currentUserId
 
     // ── Wizard computed properties ──────────────────────────────────────
 
@@ -515,5 +525,6 @@ data class AddExpenseFormSnapshot(
     val expenseDateMillis: Long?,
     val contributionScope: PayerType,
     val selectedContributionSubunitId: String?,
+    val selectedPayerMemberId: String? = null,
     val selectedRecurrenceFrequency: RecurrenceFrequency = RecurrenceFrequency.NONE
 )

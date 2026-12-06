@@ -4,6 +4,7 @@ import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.common.provider.ResourceProvider
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.FormattingHelper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.CurrencyUiModel
+import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.model.CashRatePreview
 import es.pedrazamiguez.splittrip.domain.model.CashRatePreviewResult
 import es.pedrazamiguez.splittrip.domain.model.CashTranche
@@ -329,6 +330,37 @@ class CashRateDelegateTest {
                 preferredWithdrawalScope = any(),
                 preferredWithdrawalOwnerId = any(),
                 refundedTranches = tranches
+            )
+        }
+    }
+
+    @Test
+    fun `fetchCashRate forwards selectedPayerMemberId as payerId for USER funding source`() = runTest {
+        uiState.value = foreignCashState.copy(
+            currentUserId = "user-1",
+            selectedPayerMemberId = "user-2",
+            selectedFundingSource = FundingSourceUiModel(id = "USER", displayText = "Personal Money")
+        )
+        coEvery {
+            previewCashExchangeRateUseCase(any(), any(), any(), any(), any(), any(), any(), any())
+        } returns CashRatePreviewResult.Available(
+            CashRatePreview(displayRate = BigDecimal("37.00"), groupAmountCents = 270L)
+        )
+
+        delegate.setup(uiState, this)
+        delegate.fetchCashRate()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) {
+            previewCashExchangeRateUseCase(
+                groupId = "group-1",
+                sourceCurrency = "THB",
+                sourceAmountCents = any(),
+                payerType = PayerType.USER,
+                payerId = "user-2",
+                preferredWithdrawalScope = any(),
+                preferredWithdrawalOwnerId = any(),
+                refundedTranches = any()
             )
         }
     }

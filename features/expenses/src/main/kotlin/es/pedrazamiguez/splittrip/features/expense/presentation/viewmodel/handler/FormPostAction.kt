@@ -21,4 +21,7 @@ sealed interface FormPostAction {
 
     /** React to funding source change for exchange rate behavior. */
     data class FundingSourceChanged(val isGroupPocket: Boolean) : FormPostAction
+
+    /** React to paying member change for personal cash pool probing. */
+    data object PayerMemberChanged : FormPostAction
 }

@@ -3,6 +3,7 @@ package es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handl
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.sheet.ProFeaturePreviewPrompt
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.sheet.ProFeaturePreviewType
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.SubunitOptionUiModel
 import es.pedrazamiguez.splittrip.core.designsystem.telemetry.trackLimitGateBlocked
 import es.pedrazamiguez.splittrip.core.logging.MonetizationTelemetry
 import es.pedrazamiguez.splittrip.core.logging.TelemetryTracker
@@ -243,6 +244,7 @@ class FormEventHandler(
         _uiState.update {
             it.copy(
                 selectedFundingSource = selectedSource,
+                selectedPayerMemberId = if (isUserMoney) it.selectedPayerMemberId else it.currentUserId,
                 contributionScope = if (isUserMoney) it.contributionScope else PayerType.USER,
                 selectedContributionSubunitId = if (isUserMoney) {
                     it.selectedContributionSubunitId
@@ -252,6 +254,39 @@ class FormEventHandler(
             ).withStepClamped()
         }
         formPostCallback?.invoke(FormPostAction.FundingSourceChanged(isGroupPocket = !isUserMoney))
+    }
+
+    fun handlePayerMemberSelected(
+        userId: String,
+        subunitOptions: ImmutableList<SubunitOptionUiModel>
+    ) {
+        val currentState = _uiState.value
+        if (currentState.groupMembers.none { it.userId == userId }) return
+
+        val keepSubunitSelection = currentState.contributionScope == PayerType.SUBUNIT &&
+            currentState.selectedContributionSubunitId != null &&
+            subunitOptions.any { it.id == currentState.selectedContributionSubunitId }
+
+        val nextScope = if (currentState.contributionScope == PayerType.SUBUNIT && !keepSubunitSelection) {
+            PayerType.USER
+        } else {
+            currentState.contributionScope
+        }
+        val nextSubunitId = if (keepSubunitSelection) {
+            currentState.selectedContributionSubunitId
+        } else {
+            null
+        }
+
+        _uiState.update {
+            it.copy(
+                selectedPayerMemberId = userId,
+                contributionSubunitOptions = subunitOptions,
+                contributionScope = nextScope,
+                selectedContributionSubunitId = nextSubunitId
+            )
+        }
+        formPostCallback?.invoke(FormPostAction.PayerMemberChanged)
     }
 
     fun handleContributionScopeSelected(scope: PayerType, subunitId: String?) {
