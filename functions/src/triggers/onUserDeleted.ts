@@ -20,7 +20,7 @@ import * as functionsV1 from "firebase-functions/v1";
 import { logger } from "firebase-functions/v2";
 import * as admin from "firebase-admin";
 import { CashWithdrawalDoc, ContributionDoc, GroupDoc, SubunitDoc } from "../types";
-import { isPendingUserId } from "../services/firestore.service";
+import { isPendingUserId } from "../services/pendingUser.service";
 
 const db = () => admin.firestore();
 

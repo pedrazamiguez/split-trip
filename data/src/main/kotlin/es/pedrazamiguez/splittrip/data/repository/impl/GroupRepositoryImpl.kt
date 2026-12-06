@@ -59,6 +59,12 @@ class GroupRepositoryImpl(
 
     private val groupSubscriptionTracker = KeyedSubscriptionTracker()
     private val syncedArchivedGroupIds: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val groupLocalUserHelper = GroupLocalUserHelper(localUserDataSource)
+    private val groupImageSyncHelper = GroupImageSyncHelper(
+        groupImageStorageService = groupImageStorageService,
+        cloudStorageDataSource = cloudStorageDataSource,
+        localGroupDataSource = localGroupDataSource
+    )
 
     init {
         syncTeardownCoordinator.registerAction {
@@ -82,7 +88,7 @@ class GroupRepositoryImpl(
                 params = SyncReconciliationParams(
                     reconcileLocal = { groups ->
                         localGroupDataSource.replaceAllGroups(groups)
-                        anonymizeDeletedMembersLocally(groups)
+                        groupLocalUserHelper.anonymizeDeletedMembers(groups)
                     },
                     getPendingIds = localGroupDataSource::getPendingSyncGroupIds,
                     verifyOnServer = cloudGroupDataSource::verifyGroupOnServer,
@@ -108,7 +114,7 @@ class GroupRepositoryImpl(
         return try {
             cloudGroupDataSource.getGroupById(groupId)?.also { group ->
                 localGroupDataSource.saveGroup(group)
-                anonymizeDeletedMembersLocally(listOf(group))
+                groupLocalUserHelper.anonymizeDeletedMembers(listOf(group))
             }
         } catch (e: Exception) {
             Timber.e(e, "Error fetching group from cloud: $groupId")
@@ -135,7 +141,7 @@ class GroupRepositoryImpl(
         try {
             cloudGroupDataSource.getGroupById(groupId)?.let { remoteGroup ->
                 localGroupDataSource.saveGroup(remoteGroup)
-                anonymizeDeletedMembersLocally(listOf(remoteGroup))
+                groupLocalUserHelper.anonymizeDeletedMembers(listOf(remoteGroup))
             }
             syncedArchivedGroupIds.add(groupId)
         } catch (e: CancellationException) {
@@ -150,7 +156,7 @@ class GroupRepositoryImpl(
             cloudGroupDataSource.getGroupFlow(groupId).collect { remoteGroup ->
                 if (remoteGroup != null) {
                     localGroupDataSource.saveGroup(remoteGroup)
-                    anonymizeDeletedMembersLocally(listOf(remoteGroup))
+                    groupLocalUserHelper.anonymizeDeletedMembers(listOf(remoteGroup))
                 }
             }
         } catch (e: CancellationException) {
@@ -172,13 +178,13 @@ class GroupRepositoryImpl(
      * - Offline: write cached locally, verification fails → stays PENDING_SYNC
      * - Error: write rejected by Firestore (permissions, etc.) → SYNC_FAILED
      */
-    override suspend fun createGroup(group: Group): String {
+    override suspend fun createGroup(group: Group, pendingUsers: List<User>): String {
         return performanceMonitor.traceAsync(PerformanceTraces.GROUP_CREATE) {
             val groupId = UUID.randomUUID().toString()
             val currentTimestamp = LocalDateTime.now()
             val currentUserId = authenticationService.requireUserId()
 
-            val finalLocalImagePath = commitTempImage(groupId, group.mainImagePath)
+            val finalLocalImagePath = groupImageSyncHelper.commitTempImage(groupId, group.mainImagePath)
             val membersWithCreator = ensureCreatorInMembers(currentUserId, group.members)
 
             val createdGroup = group.copy(
@@ -191,25 +197,20 @@ class GroupRepositoryImpl(
                 createdBy = currentUserId
             )
 
+            val pendingUsersToSave = pendingUsers
+                .filter { it.isPending && it.userId in createdGroup.members }
+                .distinctBy { it.userId }
+
             // Save to local FIRST - UI updates instantly
+            groupLocalUserHelper.savePendingUsersNonDestructively(pendingUsersToSave)
             localGroupDataSource.saveGroup(createdGroup)
 
             // Sync to cloud in background with two-phase verification
             syncScope.launch {
-                syncCreatedGroupToCloud(groupId, createdGroup, finalLocalImagePath)
+                syncCreatedGroupToCloud(groupId, createdGroup, finalLocalImagePath, pendingUsersToSave)
             }
 
             groupId
-        }
-    }
-
-    private suspend fun commitTempImage(groupId: String, tempPath: String?): String? {
-        if (tempPath.isNullOrBlank()) return null
-        return try {
-            groupImageStorageService.commitGroupImage(groupId, tempPath)
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to commit group image $tempPath for group $groupId")
-            null
         }
     }
 
@@ -232,37 +233,15 @@ class GroupRepositoryImpl(
         }
     }
 
-    private suspend fun uploadAndSaveLocalImage(
-        groupId: String,
-        createdGroup: Group,
-        localImagePath: String
-    ): String? {
-        val uploadedUrl = runCloudOp(
-            tag = "GroupImageUpload",
-            message = "Failed to upload group image to cloud storage for group $groupId"
-        ) {
-            cloudStorageDataSource.uploadGroupImage(groupId, localImagePath, "image/webp")
-        } ?: return null
-
-        try {
-            val updatedLocalGroup = createdGroup.copy(mainImagePath = uploadedUrl)
-            localGroupDataSource.saveGroup(updatedLocalGroup)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.w(e, "Failed to save updated local group with image url for group $groupId")
-        }
-        return uploadedUrl
-    }
-
     private suspend fun createGroupInFirestore(
-        groupToSync: Group
+        groupToSync: Group,
+        pendingUsers: List<User>
     ): Boolean {
         return runCloudOp(
             tag = "FirestoreSync",
             message = "Failed to sync group to cloud"
         ) {
-            cloudGroupDataSource.createGroup(groupToSync)
+            cloudGroupDataSource.createGroup(groupToSync, pendingUsers)
             true
         } ?: false
     }
@@ -282,10 +261,11 @@ class GroupRepositoryImpl(
     private suspend fun syncCreatedGroupToCloud(
         groupId: String,
         createdGroup: Group,
-        localImagePath: String?
+        localImagePath: String?,
+        pendingUsers: List<User>
     ) {
         val remoteImageUrl = if (localImagePath != null) {
-            uploadAndSaveLocalImage(groupId, createdGroup, localImagePath)
+            groupImageSyncHelper.uploadAndSaveLocalImage(groupId, createdGroup, localImagePath)
         } else {
             null
         }
@@ -296,7 +276,7 @@ class GroupRepositoryImpl(
             createdGroup
         }
 
-        val createdSuccessfully = createGroupInFirestore(groupToSync)
+        val createdSuccessfully = createGroupInFirestore(groupToSync, pendingUsers)
         if (!createdSuccessfully) {
             // Only downgrade to SYNC_FAILED if the snapshot listener has not already
             // confirmed the entity as SYNCED (guards against the ACK-loss race condition).
@@ -362,7 +342,7 @@ class GroupRepositoryImpl(
                 groupImageStorageService.deleteLocalGroupImage(groupId)
                 null
             } else {
-                commitTempImage(groupId, group.mainImagePath)
+                groupImageSyncHelper.commitTempImage(groupId, group.mainImagePath)
             }
         } else {
             group.mainImagePath
@@ -398,7 +378,7 @@ class GroupRepositoryImpl(
             entityId = groupId,
             params = SyncCreateParams(
                 cloudWrite = {
-                    val remoteUrl = syncGroupImageToCloud(
+                    val remoteUrl = groupImageSyncHelper.syncGroupImageToCloud(
                         groupId = groupId,
                         imageChanged = imageChanged,
                         imageRemoved = imageRemoved,
@@ -422,28 +402,6 @@ class GroupRepositoryImpl(
                 performanceMonitor = performanceMonitor
             )
         )
-    }
-
-    private suspend fun syncGroupImageToCloud(
-        groupId: String,
-        imageChanged: Boolean,
-        imageRemoved: Boolean,
-        localImagePath: String?,
-        updatedGroup: Group
-    ): String? {
-        if (!imageChanged) return updatedGroup.mainImagePath
-        if (imageRemoved) {
-            try {
-                cloudStorageDataSource.deleteGroupImage(groupId)
-            } catch (e: Exception) {
-                Timber.w(e, "Failed to delete remote group image for group: $groupId")
-            }
-            return null
-        }
-        if (localImagePath == null) return null
-        val isLocalFile = !localImagePath.startsWith("http://") && !localImagePath.startsWith("https://")
-        if (!isLocalFile) return localImagePath
-        return uploadAndSaveLocalImage(groupId, updatedGroup, localImagePath)
     }
 
     override suspend fun leaveGroup(groupId: String) {
@@ -497,10 +455,18 @@ class GroupRepositoryImpl(
         }
     }
 
-    override suspend fun addMembers(groupId: String, newMemberIds: List<String>) {
+    override suspend fun addMembers(
+        groupId: String,
+        newMemberIds: List<String>,
+        pendingUsers: List<User>
+    ) {
         val group = localGroupDataSource.getGroupById(groupId) ?: return
-        val trulyNewMemberIds = newMemberIds.filter { it !in group.members }
+        val trulyNewMemberIds = newMemberIds.filter { it !in group.members }.distinct()
         if (trulyNewMemberIds.isEmpty()) return
+
+        val trulyNewPendingUsers = pendingUsers
+            .filter { it.isPending && it.userId in trulyNewMemberIds }
+            .distinctBy { it.userId }
 
         val updatedMembers = (group.members + trulyNewMemberIds).distinct()
 
@@ -510,11 +476,17 @@ class GroupRepositoryImpl(
             syncStatus = SyncStatus.PENDING_SYNC
         )
 
+        groupLocalUserHelper.savePendingUsersNonDestructively(trulyNewPendingUsers)
         localGroupDataSource.saveGroup(updatedGroup)
 
         syncScope.launch {
             try {
-                cloudGroupDataSource.addMembers(groupId, trulyNewMemberIds, authenticationService.requireUserId())
+                cloudGroupDataSource.addMembers(
+                    groupId = groupId,
+                    newMemberIds = trulyNewMemberIds,
+                    addedBy = authenticationService.requireUserId(),
+                    pendingUsers = trulyNewPendingUsers
+                )
                 localGroupDataSource.updateSyncStatus(groupId, SyncStatus.SYNCED)
             } catch (e: CancellationException) {
                 throw e
@@ -563,23 +535,6 @@ class GroupRepositoryImpl(
 
     override suspend fun hasPendingGroups(pendingUserId: String): Boolean {
         return cloudGroupDataSource.hasPendingGroups(pendingUserId)
-    }
-
-    private suspend fun anonymizeDeletedMembersLocally(groups: List<Group>) {
-        val deletedIds = groups.flatMap { it.deletedMemberIds }.distinct()
-        if (deletedIds.isEmpty()) return
-        val placeholders = deletedIds.map { userId ->
-            User(
-                userId = userId,
-                email = "",
-                displayName = null,
-                profileImagePath = null,
-                bio = null,
-                isPending = false,
-                isDeleted = true
-            )
-        }
-        localUserDataSource.saveUsers(placeholders)
     }
 
     private companion object {

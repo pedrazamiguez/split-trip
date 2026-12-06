@@ -2,11 +2,26 @@ package es.pedrazamiguez.splittrip.domain.datasource.cloud
 
 import es.pedrazamiguez.splittrip.domain.model.Group
 import es.pedrazamiguez.splittrip.domain.model.MembershipRemovalEvent
+import es.pedrazamiguez.splittrip.domain.model.User
 import kotlinx.coroutines.flow.Flow
 
 @Suppress("TooManyFunctions")
 interface CloudGroupDataSource {
-    suspend fun createGroup(group: Group): String
+    /**
+     * Creates a group in Firestore along with member documents and any unregistered
+     * [pendingUsers] inside a single atomic WriteBatch.
+     *
+     * Pending user documents use non-destructive merge semantics so existing non-blank
+     * `displayName` and `createdAt` metadata are preserved while `isPending = true` is set.
+     *
+     * @param group The group to create.
+     * @param pendingUsers Unregistered pending user placeholders referenced by [group].
+     * @return The created group ID.
+     */
+    suspend fun createGroup(
+        group: Group,
+        pendingUsers: List<User> = emptyList()
+    ): String
     suspend fun getGroupById(groupId: String): Group?
     suspend fun updateGroup(group: Group)
     suspend fun deleteGroup(groupId: String)
@@ -104,12 +119,19 @@ interface CloudGroupDataSource {
      * 1. `FieldValue.arrayUnion(...)` on the group document's `memberIds` array
      * 2. Creates a [GroupMemberDocument] for each new member
      * 3. Updates `lastUpdatedAt` with a server timestamp
+     * 4. Upserts `users/{pendingUserId}` with non-destructive merge semantics for [pendingUsers]
      *
      * @param groupId The ID of the group to add members to.
      * @param newMemberIds The IDs of the new members to add.
      * @param addedBy The ID of the user who is adding the members.
+     * @param pendingUsers Unregistered pending user placeholders among [newMemberIds].
      */
-    suspend fun addMembers(groupId: String, newMemberIds: List<String>, addedBy: String)
+    suspend fun addMembers(
+        groupId: String,
+        newMemberIds: List<String>,
+        addedBy: String,
+        pendingUsers: List<User> = emptyList()
+    )
 
     /**
      * Removes a member from a group in Firestore.

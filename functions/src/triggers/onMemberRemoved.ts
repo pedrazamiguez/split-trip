@@ -28,8 +28,8 @@ import { sendDataMessage } from "../services/notification.service";
 import {
   getGroupData,
   getActorDisplayName,
-  deletePendingUserIfOrphaned,
 } from "../services/firestore.service";
+import { deletePendingUserIfOrphaned } from "../services/pendingUser.service";
 import { buildDeepLink } from "../utils/format";
 
 export const onMemberRemoved = onDocumentDeleted(

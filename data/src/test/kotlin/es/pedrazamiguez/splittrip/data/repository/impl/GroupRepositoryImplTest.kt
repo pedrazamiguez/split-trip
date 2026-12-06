@@ -151,13 +151,15 @@ class GroupRepositoryImplTest {
         fun `syncs to cloud in background`() = runTest(testDispatcher) {
             coEvery { localGroupDataSource.getGroupById(testGroupId) } returns testGroup
             coEvery { localGroupDataSource.saveGroup(any()) } just Runs
-            coEvery { cloudGroupDataSource.addMembers(any(), any(), any()) } just Runs
+            coEvery { cloudGroupDataSource.addMembers(any(), any(), any(), any()) } just Runs
             coEvery { localGroupDataSource.updateSyncStatus(any(), any()) } just Runs
 
             repository.addMembers(testGroupId, listOf("user-4"))
             advanceUntilIdle()
 
-            coVerify(exactly = 1) { cloudGroupDataSource.addMembers(testGroupId, listOf("user-4"), "current-user-id") }
+            coVerify(exactly = 1) {
+                cloudGroupDataSource.addMembers(testGroupId, listOf("user-4"), "current-user-id", emptyList())
+            }
             coVerify(exactly = 1) { localGroupDataSource.updateSyncStatus(testGroupId, SyncStatus.SYNCED) }
         }
 
@@ -165,13 +167,71 @@ class GroupRepositoryImplTest {
         fun `marks sync failed when cloud call fails`() = runTest(testDispatcher) {
             coEvery { localGroupDataSource.getGroupById(testGroupId) } returns testGroup
             coEvery { localGroupDataSource.saveGroup(any()) } just Runs
-            coEvery { cloudGroupDataSource.addMembers(any(), any(), any()) } throws IOException("Network error")
+            coEvery {
+                cloudGroupDataSource.addMembers(any(), any(), any(), any())
+            } throws IOException("Network error")
             coEvery { localGroupDataSource.updateSyncStatus(any(), any()) } just Runs
 
             repository.addMembers(testGroupId, listOf("user-4"))
             advanceUntilIdle()
 
             coVerify(exactly = 1) { localGroupDataSource.updateSyncStatus(testGroupId, SyncStatus.SYNC_FAILED) }
+        }
+
+        @Test
+        fun `saves truly new pending users locally and forwards them to cloud addMembers`() =
+            runTest(testDispatcher) {
+                val pendingNew = User(
+                    userId = "pending_new",
+                    email = "new@example.com",
+                    displayName = "New Pending",
+                    isPending = true
+                )
+                coEvery { localGroupDataSource.getGroupById(testGroupId) } returns testGroup
+                coEvery { localUserDataSource.getUsersByIds(listOf("pending_new")) } returns emptyList()
+                coEvery { localUserDataSource.saveUsers(any()) } just Runs
+                coEvery { localGroupDataSource.saveGroup(any()) } just Runs
+                coEvery { cloudGroupDataSource.addMembers(any(), any(), any(), any()) } just Runs
+                coEvery { localGroupDataSource.updateSyncStatus(any(), any()) } just Runs
+
+                repository.addMembers(
+                    groupId = testGroupId,
+                    newMemberIds = listOf("user-1", "pending_new"),
+                    pendingUsers = listOf(pendingNew)
+                )
+                advanceUntilIdle()
+
+                coVerifyOrder {
+                    localUserDataSource.saveUsers(listOf(pendingNew))
+                    localGroupDataSource.saveGroup(match { "pending_new" in it.members })
+                    cloudGroupDataSource.addMembers(
+                        testGroupId,
+                        listOf("pending_new"),
+                        "current-user-id",
+                        listOf(pendingNew)
+                    )
+                }
+            }
+
+        @Test
+        fun `skips pending users that are already members of the group`() = runTest(testDispatcher) {
+            val existingPending = User(
+                userId = "pending_existing",
+                email = "existing@example.com",
+                isPending = true
+            )
+            val groupWithPending = testGroup.copy(members = testGroup.members + "pending_existing")
+            coEvery { localGroupDataSource.getGroupById(testGroupId) } returns groupWithPending
+
+            repository.addMembers(
+                groupId = testGroupId,
+                newMemberIds = listOf("pending_existing"),
+                pendingUsers = listOf(existingPending)
+            )
+            advanceUntilIdle()
+
+            coVerify(exactly = 0) { localUserDataSource.saveUsers(any()) }
+            coVerify(exactly = 0) { cloudGroupDataSource.addMembers(any(), any(), any(), any()) }
         }
     }
 
@@ -714,7 +774,7 @@ class GroupRepositoryImplTest {
             // Given
             val newGroup = testGroup.copy(id = "")
             coEvery { localGroupDataSource.saveGroup(any()) } just Runs
-            coEvery { cloudGroupDataSource.createGroup(any()) } returns "new-id"
+            coEvery { cloudGroupDataSource.createGroup(any(), any()) } returns "new-id"
 
             // When
             repository.createGroup(newGroup)
@@ -786,7 +846,8 @@ class GroupRepositoryImplTest {
                     match { it.mainImagePath == "https://firebase.storage/image.webp" }
                 )
                 cloudGroupDataSource.createGroup(
-                    match { it.mainImagePath == "https://firebase.storage/image.webp" }
+                    match { it.mainImagePath == "https://firebase.storage/image.webp" },
+                    emptyList()
                 )
             }
         }
@@ -800,7 +861,7 @@ class GroupRepositoryImplTest {
                 "file:///permanent/image.webp"
             coEvery { cloudStorageDataSource.uploadGroupImage(any(), any(), any()) } throws
                 RuntimeException("Upload failed")
-            coEvery { cloudGroupDataSource.createGroup(any()) } returns "new-id"
+            coEvery { cloudGroupDataSource.createGroup(any(), any()) } returns "new-id"
 
             // When
             repository.createGroup(newGroup)
@@ -812,7 +873,8 @@ class GroupRepositoryImplTest {
                     match {
                         it.mainImagePath ==
                             "file:///permanent/image.webp"
-                    }
+                    },
+                    emptyList()
                 )
             }
         }
@@ -822,7 +884,7 @@ class GroupRepositoryImplTest {
             // Given
             val newGroup = testGroup.copy(id = "")
             coEvery { localGroupDataSource.saveGroup(any()) } just Runs
-            coEvery { cloudGroupDataSource.createGroup(any()) } returns "new-id"
+            coEvery { cloudGroupDataSource.createGroup(any(), any()) } returns "new-id"
             coEvery { cloudGroupDataSource.verifyGroupOnServer(any()) } returns true
             coEvery { localGroupDataSource.updateSyncStatus(any(), any()) } just Runs
 
@@ -841,7 +903,7 @@ class GroupRepositoryImplTest {
             // Given
             val newGroup = testGroup.copy(id = "")
             coEvery { localGroupDataSource.saveGroup(any()) } just Runs
-            coEvery { cloudGroupDataSource.createGroup(any()) } returns "new-id"
+            coEvery { cloudGroupDataSource.createGroup(any(), any()) } returns "new-id"
             coEvery {
                 cloudGroupDataSource.verifyGroupOnServer(any())
             } throws RuntimeException("Server unreachable")
@@ -866,7 +928,7 @@ class GroupRepositoryImplTest {
             val newGroup = testGroup.copy(id = "")
             coEvery { localGroupDataSource.saveGroup(any()) } just Runs
             coEvery {
-                cloudGroupDataSource.createGroup(any())
+                cloudGroupDataSource.createGroup(any(), any())
             } throws RuntimeException("Permission denied")
             coEvery { localGroupDataSource.updateSyncStatus(any(), any()) } just Runs
             // Status guard: entity is still PENDING_SYNC so SYNC_FAILED is allowed
@@ -896,7 +958,7 @@ class GroupRepositoryImplTest {
                 members = listOf("other-user-1", "other-user-2")
             )
             coEvery { localGroupDataSource.saveGroup(any()) } just Runs
-            coEvery { cloudGroupDataSource.createGroup(any()) } returns "new-id"
+            coEvery { cloudGroupDataSource.createGroup(any(), any()) } returns "new-id"
             coEvery { cloudGroupDataSource.verifyGroupOnServer(any()) } returns true
             coEvery { localGroupDataSource.updateSyncStatus(any(), any()) } just Runs
 
@@ -924,7 +986,7 @@ class GroupRepositoryImplTest {
                 members = listOf("current-user-id", "other-user-1")
             )
             coEvery { localGroupDataSource.saveGroup(any()) } just Runs
-            coEvery { cloudGroupDataSource.createGroup(any()) } returns "new-id"
+            coEvery { cloudGroupDataSource.createGroup(any(), any()) } returns "new-id"
             coEvery { cloudGroupDataSource.verifyGroupOnServer(any()) } returns true
             coEvery { localGroupDataSource.updateSyncStatus(any(), any()) } just Runs
 
@@ -957,6 +1019,81 @@ class GroupRepositoryImplTest {
                 localGroupDataSource.saveGroup(match { it.id.isNotBlank() })
             }
         }
+
+        @Test
+        fun `saves eligible pending users locally before group and forwards to cloud createGroup`() =
+            runTest(testDispatcher) {
+                val pendingUser = User(
+                    userId = "pending_abc",
+                    email = "abc@example.com",
+                    displayName = "Pending ABC",
+                    isPending = true
+                )
+                val newGroup = testGroup.copy(id = "", members = listOf("pending_abc"))
+                coEvery { localUserDataSource.getUsersByIds(listOf("pending_abc")) } returns emptyList()
+                coEvery { localUserDataSource.saveUsers(any()) } just Runs
+                coEvery { localGroupDataSource.saveGroup(any()) } just Runs
+                coEvery { cloudGroupDataSource.createGroup(any(), any()) } returns "new-id"
+                coEvery { cloudGroupDataSource.verifyGroupOnServer(any()) } returns true
+                coEvery { localGroupDataSource.updateSyncStatus(any(), any()) } just Runs
+
+                repository.createGroup(newGroup, listOf(pendingUser))
+                advanceUntilIdle()
+
+                coVerifyOrder {
+                    localUserDataSource.saveUsers(listOf(pendingUser))
+                    localGroupDataSource.saveGroup(match { "pending_abc" in it.members })
+                    cloudGroupDataSource.createGroup(any(), listOf(pendingUser))
+                }
+            }
+
+        @Test
+        fun `filters out pending users whose userId is not in created group members`() =
+            runTest(testDispatcher) {
+                val unreferencedPending = User(
+                    userId = "pending_unused",
+                    email = "unused@example.com",
+                    isPending = true
+                )
+                val newGroup = testGroup.copy(id = "", members = listOf("user-1"))
+                coEvery { localGroupDataSource.saveGroup(any()) } just Runs
+                coEvery { cloudGroupDataSource.createGroup(any(), any()) } returns "new-id"
+                coEvery { cloudGroupDataSource.verifyGroupOnServer(any()) } returns true
+                coEvery { localGroupDataSource.updateSyncStatus(any(), any()) } just Runs
+
+                repository.createGroup(newGroup, listOf(unreferencedPending))
+                advanceUntilIdle()
+
+                coVerify(exactly = 0) { localUserDataSource.saveUsers(any()) }
+                coVerify(exactly = 1) { cloudGroupDataSource.createGroup(any(), emptyList()) }
+            }
+
+        @Test
+        fun `marks group SYNC_FAILED when atomic cloud createGroup fails with pending users`() =
+            runTest(testDispatcher) {
+                val pendingUser = User(
+                    userId = "pending_abc",
+                    email = "abc@example.com",
+                    isPending = true
+                )
+                val newGroup = testGroup.copy(id = "", members = listOf("pending_abc"))
+                coEvery { localUserDataSource.getUsersByIds(listOf("pending_abc")) } returns emptyList()
+                coEvery { localUserDataSource.saveUsers(any()) } just Runs
+                coEvery { localGroupDataSource.saveGroup(any()) } just Runs
+                coEvery {
+                    cloudGroupDataSource.createGroup(any(), listOf(pendingUser))
+                } throws RuntimeException("Atomic batch failed")
+                coEvery {
+                    localGroupDataSource.getGroupById(any())
+                } returns testGroup.copy(syncStatus = SyncStatus.PENDING_SYNC)
+                coEvery { localGroupDataSource.updateSyncStatus(any(), any()) } just Runs
+
+                repository.createGroup(newGroup, listOf(pendingUser))
+                advanceUntilIdle()
+
+                coVerify(exactly = 1) { localGroupDataSource.updateSyncStatus(any(), SyncStatus.SYNC_FAILED) }
+                coVerify(exactly = 0) { cloudGroupDataSource.verifyGroupOnServer(any()) }
+            }
     }
 
     @Nested
