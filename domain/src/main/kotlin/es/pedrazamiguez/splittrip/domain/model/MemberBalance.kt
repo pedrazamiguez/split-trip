@@ -27,8 +27,9 @@ package es.pedrazamiguez.splittrip.domain.model
  * @param totalSpent Total spent across all payment methods: cashSpent + nonCashSpent.
  * @param refundableSpent How much this member spent on REFUNDABLE (on hold) expenses (in cents),
  *                        converted to group currency. Deducted from pocket balance / cash in hand.
- * @param pocketBalance The member's virtual pocket share: contributed − withdrawn − nonCashSpent.
- *                      Sums across all members should equal the group pocket virtualBalance.
+ * @param pocketBalance The member's virtual pocket share. Starts from `contributed − withdrawn − nonCashSpent`
+ *                      and is symmetrically adjusted by resolved peer-to-peer POCKET / NET settlements
+ *                      (net delta across all members is 0, preserving `sum(pocketBalance) == group.virtualBalance`).
  *                      Positive = has funds in the pocket, negative = overdrew from the pocket.
  * @param cashInHand Physical cash remaining for this member: rawWithdrawn − cashSpent.
  *                   Uses the raw deducted amount (excluding ATM fee add-ons) because

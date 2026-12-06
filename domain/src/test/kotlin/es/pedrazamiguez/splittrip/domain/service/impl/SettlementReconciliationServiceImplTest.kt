@@ -97,13 +97,13 @@ class SettlementReconciliationServiceImplTest {
             val user2 = balanceMap["user-2"]!!
 
             // user-2 pays user-1.
-            // user-2 pocketBalance becomes 0. user-2 contributed increases.
+            // user-2 pocketBalance becomes 0. user-2 contributed remains unchanged.
             assertEquals(0L, user2.pocketBalance)
-            assertEquals(1000L, user2.contributed)
+            assertEquals(0L, user2.contributed)
 
-            // user-1 pocketBalance becomes 0. user-1 withdrawn increases.
+            // user-1 pocketBalance becomes 0. user-1 withdrawn remains unchanged (no phantom withdrawal).
             assertEquals(0L, user1.pocketBalance)
-            assertEquals(1000L, user1.withdrawn)
+            assertEquals(0L, user1.withdrawn)
         }
 
         @Test
@@ -303,6 +303,215 @@ class SettlementReconciliationServiceImplTest {
 
             assertEquals(1000L, user1.pocketBalance)
             assertEquals(0L, user1.withdrawn)
+        }
+
+        @Test
+        fun `Cantalobos negative-pot scenario clears creditor capacity with zero resurrected suggestions`() {
+            val balances = listOf(
+                MemberBalance(
+                    userId = "andres",
+                    contributed = 50268L,
+                    nonCashSpent = 125268L,
+                    pocketBalance = -75000L,
+                    withdrawn = 0L
+                ),
+                MemberBalance(
+                    userId = "marisa",
+                    contributed = 50267L,
+                    nonCashSpent = 25267L,
+                    pocketBalance = 25000L,
+                    withdrawn = 0L
+                )
+            )
+            val settlements = listOf(
+                SettlementRecord(
+                    id = "set-cantalobos-1",
+                    groupId = "group-1",
+                    settlement = Settlement("andres", "marisa", 25000L, "EUR", SettlementPocketType.POCKET),
+                    status = SettlementStatus.RESOLVED,
+                    createdAt = LocalDateTime.now()
+                )
+            )
+
+            val reconciled = service.applyResolvedSettlements(
+                balances,
+                settlements,
+                emptyList(),
+                emptyList(),
+                emptyList(),
+                "EUR"
+            )
+            val balanceMap = reconciled.associateBy { it.userId }
+            val andres = balanceMap["andres"]!!
+            val marisa = balanceMap["marisa"]!!
+
+            assertEquals(-50000L, andres.pocketBalance)
+            assertEquals(50268L, andres.contributed)
+            assertEquals(0L, andres.withdrawn)
+            assertEquals(0L, marisa.pocketBalance)
+            assertEquals(50267L, marisa.contributed)
+            assertEquals(0L, marisa.withdrawn)
+            assertEquals(-50000L, reconciled.sumOf { it.pocketBalance })
+
+            val simplificationService = DebtSimplificationServiceImpl(
+                CashDebtScalingServiceImpl(RemainderDistributionServiceImpl()),
+                PocketDebtDistributionServiceImpl()
+            )
+            assertEquals(emptyList<Settlement>(), simplificationService.simplifyByPocket(reconciled, "EUR"))
+        }
+
+        @Test
+        fun `balanced multi-creditor scenario leaves Bob to Charlie without resurrecting Bob to Alice`() {
+            val balances = listOf(
+                MemberBalance(userId = "alice", contributed = 10000L, pocketBalance = 10000L),
+                MemberBalance(userId = "charlie", contributed = 10000L, pocketBalance = 10000L),
+                MemberBalance(userId = "bob", nonCashSpent = 20000L, pocketBalance = -20000L)
+            )
+            val settlements = listOf(
+                SettlementRecord(
+                    id = "set-multi-1",
+                    groupId = "group-1",
+                    settlement = Settlement("bob", "alice", 10000L, "EUR", SettlementPocketType.POCKET),
+                    status = SettlementStatus.RESOLVED,
+                    createdAt = LocalDateTime.now()
+                )
+            )
+
+            val reconciled = service.applyResolvedSettlements(
+                balances,
+                settlements,
+                emptyList(),
+                emptyList(),
+                emptyList(),
+                "EUR"
+            )
+            val balanceMap = reconciled.associateBy { it.userId }
+
+            assertEquals(0L, balanceMap["alice"]!!.pocketBalance)
+            assertEquals(0L, balanceMap["alice"]!!.withdrawn)
+            assertEquals(10000L, balanceMap["charlie"]!!.pocketBalance)
+            assertEquals(-10000L, balanceMap["bob"]!!.pocketBalance)
+            assertEquals(0L, balanceMap["bob"]!!.contributed)
+            assertEquals(0L, reconciled.sumOf { it.pocketBalance })
+
+            val simplificationService = DebtSimplificationServiceImpl(
+                CashDebtScalingServiceImpl(RemainderDistributionServiceImpl()),
+                PocketDebtDistributionServiceImpl()
+            )
+            assertEquals(
+                listOf(Settlement("bob", "charlie", 10000L, "EUR", SettlementPocketType.POCKET)),
+                simplificationService.simplifyByPocket(reconciled, "EUR")
+            )
+        }
+
+        @Test
+        fun `issue 1505 scenario preserves group pot invariant without phantom withdrawal`() {
+            val balances = listOf(
+                MemberBalance(
+                    userId = "antonio",
+                    contributed = 50000L,
+                    nonCashSpent = 60000L,
+                    pocketBalance = -10000L,
+                    withdrawn = 0L
+                ),
+                MemberBalance(
+                    userId = "andres",
+                    contributed = 50000L,
+                    nonCashSpent = 0L,
+                    pocketBalance = 50000L,
+                    withdrawn = 0L
+                )
+            )
+            val settlements = listOf(
+                SettlementRecord(
+                    id = "set-1505",
+                    groupId = "group-1",
+                    settlement = Settlement("antonio", "andres", 10000L, "EUR", SettlementPocketType.POCKET),
+                    status = SettlementStatus.RESOLVED,
+                    createdAt = LocalDateTime.now()
+                )
+            )
+
+            val reconciled = service.applyResolvedSettlements(
+                balances,
+                settlements,
+                emptyList(),
+                emptyList(),
+                emptyList(),
+                "EUR"
+            )
+            val balanceMap = reconciled.associateBy { it.userId }
+
+            assertEquals(0L, balanceMap["antonio"]!!.pocketBalance)
+            assertEquals(50000L, balanceMap["antonio"]!!.contributed)
+            assertEquals(40000L, balanceMap["andres"]!!.pocketBalance)
+            assertEquals(0L, balanceMap["andres"]!!.withdrawn)
+            assertEquals(40000L, reconciled.sumOf { it.pocketBalance })
+
+            val simplificationService = DebtSimplificationServiceImpl(
+                CashDebtScalingServiceImpl(RemainderDistributionServiceImpl()),
+                PocketDebtDistributionServiceImpl()
+            )
+            assertEquals(emptyList<Settlement>(), simplificationService.simplifyByPocket(reconciled, "EUR"))
+        }
+
+        @Test
+        fun `applies NET settlement symmetrically without mutating contributed or withdrawn`() {
+            val balances = listOf(
+                MemberBalance(userId = "user-1", pocketBalance = 5000L, withdrawn = 0L),
+                MemberBalance(userId = "user-2", pocketBalance = -5000L, contributed = 0L)
+            )
+            val settlements = listOf(
+                SettlementRecord(
+                    id = "set-net-1",
+                    groupId = "group-1",
+                    settlement = Settlement("user-2", "user-1", 5000L, "EUR", SettlementPocketType.NET),
+                    status = SettlementStatus.RESOLVED,
+                    createdAt = LocalDateTime.now()
+                )
+            )
+
+            val reconciled = service.applyResolvedSettlements(
+                balances,
+                settlements,
+                emptyList(),
+                emptyList(),
+                emptyList(),
+                "EUR"
+            )
+            val balanceMap = reconciled.associateBy { it.userId }
+
+            assertEquals(0L, balanceMap["user-1"]!!.pocketBalance)
+            assertEquals(0L, balanceMap["user-1"]!!.withdrawn)
+            assertEquals(0L, balanceMap["user-2"]!!.pocketBalance)
+            assertEquals(0L, balanceMap["user-2"]!!.contributed)
+        }
+
+        @Test
+        fun `ignores degenerate self-settlement where fromUserId equals toUserId`() {
+            val balances = listOf(
+                MemberBalance(userId = "user-1", pocketBalance = 5000L)
+            )
+            val settlements = listOf(
+                SettlementRecord(
+                    id = "set-self",
+                    groupId = "group-1",
+                    settlement = Settlement("user-1", "user-1", 5000L, "EUR", SettlementPocketType.POCKET),
+                    status = SettlementStatus.RESOLVED,
+                    createdAt = LocalDateTime.now()
+                )
+            )
+
+            val reconciled = service.applyResolvedSettlements(
+                balances,
+                settlements,
+                emptyList(),
+                emptyList(),
+                emptyList(),
+                "EUR"
+            )
+
+            assertEquals(5000L, reconciled.single().pocketBalance)
         }
     }
 }
