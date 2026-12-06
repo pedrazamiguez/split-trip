@@ -13,10 +13,12 @@ import es.pedrazamiguez.splittrip.data.worker.GroupDeletionRetryScheduler
 import es.pedrazamiguez.splittrip.domain.datasource.cloud.CloudGroupDataSource
 import es.pedrazamiguez.splittrip.domain.datasource.cloud.CloudStorageDataSource
 import es.pedrazamiguez.splittrip.domain.datasource.local.LocalGroupDataSource
+import es.pedrazamiguez.splittrip.domain.datasource.local.LocalUserDataSource
 import es.pedrazamiguez.splittrip.domain.enums.GroupStatus
 import es.pedrazamiguez.splittrip.domain.enums.SyncStatus
 import es.pedrazamiguez.splittrip.domain.model.Group
 import es.pedrazamiguez.splittrip.domain.model.MembershipRemovalEvent
+import es.pedrazamiguez.splittrip.domain.model.User
 import es.pedrazamiguez.splittrip.domain.repository.GroupRepository
 import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
 import es.pedrazamiguez.splittrip.domain.service.GroupImageStorageService
@@ -49,6 +51,7 @@ class GroupRepositoryImpl(
     private val cloudStorageDataSource: CloudStorageDataSource,
     private val performanceMonitor: PerformanceMonitor,
     private val syncTeardownCoordinator: SyncTeardownCoordinator,
+    private val localUserDataSource: LocalUserDataSource,
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : GroupRepository {
 
@@ -77,7 +80,10 @@ class GroupRepositoryImpl(
             subscribeAndReconcile(
                 cloudFlow = cloudGroupDataSource.getAllGroupsFlow(),
                 params = SyncReconciliationParams(
-                    reconcileLocal = localGroupDataSource::replaceAllGroups,
+                    reconcileLocal = { groups ->
+                        localGroupDataSource.replaceAllGroups(groups)
+                        anonymizeDeletedMembersLocally(groups)
+                    },
                     getPendingIds = localGroupDataSource::getPendingSyncGroupIds,
                     verifyOnServer = cloudGroupDataSource::verifyGroupOnServer,
                     markSynced = { id ->
@@ -102,6 +108,7 @@ class GroupRepositoryImpl(
         return try {
             cloudGroupDataSource.getGroupById(groupId)?.also { group ->
                 localGroupDataSource.saveGroup(group)
+                anonymizeDeletedMembersLocally(listOf(group))
             }
         } catch (e: Exception) {
             Timber.e(e, "Error fetching group from cloud: $groupId")
@@ -128,6 +135,7 @@ class GroupRepositoryImpl(
         try {
             cloudGroupDataSource.getGroupById(groupId)?.let { remoteGroup ->
                 localGroupDataSource.saveGroup(remoteGroup)
+                anonymizeDeletedMembersLocally(listOf(remoteGroup))
             }
             syncedArchivedGroupIds.add(groupId)
         } catch (e: CancellationException) {
@@ -142,6 +150,7 @@ class GroupRepositoryImpl(
             cloudGroupDataSource.getGroupFlow(groupId).collect { remoteGroup ->
                 if (remoteGroup != null) {
                     localGroupDataSource.saveGroup(remoteGroup)
+                    anonymizeDeletedMembersLocally(listOf(remoteGroup))
                 }
             }
         } catch (e: CancellationException) {
@@ -554,6 +563,23 @@ class GroupRepositoryImpl(
 
     override suspend fun hasPendingGroups(pendingUserId: String): Boolean {
         return cloudGroupDataSource.hasPendingGroups(pendingUserId)
+    }
+
+    private suspend fun anonymizeDeletedMembersLocally(groups: List<Group>) {
+        val deletedIds = groups.flatMap { it.deletedMemberIds }.distinct()
+        if (deletedIds.isEmpty()) return
+        val placeholders = deletedIds.map { userId ->
+            User(
+                userId = userId,
+                email = "",
+                displayName = null,
+                profileImagePath = null,
+                bio = null,
+                isPending = false,
+                isDeleted = true
+            )
+        }
+        localUserDataSource.saveUsers(placeholders)
     }
 
     private companion object {

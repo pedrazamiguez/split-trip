@@ -12,4 +12,8 @@ interface AccountStatusUiMapper {
     fun mapUnlinkProviderError(error: Throwable): UiText
     fun mapSignOutError(error: Throwable): UiText
     fun isAccountCollision(error: Throwable): Boolean
+    fun isRecentLoginRequired(error: Throwable): Boolean
+    fun isInvalidCredentialsError(error: Throwable): Boolean
+    fun mapDeleteAccountError(error: Throwable): UiText
+    fun mapReauthenticateError(error: Throwable): UiText
 }

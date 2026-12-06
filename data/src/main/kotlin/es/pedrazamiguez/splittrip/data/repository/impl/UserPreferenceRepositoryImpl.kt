@@ -91,4 +91,8 @@ class UserPreferenceRepositoryImpl(
     override suspend fun clearAll() {
         userPreferences.clearAll()
     }
+
+    override suspend fun clearForUser(userId: String) {
+        userPreferences.clearForUser(userId)
+    }
 }

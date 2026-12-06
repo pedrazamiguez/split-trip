@@ -77,6 +77,11 @@ export const onMemberRemoved = onDocumentDeleted(
       return;
     }
 
+    if (groupData.deletedMemberIds?.includes(removedUserId)) {
+      logger.info("onMemberRemoved: Suppressed — member account deleted", { groupId, memberId });
+      return;
+    }
+
     // Clean up orphaned pending_* placeholder BEFORE the notification-token early return
     await deletePendingUserIfOrphaned(removedUserId);
 

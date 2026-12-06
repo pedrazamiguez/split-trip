@@ -76,6 +76,12 @@ class UserEntityMapperTest {
             val user = entity.toDomain()
             assertNull(user.profileImagePath)
         }
+
+        @Test
+        fun `maps isDeleted flag from entity to domain`() {
+            val entity = fullEntity.copy(isDeleted = true)
+            assertTrue(entity.toDomain().isDeleted)
+        }
     }
 
     @Nested
@@ -125,6 +131,12 @@ class UserEntityMapperTest {
             val user = fullUser.copy(createdAt = null)
             val entity = user.toEntity()
             assertNull(entity.createdAtMillis)
+        }
+
+        @Test
+        fun `maps isDeleted flag from domain to entity`() {
+            val user = fullUser.copy(isDeleted = true)
+            assertTrue(user.toEntity().isDeleted)
         }
     }
 

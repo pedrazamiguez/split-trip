@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 /**
- * Handles account linking, unlinking, guest switch-account, and deletion flow events
+ * Handles account linking, unlinking, and guest switch-account flow events
  * for the Account Status screen.
  */
 class AccountStatusEventHandlerImpl(
@@ -329,21 +329,6 @@ class AccountStatusEventHandlerImpl(
                         AccountStatusUiAction.ShowError(accountStatusUiMapper.mapUnlinkProviderError(e))
                     )
                 }
-        }
-    }
-
-    override fun handleDeleteAccountDialogVisibility(visible: Boolean) {
-        _uiState.update { it.copy(showDeleteAccountDialog = visible) }
-    }
-
-    override fun handleConfirmDeleteAccount() {
-        _uiState.update { it.copy(showDeleteAccountDialog = false) }
-        scope.launch {
-            _actions.emit(
-                AccountStatusUiAction.ShowSuccess(
-                    UiText.StringResource(R.string.account_status_delete_request_submitted)
-                )
-            )
         }
     }
 

@@ -28,7 +28,8 @@ fun GroupEntity.toDomain(): Group = Group(
     lastArchiveEventId = lastArchiveEventId,
     context = GroupContext.fromStringOrDefault(context),
     budgetAmount = budgetAmount?.toBigDecimalOrNull(),
-    budgetCycle = BudgetCycle.fromStringOrDefault(budgetCycle)
+    budgetCycle = BudgetCycle.fromStringOrDefault(budgetCycle),
+    deletedMemberIds = deletedMemberIds
 )
 
 /**
@@ -50,7 +51,8 @@ fun Group.toEntity(): GroupEntity = GroupEntity(
     lastArchiveEventId = lastArchiveEventId,
     context = context.name,
     budgetAmount = budgetAmount?.toPlainString(),
-    budgetCycle = budgetCycle.name
+    budgetCycle = budgetCycle.name,
+    deletedMemberIds = deletedMemberIds
 )
 
 /**

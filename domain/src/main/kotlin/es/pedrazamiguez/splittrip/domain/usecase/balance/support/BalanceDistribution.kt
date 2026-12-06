@@ -76,3 +76,22 @@ internal fun balanceDistributeEvenly(
         amount
     }
 }
+
+/**
+ * Distributes a total amount (in cents) using a persisted [memberSharesSnapshot].
+ *
+ * Equal weights route through [balanceDistributeEvenly] so historical GROUP distributions remain
+ * bit-for-bit identical; distinct weights route through [balanceDistributeByShares].
+ */
+internal fun balanceDistributeBySnapshot(
+    totalAmount: Long,
+    memberSharesSnapshot: Map<String, BigDecimal>
+): Map<String, Long> {
+    if (memberSharesSnapshot.isEmpty()) return emptyMap()
+    val distinctWeights = memberSharesSnapshot.values.map { it.stripTrailingZeros() }.distinct()
+    return if (distinctWeights.size == 1) {
+        balanceDistributeEvenly(totalAmount, memberSharesSnapshot.keys.toList())
+    } else {
+        balanceDistributeByShares(totalAmount, memberSharesSnapshot)
+    }
+}

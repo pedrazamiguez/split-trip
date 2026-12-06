@@ -130,6 +130,14 @@ class CashWithdrawalEntityMapperTest {
             val entity = fullEntity.copy(syncStatus = "SYNC_FAILED")
             assertEquals(SyncStatus.SYNC_FAILED, entity.toDomain().syncStatus)
         }
+
+        @Test
+        fun `maps memberSharesSnapshot from entity to domain`() {
+            val snapshot = mapOf("user-1" to BigDecimal("1"), "user-2" to BigDecimal("1"))
+            val entity = fullEntity.copy(memberSharesSnapshot = snapshot)
+
+            assertEquals(snapshot, entity.toDomain().memberSharesSnapshot)
+        }
     }
 
     @Nested
@@ -179,6 +187,16 @@ class CashWithdrawalEntityMapperTest {
             val cw = fullDomain.copy(lastUpdatedAt = null)
             val entity = cw.toEntity()
             assertEquals(entity.createdAtMillis, entity.lastUpdatedAtMillis)
+        }
+
+        @Test
+        fun `maps memberSharesSnapshot from domain to entity`() {
+            val snapshot = mapOf("user-1" to BigDecimal("0.6"), "user-2" to BigDecimal("0.4"))
+            val cw = fullDomain.copy(memberSharesSnapshot = snapshot)
+
+            val entity = cw.toEntity()
+
+            assertEquals(snapshot, entity.memberSharesSnapshot)
         }
     }
 

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.action.AccountStatusUiAction
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.event.AccountStatusUiEvent
+import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.handler.AccountDeletionEventHandler
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.handler.AccountStatusEventHandler
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.state.AccountStatusUiState
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -20,7 +21,8 @@ import kotlinx.coroutines.flow.asStateFlow
  * single-responsibility controller.
  */
 class AccountStatusViewModel(
-    private val accountStatusEventHandler: AccountStatusEventHandler
+    private val accountStatusEventHandler: AccountStatusEventHandler,
+    private val accountDeletionEventHandler: AccountDeletionEventHandler
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AccountStatusUiState())
@@ -31,6 +33,7 @@ class AccountStatusViewModel(
 
     init {
         accountStatusEventHandler.bind(_uiState, _actions, viewModelScope)
+        accountDeletionEventHandler.bind(_uiState, _actions, viewModelScope)
         accountStatusEventHandler.loadAccountStatus()
     }
 
@@ -56,6 +59,12 @@ class AccountStatusViewModel(
             AccountStatusUiEvent.ShowDeleteAccountDialog,
             AccountStatusUiEvent.DismissDeleteAccountDialog,
             AccountStatusUiEvent.ConfirmDeleteAccount,
+            AccountStatusUiEvent.DismissReauthenticateSheet,
+            is AccountStatusUiEvent.ReauthPasswordChanged,
+            AccountStatusUiEvent.SubmitReauthenticateWithPassword,
+            is AccountStatusUiEvent.ReauthenticateGoogle ->
+                handleDeletionEvent(event)
+
             AccountStatusUiEvent.ShowSwitchAccountDialog,
             AccountStatusUiEvent.DismissSwitchAccountDialog,
             AccountStatusUiEvent.ConfirmSwitchAccount ->
@@ -87,17 +96,35 @@ class AccountStatusViewModel(
         }
     }
 
-    private fun handleDialogEvent(event: AccountStatusUiEvent) {
+    private fun handleDeletionEvent(event: AccountStatusUiEvent) {
         when (event) {
             AccountStatusUiEvent.ShowDeleteAccountDialog ->
-                accountStatusEventHandler.handleDeleteAccountDialogVisibility(visible = true)
+                accountDeletionEventHandler.handleDeleteAccountDialogVisibility(visible = true)
 
             AccountStatusUiEvent.DismissDeleteAccountDialog ->
-                accountStatusEventHandler.handleDeleteAccountDialogVisibility(visible = false)
+                accountDeletionEventHandler.handleDeleteAccountDialogVisibility(visible = false)
 
             AccountStatusUiEvent.ConfirmDeleteAccount ->
-                accountStatusEventHandler.handleConfirmDeleteAccount()
+                accountDeletionEventHandler.handleConfirmDeleteAccount()
 
+            AccountStatusUiEvent.DismissReauthenticateSheet ->
+                accountDeletionEventHandler.handleDismissReauthenticateSheet()
+
+            is AccountStatusUiEvent.ReauthPasswordChanged ->
+                accountDeletionEventHandler.handleReauthPasswordChanged(event.value)
+
+            AccountStatusUiEvent.SubmitReauthenticateWithPassword ->
+                accountDeletionEventHandler.handleSubmitReauthenticateWithPassword()
+
+            is AccountStatusUiEvent.ReauthenticateGoogle ->
+                accountDeletionEventHandler.handleReauthenticateGoogle(event.idToken)
+
+            else -> Unit
+        }
+    }
+
+    private fun handleDialogEvent(event: AccountStatusUiEvent) {
+        when (event) {
             AccountStatusUiEvent.ShowSwitchAccountDialog ->
                 accountStatusEventHandler.handleSwitchAccountDialogVisibility(visible = true)
 

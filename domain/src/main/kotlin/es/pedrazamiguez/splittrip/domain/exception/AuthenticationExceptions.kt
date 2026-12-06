@@ -36,3 +36,11 @@ class EmailAlreadyInUseException(
 class ProviderAlreadyLinkedException(
     cause: Throwable? = null
 ) : AuthenticationException("This sign-in provider is already linked to the account.", cause)
+
+class RecentLoginRequiredException(
+    cause: Throwable? = null
+) : AuthenticationException("Recent authentication is required to perform this operation.", cause)
+
+class UserMismatchException(
+    cause: Throwable? = null
+) : AuthenticationException("The provided credential does not match the currently signed-in user.", cause)

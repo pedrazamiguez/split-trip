@@ -46,7 +46,8 @@ internal fun attributeWithdrawals(
             withdrawal.withdrawnBy,
             subunitMap,
             withdrawal.subunitId,
-            groupMemberIds
+            groupMemberIds,
+            withdrawal.memberSharesSnapshot
         )
         val nativeDistributions = distributeByScope(
             withdrawal.amountWithdrawn,
@@ -54,7 +55,8 @@ internal fun attributeWithdrawals(
             withdrawal.withdrawnBy,
             subunitMap,
             withdrawal.subunitId,
-            groupMemberIds
+            groupMemberIds,
+            withdrawal.memberSharesSnapshot
         )
         val rawDistributions = distributeByScope(
             withdrawal.deductedBaseAmount,
@@ -62,7 +64,8 @@ internal fun attributeWithdrawals(
             withdrawal.withdrawnBy,
             subunitMap,
             withdrawal.subunitId,
-            groupMemberIds
+            groupMemberIds,
+            withdrawal.memberSharesSnapshot
         )
         accumulateTotals(groupCurrencyResult, distributions)
         // Use rawDistributions (excluding ATM fee) so per-currency equivalents reflect physical cash value.
@@ -105,7 +108,8 @@ internal fun attributeRemainingByScope(
             withdrawal.withdrawnBy,
             subunitMap,
             withdrawal.subunitId,
-            groupMemberIds
+            groupMemberIds,
+            withdrawal.memberSharesSnapshot
         )
         accumulateTotals(groupCurrencyResult, groupDistributions)
 
@@ -115,7 +119,8 @@ internal fun attributeRemainingByScope(
             withdrawal.withdrawnBy,
             subunitMap,
             withdrawal.subunitId,
-            groupMemberIds
+            groupMemberIds,
+            withdrawal.memberSharesSnapshot
         )
 
         for ((userId, nativeRemaining) in nativeDistributions) {
@@ -340,10 +345,12 @@ internal fun distributeByScope(
     fallbackUserId: String,
     subunitMap: Map<String, Subunit>,
     subunitId: String?,
-    groupMemberIds: List<String>
-): Map<String, Long> = when (scope) {
-    PayerType.GROUP -> balanceDistributeEvenly(amount, groupMemberIds)
-    PayerType.SUBUNIT -> {
+    groupMemberIds: List<String>,
+    memberSharesSnapshot: Map<String, BigDecimal> = emptyMap()
+): Map<String, Long> = when {
+    memberSharesSnapshot.isNotEmpty() -> balanceDistributeBySnapshot(amount, memberSharesSnapshot)
+    scope == PayerType.GROUP -> balanceDistributeEvenly(amount, groupMemberIds)
+    scope == PayerType.SUBUNIT -> {
         val subunit = subunitId?.let { subunitMap[it] }
         if (subunit == null || subunit.memberShares.isEmpty()) {
             mapOf(fallbackUserId to amount)
@@ -351,5 +358,5 @@ internal fun distributeByScope(
             balanceDistributeByShares(amount, subunit.memberShares)
         }
     }
-    PayerType.USER -> mapOf(fallbackUserId to amount)
+    else -> mapOf(fallbackUserId to amount)
 }

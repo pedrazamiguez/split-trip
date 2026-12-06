@@ -3,6 +3,7 @@ package es.pedrazamiguez.splittrip.data.local.mapper
 import es.pedrazamiguez.splittrip.data.local.entity.ContributionEntity
 import es.pedrazamiguez.splittrip.domain.enums.SyncStatus
 import es.pedrazamiguez.splittrip.domain.model.Contribution
+import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -158,6 +159,16 @@ class ContributionEntityMapperTest {
 
             assertEquals(SyncStatus.SYNC_FAILED, contribution.syncStatus)
         }
+
+        @Test
+        fun `maps memberSharesSnapshot from entity to domain`() {
+            val snapshot = mapOf("user-1" to BigDecimal("0.5"), "user-2" to BigDecimal("0.5"))
+            val entity = fullEntity.copy(memberSharesSnapshot = snapshot)
+
+            val contribution = entity.toDomain()
+
+            assertEquals(snapshot, contribution.memberSharesSnapshot)
+        }
     }
 
     @Nested
@@ -269,6 +280,16 @@ class ContributionEntityMapperTest {
             val entity = pending.toEntity()
 
             assertEquals("PENDING_SYNC", entity.syncStatus)
+        }
+
+        @Test
+        fun `maps memberSharesSnapshot from domain to entity`() {
+            val snapshot = mapOf("user-1" to BigDecimal("0.5"), "user-2" to BigDecimal("0.5"))
+            val contribution = fullContribution.copy(memberSharesSnapshot = snapshot)
+
+            val entity = contribution.toEntity()
+
+            assertEquals(snapshot, entity.memberSharesSnapshot)
         }
     }
 }

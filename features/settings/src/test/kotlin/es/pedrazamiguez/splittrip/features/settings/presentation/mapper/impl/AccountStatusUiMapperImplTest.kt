@@ -8,7 +8,9 @@ import es.pedrazamiguez.splittrip.domain.exception.CredentialAlreadyInUseExcepti
 import es.pedrazamiguez.splittrip.domain.exception.EmailAlreadyInUseException
 import es.pedrazamiguez.splittrip.domain.exception.InvalidCredentialsException
 import es.pedrazamiguez.splittrip.domain.exception.ProviderAlreadyLinkedException
+import es.pedrazamiguez.splittrip.domain.exception.RecentLoginRequiredException
 import es.pedrazamiguez.splittrip.domain.exception.TooManyAuthAttemptsException
+import es.pedrazamiguez.splittrip.domain.exception.UserMismatchException
 import es.pedrazamiguez.splittrip.features.settings.R
 import io.mockk.every
 import io.mockk.mockk
@@ -297,6 +299,90 @@ class AccountStatusUiMapperImplTest {
         fun `returns false for non-collision exceptions`() {
             assertFalse(mapper.isAccountCollision(AuthNetworkException()))
             assertFalse(mapper.isAccountCollision(RuntimeException("other")))
+        }
+    }
+
+    @Nested
+    inner class IsRecentLoginRequired {
+
+        @Test
+        fun `returns true for direct and wrapped RecentLoginRequiredException and false otherwise`() {
+            assertTrue(mapper.isRecentLoginRequired(RecentLoginRequiredException()))
+            assertTrue(mapper.isRecentLoginRequired(RuntimeException(RecentLoginRequiredException())))
+            assertFalse(mapper.isRecentLoginRequired(AuthNetworkException()))
+            assertFalse(mapper.isRecentLoginRequired(RuntimeException("other")))
+        }
+    }
+
+    @Nested
+    inner class IsInvalidCredentialsError {
+
+        @Test
+        fun `returns true for direct and wrapped InvalidCredentialsException and false otherwise`() {
+            assertTrue(mapper.isInvalidCredentialsError(InvalidCredentialsException()))
+            assertTrue(mapper.isInvalidCredentialsError(RuntimeException(InvalidCredentialsException())))
+            assertFalse(mapper.isInvalidCredentialsError(UserMismatchException()))
+            assertFalse(mapper.isInvalidCredentialsError(RuntimeException("other")))
+        }
+    }
+
+    @Nested
+    inner class MapDeleteAccountError {
+
+        @Test
+        fun `maps all delete account error types to localized UiText`() {
+            assertEquals(
+                UiText.StringResource(R.string.account_status_error_network),
+                mapper.mapDeleteAccountError(AuthNetworkException())
+            )
+            assertEquals(
+                UiText.StringResource(R.string.account_status_error_too_many_requests),
+                mapper.mapDeleteAccountError(TooManyAuthAttemptsException())
+            )
+            assertEquals(
+                UiText.StringResource(R.string.account_status_error_account_disabled),
+                mapper.mapDeleteAccountError(AccountDisabledException())
+            )
+            assertEquals(
+                UiText.StringResource(R.string.account_status_delete_reauth_required),
+                mapper.mapDeleteAccountError(RecentLoginRequiredException())
+            )
+            assertEquals(
+                UiText.StringResource(R.string.account_status_delete_account_error),
+                mapper.mapDeleteAccountError(RuntimeException("Raw SDK"))
+            )
+        }
+    }
+
+    @Nested
+    inner class MapReauthenticateError {
+
+        @Test
+        fun `maps all reauthenticate error types to localized UiText`() {
+            assertEquals(
+                UiText.StringResource(R.string.account_status_reauth_error_invalid_credentials),
+                mapper.mapReauthenticateError(InvalidCredentialsException())
+            )
+            assertEquals(
+                UiText.StringResource(R.string.account_status_reauth_error_user_mismatch),
+                mapper.mapReauthenticateError(UserMismatchException())
+            )
+            assertEquals(
+                UiText.StringResource(R.string.account_status_error_network),
+                mapper.mapReauthenticateError(AuthNetworkException())
+            )
+            assertEquals(
+                UiText.StringResource(R.string.account_status_error_too_many_requests),
+                mapper.mapReauthenticateError(TooManyAuthAttemptsException())
+            )
+            assertEquals(
+                UiText.StringResource(R.string.account_status_error_account_disabled),
+                mapper.mapReauthenticateError(AccountDisabledException())
+            )
+            assertEquals(
+                UiText.StringResource(R.string.account_status_reauth_error_generic),
+                mapper.mapReauthenticateError(RuntimeException("Raw SDK"))
+            )
         }
     }
 }

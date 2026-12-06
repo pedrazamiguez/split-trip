@@ -28,5 +28,7 @@ data class GroupEntity(
     @ColumnInfo(defaultValue = "TRAVEL")
     val context: String = "TRAVEL",
     val budgetAmount: String? = null,
-    val budgetCycle: String? = null
+    val budgetCycle: String? = null,
+    @ColumnInfo(defaultValue = "")
+    val deletedMemberIds: List<String> = emptyList()
 )

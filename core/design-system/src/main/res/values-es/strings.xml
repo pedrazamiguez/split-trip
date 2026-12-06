@@ -89,6 +89,7 @@
 
     <!-- User Fallback -->
     <string name="user_pending_fallback">Miembro pendiente</string>
+    <string name="user_deleted_fallback">Usuario eliminado</string>
     <string name="balance_you">Tú</string>
     <string name="member_left_group_badge">Antiguo</string>
 

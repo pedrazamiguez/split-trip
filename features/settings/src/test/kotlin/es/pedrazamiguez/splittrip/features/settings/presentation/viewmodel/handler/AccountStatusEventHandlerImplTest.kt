@@ -604,44 +604,6 @@ class AccountStatusEventHandlerImplTest {
     }
 
     @Nested
-    @DisplayName("DeleteAccount")
-    inner class DeleteAccount {
-
-        @Test
-        fun `shows and dismisses delete dialog`() = runTest(testDispatcher) {
-            handler.handleDeleteAccountDialogVisibility(true)
-            assertTrue(stateFlow.value.showDeleteAccountDialog)
-
-            handler.handleDeleteAccountDialogVisibility(false)
-            assertFalse(stateFlow.value.showDeleteAccountDialog)
-        }
-
-        @Test
-        fun `confirming delete shows notification that it is out of scope`() = runTest(testDispatcher) {
-            handler.handleDeleteAccountDialogVisibility(true)
-
-            val emittedActions = mutableListOf<AccountStatusUiAction>()
-            val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                actionsFlow.collect { emittedActions.add(it) }
-            }
-
-            handler.handleConfirmDeleteAccount()
-            advanceUntilIdle()
-
-            assertFalse(stateFlow.value.showDeleteAccountDialog)
-            assertTrue(emittedActions.any { it is AccountStatusUiAction.ShowSuccess })
-            val action = emittedActions.first {
-                it is AccountStatusUiAction.ShowSuccess
-            } as AccountStatusUiAction.ShowSuccess
-            assertEquals(
-                R.string.account_status_delete_request_submitted,
-                (action.message as UiText.StringResource).resId
-            )
-            collectJob.cancel()
-        }
-    }
-
-    @Nested
     @DisplayName("SwitchToExistingAccount")
     inner class SwitchToExistingAccount {
 

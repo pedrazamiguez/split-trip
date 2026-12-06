@@ -21,5 +21,6 @@ data class Contribution(
     val contributionDate: LocalDateTime? = null,
     val createdAt: LocalDateTime? = null,
     val lastUpdatedAt: LocalDateTime? = null,
-    val syncStatus: SyncStatus = SyncStatus.SYNCED
+    val syncStatus: SyncStatus = SyncStatus.SYNCED,
+    val memberSharesSnapshot: Map<String, BigDecimal> = emptyMap()
 )

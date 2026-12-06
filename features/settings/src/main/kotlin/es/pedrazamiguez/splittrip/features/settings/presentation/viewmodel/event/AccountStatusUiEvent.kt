@@ -15,6 +15,10 @@ sealed interface AccountStatusUiEvent {
     data object ShowDeleteAccountDialog : AccountStatusUiEvent
     data object DismissDeleteAccountDialog : AccountStatusUiEvent
     data object ConfirmDeleteAccount : AccountStatusUiEvent
+    data object DismissReauthenticateSheet : AccountStatusUiEvent
+    data class ReauthPasswordChanged(val value: String) : AccountStatusUiEvent
+    data object SubmitReauthenticateWithPassword : AccountStatusUiEvent
+    data class ReauthenticateGoogle(val idToken: String) : AccountStatusUiEvent
     data object ShowSwitchAccountDialog : AccountStatusUiEvent
     data object DismissSwitchAccountDialog : AccountStatusUiEvent
     data object ConfirmSwitchAccount : AccountStatusUiEvent

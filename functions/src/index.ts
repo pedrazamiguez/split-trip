@@ -23,6 +23,7 @@ export { onContributionAdded } from "./triggers/onContributionAdded";
 export { onNudgeCreated } from "./triggers/onNudgeCreated";
 export { onSettlementUpdated } from "./triggers/onSettlementUpdated";
 export { onGroupDeletionRequested } from "./triggers/onGroupDeletionRequested";
+export { onUserDeleted } from "./triggers/onUserDeleted";
 export { expenseReminders } from "./triggers/scheduled/expenseReminders";
 export { syncExchangeRates } from "./triggers/scheduled/syncExchangeRates";
 export { onBillingBudgetAlert } from "./triggers/onBillingBudgetAlert";

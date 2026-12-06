@@ -6,9 +6,11 @@ import es.pedrazamiguez.splittrip.data.worker.GroupDeletionRetryScheduler
 import es.pedrazamiguez.splittrip.domain.datasource.cloud.CloudGroupDataSource
 import es.pedrazamiguez.splittrip.domain.datasource.cloud.CloudStorageDataSource
 import es.pedrazamiguez.splittrip.domain.datasource.local.LocalGroupDataSource
+import es.pedrazamiguez.splittrip.domain.datasource.local.LocalUserDataSource
 import es.pedrazamiguez.splittrip.domain.enums.GroupStatus
 import es.pedrazamiguez.splittrip.domain.enums.SyncStatus
 import es.pedrazamiguez.splittrip.domain.model.Group
+import es.pedrazamiguez.splittrip.domain.model.User
 import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
 import es.pedrazamiguez.splittrip.domain.service.GroupImageStorageService
 import io.mockk.Runs
@@ -49,6 +51,7 @@ class GroupRepositoryImplTest {
 
     private lateinit var cloudGroupDataSource: CloudGroupDataSource
     private lateinit var localGroupDataSource: LocalGroupDataSource
+    private lateinit var localUserDataSource: LocalUserDataSource
     private lateinit var authenticationService: AuthenticationService
     private lateinit var groupDeletionRetryScheduler: GroupDeletionRetryScheduler
     private lateinit var groupImageStorageService: GroupImageStorageService
@@ -74,6 +77,7 @@ class GroupRepositoryImplTest {
     fun setUp() {
         cloudGroupDataSource = mockk(relaxed = true)
         localGroupDataSource = mockk(relaxed = true)
+        localUserDataSource = mockk(relaxed = true)
         authenticationService = mockk(relaxed = true)
         groupDeletionRetryScheduler = mockk(relaxed = true)
         groupImageStorageService = mockk(relaxed = true)
@@ -95,7 +99,8 @@ class GroupRepositoryImplTest {
             cloudStorageDataSource = cloudStorageDataSource,
             performanceMonitor = performanceMonitor,
             ioDispatcher = testDispatcher,
-            syncTeardownCoordinator = syncTeardownCoordinator
+            syncTeardownCoordinator = syncTeardownCoordinator,
+            localUserDataSource = localUserDataSource
         )
     }
 
@@ -581,6 +586,7 @@ class GroupRepositoryImplTest {
                     cloudStorageDataSource = cloudStorageDataSource,
                     performanceMonitor = performanceMonitor,
                     syncTeardownCoordinator = realTeardownCoordinator,
+                    localUserDataSource = localUserDataSource,
                     ioDispatcher = testDispatcher
                 )
                 val localFlow = MutableSharedFlow<List<Group>>()
@@ -1244,6 +1250,7 @@ class GroupRepositoryImplTest {
                     cloudStorageDataSource = cloudStorageDataSource,
                     performanceMonitor = performanceMonitor,
                     syncTeardownCoordinator = realTeardownCoordinator,
+                    localUserDataSource = localUserDataSource,
                     ioDispatcher = testDispatcher
                 )
                 val archivedGroup = testGroup.copy(status = GroupStatus.ARCHIVED)
@@ -1532,5 +1539,46 @@ class GroupRepositoryImplTest {
             }
             coVerify(exactly = 1) { cloudGroupDataSource.hasPendingGroups(pendingUserId) }
         }
+    }
+
+    @Nested
+    inner class AnonymizeDeletedMembers {
+
+        @Test
+        fun `reconciling remote group with deletedMemberIds upserts zero-PII User placeholder`() =
+            runTest(testDispatcher) {
+                val remoteGroup = testGroup.copy(deletedMemberIds = listOf("deleted-uid-1", "deleted-uid-2"))
+                every { localGroupDataSource.getGroupsFlow() } returns flowOf(listOf(remoteGroup))
+                every { cloudGroupDataSource.getAllGroupsFlow() } returns flowOf(listOf(remoteGroup))
+                coEvery { localGroupDataSource.getPendingSyncGroupIds() } returns emptyList()
+
+                repository.getAllGroupsFlow().first()
+                advanceUntilIdle()
+
+                coVerify(exactly = 1) {
+                    localUserDataSource.saveUsers(
+                        listOf(
+                            User(
+                                userId = "deleted-uid-1",
+                                email = "",
+                                displayName = null,
+                                profileImagePath = null,
+                                bio = null,
+                                isPending = false,
+                                isDeleted = true
+                            ),
+                            User(
+                                userId = "deleted-uid-2",
+                                email = "",
+                                displayName = null,
+                                profileImagePath = null,
+                                bio = null,
+                                isPending = false,
+                                isDeleted = true
+                            )
+                        )
+                    )
+                }
+            }
     }
 }

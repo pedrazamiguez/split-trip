@@ -27,7 +27,8 @@ data class ContributionDocument(
     @get:PropertyName("isDeleted") @set:PropertyName("isDeleted")
     var isDeleted: Boolean = false,
     val deletedAt: Timestamp? = null,
-    val expireAt: Timestamp? = null
+    val expireAt: Timestamp? = null,
+    val memberSharesSnapshot: Map<String, String> = emptyMap()
 ) {
     companion object {
         const val COLLECTION_PATH = "contributions"

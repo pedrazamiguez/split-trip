@@ -222,4 +222,62 @@ class DisplayNameResolverTest {
             assertEquals("user-123", result)
         }
     }
+
+    @Nested
+    inner class DeletedUserFallback {
+
+        @Test
+        fun `returns deletedLabel when isDeleted is true and deletedLabel is provided`() {
+            val result = DisplayNameResolver.resolve(
+                userId = "user-deleted",
+                currentUserId = "user-1",
+                youLabel = "You",
+                displayName = "Old Name",
+                email = "old@example.com",
+                isDeleted = true,
+                deletedLabel = "Deleted user"
+            )
+
+            assertEquals("Deleted user", result)
+        }
+
+        @Test
+        fun `prefers youLabel over deletedLabel when userId matches currentUserId`() {
+            val result = DisplayNameResolver.resolve(
+                userId = "user-1",
+                currentUserId = "user-1",
+                youLabel = "You",
+                displayName = null,
+                isDeleted = true,
+                deletedLabel = "Deleted user"
+            )
+
+            assertEquals("You", result)
+        }
+
+        @Test
+        fun `falls back to userId when isDeleted is true and deletedLabel is null or blank`() {
+            val resultNull = DisplayNameResolver.resolve(
+                userId = "user-deleted",
+                currentUserId = "user-1",
+                youLabel = "You",
+                displayName = null,
+                email = "",
+                isDeleted = true,
+                deletedLabel = null
+            )
+            val resultBlank = DisplayNameResolver.resolve(
+                userId = "user-deleted",
+                currentUserId = "user-1",
+                youLabel = "You",
+                displayName = null,
+                email = "",
+                isDeleted = true,
+                deletedLabel = "   "
+            )
+
+            assertEquals("user-deleted", resultNull)
+            assertEquals("user-deleted", resultBlank)
+        }
+    }
 }

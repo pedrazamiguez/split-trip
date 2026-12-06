@@ -23,7 +23,8 @@ fun Group.toDocument(groupId: String, userId: String) = GroupDocument(
     lastArchiveEventId = lastArchiveEventId,
     context = context.name,
     budgetAmount = budgetAmount?.toPlainString(),
-    budgetCycle = budgetCycle.name
+    budgetCycle = budgetCycle.name,
+    deletedMemberIds = deletedMemberIds
 )
 
 fun GroupDocument.toDomain(): Group? {
@@ -44,7 +45,8 @@ fun GroupDocument.toDomain(): Group? {
         lastArchiveEventId = lastArchiveEventId,
         context = GroupContext.fromStringOrDefault(context),
         budgetAmount = budgetAmount?.toBigDecimalOrNull(),
-        budgetCycle = BudgetCycle.fromStringOrDefault(budgetCycle)
+        budgetCycle = BudgetCycle.fromStringOrDefault(budgetCycle),
+        deletedMemberIds = deletedMemberIds
     )
 }
 
