@@ -189,6 +189,9 @@ All components are `@Composable` functions following Material 3 design. They acc
 | `ScreenUiProvider` | `screen/ScreenUiProvider.kt` | Allows tab screens to declare their own TopAppBar title/actions and FAB without owning a Scaffold. **Implement in:** Each tab feature's DI setup. |
 | `IntentProvider` | `provider/IntentProvider.kt` | Abstraction for creating Android intents (e.g., share, email). Keeps features free of direct `Intent` references. |
 | `SharedViewModel` | `viewmodel/SharedViewModel.kt` | Shared ViewModel for cross-feature data passing within the Activity scope. Injected in Feature composables using `viewModelStoreOwner = LocalContext.current as ViewModelStoreOwner`. |
+| `GoogleSignInCredentialHelper` | `auth/GoogleSignInCredentialHelper.kt` | Shared Credential Manager helper (`resolveWebClientId`, `acquireGoogleIdToken`) for Google Sign-In and account linking/reauth, centralizing diagnostic exception reporting and cancellation classification. |
+| `GoogleSignInCredentialResult` | `auth/GoogleSignInCredentialResult.kt` | Sealed result (`Success`, `UserCancelled`, `Failure`) returned by `GoogleSignInCredentialHelper.acquireGoogleIdToken`. |
+| `GoogleCredentialCancellationClassifier` | `auth/GoogleCredentialCancellationClassifier.kt` | Distinguishes genuine user dismissals of the Credential Manager sheet from Play Services / platform aborts (e.g., `[16] Account reauth failed.`) so failures are surfaced and recorded. |
 
 ### B.3 Top Bar
 
