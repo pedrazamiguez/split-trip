@@ -18,7 +18,8 @@ class FakeNavigationProvider(
     override val order: Int,
     override val requiresSelectedGroup: Boolean = false,
     private val label: String = route,
-    private val subRoutes: List<String> = emptyList()
+    private val subRoutes: List<String> = emptyList(),
+    private val content: (@Composable () -> Unit)? = null
 ) : NavigationProvider {
 
     @Composable
@@ -31,7 +32,11 @@ class FakeNavigationProvider(
 
     override fun buildGraph(builder: NavGraphBuilder) {
         builder.composable(route) {
-            Text("Content: $label")
+            if (content != null) {
+                content.invoke()
+            } else {
+                Text("Content: $label")
+            }
         }
         for (subRoute in subRoutes) {
             builder.composable(subRoute) {

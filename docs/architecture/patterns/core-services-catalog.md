@@ -128,7 +128,7 @@ All components are `@Composable` functions following Material 3 design. They acc
 
 | Component | File | Purpose |
 |---|---|---|
-| `HorizonModalBottomSheet` | `sheet/HorizonModalBottomSheet.kt` | Standardized Material 3 `ModalBottomSheet` wrapper with `dragHandle = null`, `surface` container color, bottom-only `WindowInsets.safeDrawing` insets, and `rememberHorizonBottomSheetState` (no `PartiallyExpanded` anchor). **Use instead of:** raw `ModalBottomSheet`. |
+| `HorizonModalBottomSheet` | `sheet/HorizonModalBottomSheet.kt` | Standardized Material 3 `ModalBottomSheet` wrapper with `dragHandle = null`, `surface` container color, bottom-only `WindowInsets.safeDrawing` insets, `rememberHorizonBottomSheetState` (no `PartiallyExpanded` anchor), and synchronized status/navigation bar icon contrast via `LocalDarkTheme` and `LocalStatusBarAppearanceController`. **Use instead of:** raw `ModalBottomSheet`. |
 | `rememberHorizonBottomSheetState` | `sheet/HorizonModalBottomSheet.kt` | State helper returning `SheetState` with `initialValue = SheetValue.Hidden` and `enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)`. |
 | `DestructiveConfirmationDialog` | `dialog/DestructiveConfirmationDialog.kt` | Confirmation dialog with a destructive (red) action button. **Use for:** Delete confirmations (Delete Group, Delete Expense). |
 | `ActionBottomSheet` | `sheet/ActionBottomSheet.kt` | Bottom sheet displaying a list of `SheetAction` items with icons. **Use for:** Contextual action menus (long-press on expense, group options). |
@@ -175,7 +175,7 @@ All components are `@Composable` functions following Material 3 design. They acc
 | `LocalBottomPadding` | `navigation/LocalBottomPadding.kt` | Dynamic bottom padding value to account for floating bottom nav bar. **Must be applied** by all tab screens to prevent content from being hidden. |
 | `LocalTopPadding` | `navigation/LocalTopPadding.kt` | Dynamic top padding value for screens inside a floating or translucent top bar layout to allow scroll-under while keeping initial content offset. |
 | `LocalHazeState` | `foundation/LocalHazeState.kt` | Ambient `HazeState` for coordinating top app bars, navigation bars, and overlays with `Modifier.hazeSource`. |
-| `LocalStatusBarAppearanceController` | `foundation/StatusBarAppearanceController.kt` | Ambient `StatusBarAppearanceController` coordinating status bar icon contrast with active dark top-of-screen surfaces (e.g. `DynamicTopAppBar`). |
+| `LocalStatusBarAppearanceController` | `foundation/StatusBarAppearanceController.kt` | Ambient `StatusBarAppearanceController` coordinating status bar icon contrast with active dark top-of-screen surfaces (e.g. `DynamicTopAppBar`) across both `MainActivity` and `HorizonModalBottomSheet` dialog windows. |
 | `LocalTopPillController` | `notification/TopPillNotification.kt` | Global top-pill notification controller that survives navigation. Consumed in Feature layer. |
 | `LocalSharedTransitionScope` | `transition/SharedElements.kt` | Shared-element transition scope for container-transform animations. |
 | `LocalAnimatedVisibilityScope` | `transition/SharedElements.kt` | Animated visibility scope for shared-element transitions. |
