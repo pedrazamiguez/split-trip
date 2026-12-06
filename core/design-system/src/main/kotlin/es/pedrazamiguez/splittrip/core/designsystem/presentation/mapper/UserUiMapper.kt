@@ -52,13 +52,16 @@ class UserUiMapper(
             )
             else -> ""
         }
+        val isDeletedUser = user?.isDeleted == true
         return DisplayNameResolver.resolve(
             userId = fallbackUserId,
             currentUserId = if (effectiveYouLabel.isNotBlank()) currentUserId else null,
             youLabel = effectiveYouLabel,
             displayName = user?.displayName,
             email = user?.email.orEmpty(),
-            pendingLabel = resourceProvider.getString(R.string.user_pending_fallback)
+            pendingLabel = resourceProvider.getString(R.string.user_pending_fallback),
+            isDeleted = isDeletedUser,
+            deletedLabel = if (isDeletedUser) resourceProvider.getString(R.string.user_deleted_fallback) else null
         )
     }
 

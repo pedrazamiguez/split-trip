@@ -32,10 +32,13 @@ object DisplayNameResolver {
         youLabel: String,
         displayName: String?,
         email: String = "",
-        pendingLabel: String? = null
+        pendingLabel: String? = null,
+        isDeleted: Boolean = false,
+        deletedLabel: String? = null
     ): String {
         if (userId == null) return ""
         if (userId == currentUserId) return youLabel
+        if (isDeleted && !deletedLabel.isNullOrBlank()) return deletedLabel
 
         val resolvedName = displayName?.takeIf { it.isNotBlank() }
             ?: email.takeIf { it.isNotBlank() }

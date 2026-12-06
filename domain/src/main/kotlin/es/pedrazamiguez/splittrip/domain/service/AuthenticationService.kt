@@ -36,6 +36,12 @@ interface AuthenticationService {
 
     suspend fun unlinkProvider(providerType: AuthProviderType): Result<Unit>
 
+    suspend fun deleteAccount(): Result<Unit>
+
+    suspend fun reauthenticateWithEmailPassword(email: String, password: String): Result<Unit>
+
+    suspend fun reauthenticateWithGoogle(idToken: String): Result<Unit>
+
     suspend fun getLinkedProviders(): Result<List<AuthProviderType>>
 
     fun getCurrentUserCreationTimestamp(): Long?

@@ -19,5 +19,7 @@ data class UserEntity(
     val timezone: String? = null,
     val preferredReminderTime: String? = null,
     @ColumnInfo(defaultValue = "FREE")
-    val tier: String = "FREE"
+    val tier: String = "FREE",
+    @ColumnInfo(defaultValue = "0")
+    val isDeleted: Boolean = false
 )

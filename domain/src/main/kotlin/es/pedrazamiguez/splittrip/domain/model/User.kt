@@ -16,7 +16,8 @@ data class User(
     val isPending: Boolean = false,
     val timezone: String? = null,
     val preferredReminderTime: String? = null,
-    val tier: SubscriptionTier = SubscriptionTier.FREE
+    val tier: SubscriptionTier = SubscriptionTier.FREE,
+    val isDeleted: Boolean = false
 ) {
     val isPro: Boolean get() = tier == SubscriptionTier.PRO
 

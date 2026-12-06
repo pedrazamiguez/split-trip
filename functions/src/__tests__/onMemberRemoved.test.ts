@@ -128,4 +128,20 @@ describe("onMemberRemoved trigger", () => {
     expect(getRecipientTokensMock).not.toHaveBeenCalled();
     expect(sendDataMessageMock).not.toHaveBeenCalled();
   });
+
+  it("suppresses notification when groupData.deletedMemberIds includes removedUserId", async () => {
+    getGroupDataMock.mockResolvedValue({
+      groupId: "group1",
+      name: "Trip",
+      currency: "EUR",
+      memberIds: ["user2"],
+      deletedMemberIds: ["user1"],
+    });
+
+    await invokeTrigger({ userId: "user1" }, "group1", "user1");
+
+    expect(deletePendingUserIfOrphanedMock).not.toHaveBeenCalled();
+    expect(getRecipientTokensMock).not.toHaveBeenCalled();
+    expect(sendDataMessageMock).not.toHaveBeenCalled();
+  });
 });

@@ -58,6 +58,7 @@ class AccountStatusScreenTest {
                         )
                     ),
                     onLinkGoogleClick = {},
+                    onReauthenticateGoogleClick = {},
                     onEvent = {}
                 )
             }
@@ -89,6 +90,7 @@ class AccountStatusScreenTest {
                         linkedProviders = persistentListOf(AuthProviderType.EMAIL_PASSWORD)
                     ),
                     onLinkGoogleClick = { googleLinkClicked = true },
+                    onReauthenticateGoogleClick = {},
                     onEvent = {}
                 )
             }
@@ -121,6 +123,7 @@ class AccountStatusScreenTest {
                         linkedProviders = persistentListOf()
                     ),
                     onLinkGoogleClick = {},
+                    onReauthenticateGoogleClick = {},
                     onEvent = { emittedEvents.add(it) }
                 )
             }
@@ -152,6 +155,7 @@ class AccountStatusScreenTest {
                         linkedProviders = persistentListOf(AuthProviderType.EMAIL_PASSWORD)
                     ),
                     onLinkGoogleClick = {},
+                    onReauthenticateGoogleClick = {},
                     onEvent = {}
                 )
             }
@@ -186,6 +190,7 @@ class AccountStatusScreenTest {
                         showLinkEmailCollisionAction = true
                     ),
                     onLinkGoogleClick = {},
+                    onReauthenticateGoogleClick = {},
                     onEvent = { emittedEvents.add(it) }
                 )
             }
@@ -223,6 +228,7 @@ class AccountStatusScreenTest {
                         linkedProviders = persistentListOf(AuthProviderType.EMAIL_PASSWORD)
                     ),
                     onLinkGoogleClick = {},
+                    onReauthenticateGoogleClick = {},
                     onEvent = { emittedEvents.add(it) }
                 )
             }
@@ -234,5 +240,54 @@ class AccountStatusScreenTest {
         composeRule.waitForIdle()
 
         assertEquals(listOf(AccountStatusUiEvent.ShowDeleteAccountDialog), emittedEvents)
+    }
+
+    @Test
+    fun reauthenticateBottomSheet_rendersEmailAndGoogleOptions_andEmitsEvents() {
+        val sheetTitle = context.getString(R.string.account_status_reauth_sheet_title)
+        val confirmButton = context.getString(R.string.account_status_reauth_sheet_confirm)
+        val googleButton = context.getString(R.string.account_status_reauth_sheet_google_button)
+        val cancelButton = context.getString(R.string.account_status_reauth_sheet_cancel)
+        val emittedEvents = mutableListOf<AccountStatusUiEvent>()
+        var googleReauthClicked = false
+
+        composeRule.setContent {
+            SplitTripTheme {
+                AccountStatusScreen(
+                    uiState = AccountStatusUiState(
+                        isLoading = false,
+                        email = "user@example.com",
+                        isAnonymous = false,
+                        linkedProviders = persistentListOf(
+                            AuthProviderType.EMAIL_PASSWORD,
+                            AuthProviderType.GOOGLE
+                        ),
+                        showReauthenticateSheet = true
+                    ),
+                    onLinkGoogleClick = {},
+                    onReauthenticateGoogleClick = { googleReauthClicked = true },
+                    onEvent = { emittedEvents.add(it) }
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(sheetTitle).assertIsDisplayed()
+        composeRule.onNodeWithText(confirmButton).performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(googleButton).performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(cancelButton).performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        assertTrue(googleReauthClicked)
+        assertEquals(
+            listOf(
+                AccountStatusUiEvent.SubmitReauthenticateWithPassword,
+                AccountStatusUiEvent.DismissReauthenticateSheet
+            ),
+            emittedEvents
+        )
     }
 }

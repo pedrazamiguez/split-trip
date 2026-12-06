@@ -22,7 +22,8 @@ fun Contribution.toDocument(contributionId: String, groupId: String, userId: Str
         createdBy = this.createdBy.ifBlank { userId },
         contributionDate = contributionDate?.toTimestampUtc(),
         createdAt = (createdAt ?: LocalDateTime.now()).toTimestampUtc(),
-        lastUpdatedAt = (lastUpdatedAt ?: LocalDateTime.now()).toTimestampUtc()
+        lastUpdatedAt = (lastUpdatedAt ?: LocalDateTime.now()).toTimestampUtc(),
+        memberSharesSnapshot = memberSharesSnapshot.mapValues { (_, value) -> value.toPlainString() }
     )
 
 fun ContributionDocument.toDomain() = Contribution(
@@ -40,7 +41,10 @@ fun ContributionDocument.toDomain() = Contribution(
     exchangeRate = exchangeRate?.let { runCatching { BigDecimal(it) }.getOrNull() },
     contributionDate = contributionDate?.toLocalDateTimeUtc(),
     createdAt = createdAt.toLocalDateTimeUtc(),
-    lastUpdatedAt = lastUpdatedAt.toLocalDateTimeUtc()
+    lastUpdatedAt = lastUpdatedAt.toLocalDateTimeUtc(),
+    memberSharesSnapshot = memberSharesSnapshot.mapNotNull { (userId, weight) ->
+        weight.toBigDecimalOrNull()?.let { userId to it }
+    }.toMap()
 )
 
 /**

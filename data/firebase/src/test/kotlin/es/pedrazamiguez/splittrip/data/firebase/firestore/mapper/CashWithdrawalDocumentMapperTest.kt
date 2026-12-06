@@ -226,6 +226,18 @@ class CashWithdrawalDocumentMapperTest {
             assertNull(document.notes)
             assertNull(document.receiptLocalUri)
         }
+
+        @Test
+        fun `maps memberSharesSnapshot BigDecimal values to Strings`() {
+            val snapshot = mapOf(
+                "user-1" to BigDecimal("1"),
+                "user-2" to BigDecimal("1")
+            )
+            val document = fullWithdrawal.copy(memberSharesSnapshot = snapshot)
+                .toDocument(testWithdrawalId, testGroupId, testUserId)
+
+            assertEquals(mapOf("user-1" to "1", "user-2" to "1"), document.memberSharesSnapshot)
+        }
     }
 
     @Nested
@@ -413,6 +425,27 @@ class CashWithdrawalDocumentMapperTest {
             val withdrawal = documentNoAddOns.toDomain()
 
             assertEquals(0, withdrawal.addOns.size)
+        }
+
+        @Test
+        fun `maps memberSharesSnapshot String values to BigDecimal ignoring invalid entries`() {
+            val doc = fullDocument.copy(
+                memberSharesSnapshot = mapOf(
+                    "user-1" to "0.75",
+                    "user-2" to "0.25",
+                    "user-bad" to "nan"
+                )
+            )
+
+            val withdrawal = doc.toDomain()
+
+            assertEquals(
+                mapOf(
+                    "user-1" to BigDecimal("0.75"),
+                    "user-2" to BigDecimal("0.25")
+                ),
+                withdrawal.memberSharesSnapshot
+            )
         }
     }
 

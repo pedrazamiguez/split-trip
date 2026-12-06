@@ -22,7 +22,8 @@ data class GroupDocument(
     val lastArchiveEventId: String? = null,
     val context: String = "TRAVEL",
     val budgetAmount: String? = null,
-    val budgetCycle: String? = null
+    val budgetCycle: String? = null,
+    val deletedMemberIds: List<String> = emptyList()
 ) {
     companion object {
         const val COLLECTION_PATH = "groups"

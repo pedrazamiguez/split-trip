@@ -74,6 +74,7 @@
     <string name="self_identification_possessive_pronoun_feminine">tuya</string>
     <string name="self_identification_possessive_pronoun_masculine">tuyo</string>
     <string name="user_pending_fallback">Miembro pendiente</string>
+    <string name="user_deleted_fallback">Uçuario eliminao</string>
     <string name="balance_you">Tú</string>
     <string name="member_left_group_badge">Antiguo</string>
     <string name="sync_status_pending">Aún no çincroniçao con er çerbidôh</string>

@@ -25,6 +25,12 @@ data class AccountStatusUiState(
     val showLinkEmailCollisionAction: Boolean = false,
     val guestCollisionError: UiText? = null,
     val showDeleteAccountDialog: Boolean = false,
+    val isDeletingAccount: Boolean = false,
+    val showReauthenticateSheet: Boolean = false,
+    val reauthPasswordInput: String = "",
+    val reauthPasswordError: UiText? = null,
+    val reauthGeneralError: UiText? = null,
+    val isReauthenticating: Boolean = false,
     val showSwitchAccountDialog: Boolean = false,
     val isAnonymous: Boolean = false
 )

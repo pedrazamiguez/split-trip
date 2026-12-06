@@ -31,7 +31,6 @@ import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.Accou
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.action.AccountStatusUiAction
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.event.AccountStatusUiEvent
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import timber.log.Timber
@@ -50,6 +49,7 @@ fun AccountStatusFeature(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val webClientId = remember(activity) { getWebClientId(activity) }
     val googleLinkingFailedMsg = stringResource(id = R.string.account_status_link_google_error)
+    val googleReauthFailedMsg = stringResource(id = R.string.account_status_reauth_google_error)
 
     LaunchedEffect(webClientId) {
         if (webClientId.isNullOrBlank()) {
@@ -60,7 +60,7 @@ fun AccountStatusFeature(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.actions.collectLatest { action ->
+        viewModel.actions.collect { action ->
             when (action) {
                 is AccountStatusUiAction.ShowError -> {
                     pillController.showPill(
@@ -90,35 +90,27 @@ fun AccountStatusFeature(
         AccountStatusScreen(
             uiState = uiState,
             onLinkGoogleClick = {
-                if (activity == null) {
-                    Timber.w("Activity is null during Google account linking")
-                    return@AccountStatusScreen
-                }
-                if (webClientId.isNullOrBlank()) {
-                    val error = IllegalStateException(
-                        "Google account linking webClientId (default_web_client_id) is missing or blank"
-                    )
-                    Timber.e(error, "Google account linking clicked but webClientId is unavailable")
-                    recordDiagnosticException(
-                        throwable = error,
-                        customKeys = mapOf(
-                            "auth_provider" to "google",
-                            "credential_stage" to "web_client_id_resolution"
-                        )
-                    )
-                    pillController.showPill(
-                        message = googleLinkingFailedMsg,
-                        style = TopPillStyle.ERROR
-                    )
-                    return@AccountStatusScreen
-                }
-                linkGoogleAccount(
+                requestGoogleIdToken(
                     coroutineScope = coroutineScope,
                     activity = activity,
                     webClientId = webClientId,
-                    viewModel = viewModel,
+                    credentialStage = "link_google_credential",
+                    failureMessage = googleLinkingFailedMsg,
                     pillController = pillController,
-                    googleLinkingFailedMsg = googleLinkingFailedMsg
+                    onTokenReceived = { idToken -> viewModel.onEvent(AccountStatusUiEvent.LinkGoogle(idToken)) }
+                )
+            },
+            onReauthenticateGoogleClick = {
+                requestGoogleIdToken(
+                    coroutineScope = coroutineScope,
+                    activity = activity,
+                    webClientId = webClientId,
+                    credentialStage = "reauth_google_credential",
+                    failureMessage = googleReauthFailedMsg,
+                    pillController = pillController,
+                    onTokenReceived = { idToken ->
+                        viewModel.onEvent(AccountStatusUiEvent.ReauthenticateGoogle(idToken))
+                    }
                 )
             },
             onEvent = viewModel::onEvent
@@ -158,48 +150,65 @@ private fun getWebClientId(activity: Activity?): String? {
     return if (resId != 0) activity.getString(resId) else null
 }
 
-private fun linkGoogleAccount(
+@Suppress("LongParameterList")
+private fun requestGoogleIdToken(
     coroutineScope: CoroutineScope,
-    activity: Activity,
-    webClientId: String,
-    viewModel: AccountStatusViewModel,
+    activity: Activity?,
+    webClientId: String?,
+    credentialStage: String,
+    failureMessage: String,
     pillController: TopPillController,
-    googleLinkingFailedMsg: String
+    onTokenReceived: (String) -> Unit
 ) {
+    if (activity == null) {
+        Timber.w("Activity is null during Google credential request ($credentialStage)")
+        return
+    }
+    if (webClientId.isNullOrBlank()) {
+        val error = IllegalStateException(
+            "Google webClientId (default_web_client_id) is missing or blank ($credentialStage)"
+        )
+        Timber.e(error, "Google credential request clicked but webClientId is unavailable")
+        reportGoogleCredentialFailure(error, "web_client_id_resolution", failureMessage, pillController)
+        return
+    }
     coroutineScope.launch {
         try {
             val idToken = getGoogleIdToken(activity, webClientId)
-            viewModel.onEvent(AccountStatusUiEvent.LinkGoogle(idToken))
+            onTokenReceived(idToken)
         } catch (e: GetCredentialCancellationException) {
-            Timber.w(e, "Google account linking cancelled or aborted: type=${e.type}, message=${e.message}")
+            Timber.w(e, "Google credential request cancelled ($credentialStage): type=${e.type}, message=${e.message}")
         } catch (e: NoCredentialException) {
-            Timber.w(e, "No Google accounts available for linking on this device: message=${e.message}")
-            recordDiagnosticException(
-                throwable = e,
-                customKeys = mapOf(
-                    "auth_provider" to "google",
-                    "credential_stage" to "link_google_credential"
-                )
-            )
-            pillController.showPill(
-                message = googleLinkingFailedMsg,
-                style = TopPillStyle.ERROR
-            )
+            Timber.w(e, "No Google accounts available ($credentialStage): message=${e.message}")
+            reportGoogleCredentialFailure(e, credentialStage, failureMessage, pillController)
         } catch (e: Exception) {
-            Timber.e(e, "Google account linking failed: type=${e.javaClass.simpleName}, message=${e.message}")
-            recordDiagnosticException(
-                throwable = e,
-                customKeys = mapOf(
-                    "auth_provider" to "google",
-                    "credential_stage" to "link_google_credential"
-                )
+            Timber.e(
+                e,
+                "Google credential request failed ($credentialStage): " +
+                    "type=${e.javaClass.simpleName}, message=${e.message}"
             )
-            pillController.showPill(
-                message = googleLinkingFailedMsg,
-                style = TopPillStyle.ERROR
-            )
+            reportGoogleCredentialFailure(e, credentialStage, failureMessage, pillController)
         }
     }
+}
+
+private fun reportGoogleCredentialFailure(
+    throwable: Throwable,
+    credentialStage: String,
+    failureMessage: String,
+    pillController: TopPillController
+) {
+    recordDiagnosticException(
+        throwable = throwable,
+        customKeys = mapOf(
+            "auth_provider" to "google",
+            "credential_stage" to credentialStage
+        )
+    )
+    pillController.showPill(
+        message = failureMessage,
+        style = TopPillStyle.ERROR
+    )
 }
 
 private suspend fun getGoogleIdToken(activity: Activity, webClientId: String): String {

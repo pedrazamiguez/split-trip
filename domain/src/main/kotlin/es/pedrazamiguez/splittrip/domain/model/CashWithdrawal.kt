@@ -50,5 +50,6 @@ data class CashWithdrawal(
     val createdAt: LocalDateTime? = null,
     val lastUpdatedAt: LocalDateTime? = null,
     val syncStatus: SyncStatus = SyncStatus.SYNCED,
-    val reason: CashWithdrawalReason = CashWithdrawalReason.ATM
+    val reason: CashWithdrawalReason = CashWithdrawalReason.ATM,
+    val memberSharesSnapshot: Map<String, BigDecimal> = emptyMap()
 )

@@ -47,7 +47,10 @@ internal fun AccountStatusProviders(
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.Default)
             ) {
                 val isEmailLinked = uiState.linkedProviders.contains(AuthProviderType.EMAIL_PASSWORD)
-                val isActionLoading = uiState.isLinking || uiState.isSigningOut
+                val isActionLoading = uiState.isLinking ||
+                    uiState.isSigningOut ||
+                    uiState.isDeletingAccount ||
+                    uiState.isReauthenticating
                 AccountProviderRow(
                     name = stringResource(R.string.account_status_provider_email_password),
                     icon = TablerIcons.Outline.Mail,

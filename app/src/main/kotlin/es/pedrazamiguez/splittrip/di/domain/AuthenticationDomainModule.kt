@@ -8,13 +8,17 @@ import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
 import es.pedrazamiguez.splittrip.domain.service.EmailValidationService
 import es.pedrazamiguez.splittrip.domain.service.LocalDatabaseCleanerService
 import es.pedrazamiguez.splittrip.domain.service.PasswordValidationService
+import es.pedrazamiguez.splittrip.domain.service.ProfileImageStorageService
 import es.pedrazamiguez.splittrip.domain.service.SyncTeardownService
 import es.pedrazamiguez.splittrip.domain.service.impl.PasswordValidationServiceImpl
+import es.pedrazamiguez.splittrip.domain.usecase.auth.DeleteAccountUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.GetLinkedProvidersUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.HandleSessionExpiredUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.IsUserAnonymousUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.LinkEmailPasswordUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.LinkGoogleAccountUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.auth.ReauthenticateWithEmailPasswordUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.auth.ReauthenticateWithGoogleUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.SendPasswordResetEmailUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.SignInAnonymouslyUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.SignInWithEmailUseCase
@@ -22,11 +26,14 @@ import es.pedrazamiguez.splittrip.domain.usecase.auth.SignInWithGoogleUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.SignOutUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.SignUpWithEmailUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.UnlinkProviderUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.auth.impl.DeleteAccountUseCaseImpl
 import es.pedrazamiguez.splittrip.domain.usecase.auth.impl.GetLinkedProvidersUseCaseImpl
 import es.pedrazamiguez.splittrip.domain.usecase.auth.impl.HandleSessionExpiredUseCaseImpl
 import es.pedrazamiguez.splittrip.domain.usecase.auth.impl.IsUserAnonymousUseCaseImpl
 import es.pedrazamiguez.splittrip.domain.usecase.auth.impl.LinkEmailPasswordUseCaseImpl
 import es.pedrazamiguez.splittrip.domain.usecase.auth.impl.LinkGoogleAccountUseCaseImpl
+import es.pedrazamiguez.splittrip.domain.usecase.auth.impl.ReauthenticateWithEmailPasswordUseCaseImpl
+import es.pedrazamiguez.splittrip.domain.usecase.auth.impl.ReauthenticateWithGoogleUseCaseImpl
 import es.pedrazamiguez.splittrip.domain.usecase.auth.impl.SendPasswordResetEmailUseCaseImpl
 import es.pedrazamiguez.splittrip.domain.usecase.auth.impl.SignInAnonymouslyUseCaseImpl
 import es.pedrazamiguez.splittrip.domain.usecase.auth.impl.SignInWithEmailUseCaseImpl
@@ -163,6 +170,43 @@ val authenticationDomainModule = module {
         createLoggingProxy<PasswordValidationService>(
             PasswordValidationServiceImpl(),
             LogTag.SERVICE
+        )
+    }
+    factory<DeleteAccountUseCase> {
+        val unregisterDeviceTokenUseCase = get<UnregisterDeviceTokenUseCase>()
+        val localDatabaseCleanerService = get<LocalDatabaseCleanerService>()
+        val authenticationService = get<AuthenticationService>()
+        val userPreferenceRepository = get<UserPreferenceRepository>()
+        val syncTeardownService = get<SyncTeardownService>()
+        val profileImageStorageService = get<ProfileImageStorageService>()
+        createLoggingProxy<DeleteAccountUseCase>(
+            DeleteAccountUseCaseImpl(
+                unregisterDeviceTokenUseCase = unregisterDeviceTokenUseCase,
+                localDatabaseCleaner = localDatabaseCleanerService,
+                authenticationService = authenticationService,
+                userPreferenceRepository = userPreferenceRepository,
+                syncTeardownService = syncTeardownService,
+                profileImageStorageService = profileImageStorageService
+            ),
+            LogTag.USE_CASE
+        )
+    }
+    factory<ReauthenticateWithEmailPasswordUseCase> {
+        val authenticationService = get<AuthenticationService>()
+        createLoggingProxy<ReauthenticateWithEmailPasswordUseCase>(
+            ReauthenticateWithEmailPasswordUseCaseImpl(
+                authenticationService = authenticationService
+            ),
+            LogTag.USE_CASE
+        )
+    }
+    factory<ReauthenticateWithGoogleUseCase> {
+        val authenticationService = get<AuthenticationService>()
+        createLoggingProxy<ReauthenticateWithGoogleUseCase>(
+            ReauthenticateWithGoogleUseCaseImpl(
+                authenticationService = authenticationService
+            ),
+            LogTag.USE_CASE
         )
     }
 }

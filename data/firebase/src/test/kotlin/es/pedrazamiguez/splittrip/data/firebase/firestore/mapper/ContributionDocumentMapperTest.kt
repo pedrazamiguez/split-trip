@@ -205,6 +205,18 @@ class ContributionDocumentMapperTest {
             assertEquals("1.25", document.exchangeRate)
             assertEquals(testFirebaseTimestamp, document.contributionDate)
         }
+
+        @Test
+        fun `maps memberSharesSnapshot BigDecimal values to Strings`() {
+            val snapshot = mapOf(
+                "user-1" to BigDecimal("0.60"),
+                "user-2" to BigDecimal("0.40")
+            )
+            val document = fullContribution.copy(memberSharesSnapshot = snapshot)
+                .toDocument(testContributionId, testGroupId, testActorId)
+
+            assertEquals(mapOf("user-1" to "0.60", "user-2" to "0.40"), document.memberSharesSnapshot)
+        }
     }
 
     @Nested
@@ -345,6 +357,27 @@ class ContributionDocumentMapperTest {
             val doc = fullDocument.copy(contributionDate = null)
             val domain = doc.toDomain()
             assertNull(domain.contributionDate)
+        }
+
+        @Test
+        fun `maps memberSharesSnapshot String values to BigDecimal ignoring invalid entries`() {
+            val doc = fullDocument.copy(
+                memberSharesSnapshot = mapOf(
+                    "user-1" to "0.60",
+                    "user-2" to "0.40",
+                    "user-invalid" to "not-a-number"
+                )
+            )
+
+            val domain = doc.toDomain()
+
+            assertEquals(
+                mapOf(
+                    "user-1" to BigDecimal("0.60"),
+                    "user-2" to BigDecimal("0.40")
+                ),
+                domain.memberSharesSnapshot
+            )
         }
     }
 }

@@ -8,6 +8,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.R
 import es.pedrazamiguez.splittrip.domain.model.User
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import java.util.Locale
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -91,6 +92,27 @@ class UserUiMapperTest {
                 youLabel = "You"
             )
             assertEquals("You", result)
+        }
+
+        @Test
+        fun `returns localized deleted fallback when user isDeleted is true`() {
+            every { resourceProvider.getString(R.string.user_deleted_fallback) } returns "Deleted user"
+            val user = User(userId = "user-deleted", email = "", displayName = null, isDeleted = true)
+
+            val result = mapper.mapToDisplayName(user)
+
+            assertEquals("Deleted user", result)
+            verify(exactly = 1) { resourceProvider.getString(R.string.user_deleted_fallback) }
+        }
+
+        @Test
+        fun `does not query user_deleted_fallback when user is null or active`() {
+            val activeUser = User(userId = "user-1", email = "test@example.com", displayName = "Alice")
+
+            mapper.mapToDisplayName(user = null, fallbackUserId = "user-missing")
+            mapper.mapToDisplayName(activeUser)
+
+            verify(exactly = 0) { resourceProvider.getString(R.string.user_deleted_fallback) }
         }
     }
 

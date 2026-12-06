@@ -37,9 +37,12 @@ export interface GroupDoc {
   name: string;
   currency: string;
   memberIds: string[];
+  createdBy?: string;
   deletionRequested?: boolean;
   deletionNotified?: boolean;
   deletedBy?: string;
+  deletedAt?: unknown;
+  deletedMemberIds?: string[];
 }
 
 export interface GroupMemberDoc {
@@ -81,9 +84,12 @@ export interface ContributionDoc {
   contributionId: string;
   groupId: string;
   userId: string;
+  contributionScope?: string;
+  subunitId?: string;
   amountCents: number;
   currency: string;
   createdBy: string;
+  memberSharesSnapshot?: Record<string, string>;
   isDeleted?: boolean;
   deletedAt?: unknown;
   serverUpdatedAt?: unknown;
@@ -99,10 +105,20 @@ export interface CashWithdrawalDoc {
   amountWithdrawn: number;
   currency: string;
   createdBy: string;
+  memberSharesSnapshot?: Record<string, string>;
   isDeleted?: boolean;
   deletedAt?: unknown;
   serverUpdatedAt?: unknown;
   expireAt?: unknown;
+}
+
+export interface SubunitDoc {
+  subunitId: string;
+  groupId: string;
+  name: string;
+  memberIds?: string[];
+  memberShares?: Record<string, string>;
+  isDeleted?: boolean;
 }
 
 export interface UserDoc {

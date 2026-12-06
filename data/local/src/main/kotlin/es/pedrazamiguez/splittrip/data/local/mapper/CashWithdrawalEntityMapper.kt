@@ -31,7 +31,8 @@ fun CashWithdrawalEntity.toDomain(): CashWithdrawal = CashWithdrawal(
     createdAt = createdAtMillis?.toLocalDateTimeUtc(),
     lastUpdatedAt = lastUpdatedAtMillis?.toLocalDateTimeUtc(),
     syncStatus = SyncStatus.fromStringOrDefault(syncStatus),
-    reason = runCatching { CashWithdrawalReason.fromString(reason) }.getOrDefault(CashWithdrawalReason.ATM)
+    reason = runCatching { CashWithdrawalReason.fromString(reason) }.getOrDefault(CashWithdrawalReason.ATM),
+    memberSharesSnapshot = memberSharesSnapshot
 )
 
 fun CashWithdrawal.toEntity(): CashWithdrawalEntity {
@@ -57,7 +58,8 @@ fun CashWithdrawal.toEntity(): CashWithdrawalEntity {
         notes = notes,
         receiptLocalUri = receiptLocalUri,
         syncStatus = syncStatus.name,
-        reason = reason.name
+        reason = reason.name,
+        memberSharesSnapshot = memberSharesSnapshot
     )
 }
 

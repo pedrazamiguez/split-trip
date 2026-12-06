@@ -5,6 +5,7 @@ import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import es.pedrazamiguez.splittrip.domain.exception.AccountDisabledException
 import es.pedrazamiguez.splittrip.domain.exception.AccountNotFoundException
@@ -14,7 +15,9 @@ import es.pedrazamiguez.splittrip.domain.exception.CredentialAlreadyInUseExcepti
 import es.pedrazamiguez.splittrip.domain.exception.EmailAlreadyInUseException
 import es.pedrazamiguez.splittrip.domain.exception.InvalidCredentialsException
 import es.pedrazamiguez.splittrip.domain.exception.ProviderAlreadyLinkedException
+import es.pedrazamiguez.splittrip.domain.exception.RecentLoginRequiredException
 import es.pedrazamiguez.splittrip.domain.exception.TooManyAuthAttemptsException
+import es.pedrazamiguez.splittrip.domain.exception.UserMismatchException
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -217,6 +220,49 @@ class FirebaseAuthExceptionMapperTest {
         val mapped = firebaseException.toDomainAuthException()
 
         assertTrue(mapped is ProviderAlreadyLinkedException)
+        assertSame(firebaseException, mapped.cause)
+    }
+
+    @Test
+    fun `maps FirebaseAuthRecentLoginRequiredException to RecentLoginRequiredException preserving cause`() {
+        val firebaseException = mockk<FirebaseAuthRecentLoginRequiredException>(relaxed = true)
+
+        val mapped = firebaseException.toDomainAuthException()
+
+        assertTrue(mapped is RecentLoginRequiredException)
+        assertSame(firebaseException, mapped.cause)
+    }
+
+    @Test
+    fun `maps FirebaseAuthException with ERROR_REQUIRES_RECENT_LOGIN to RecentLoginRequiredException`() {
+        val firebaseException = mockk<FirebaseAuthException>(relaxed = true)
+        every { firebaseException.errorCode } returns "ERROR_REQUIRES_RECENT_LOGIN"
+
+        val mapped = firebaseException.toDomainAuthException()
+
+        assertTrue(mapped is RecentLoginRequiredException)
+        assertSame(firebaseException, mapped.cause)
+    }
+
+    @Test
+    fun `maps FirebaseAuthInvalidCredentialsException with ERROR_USER_MISMATCH to UserMismatchException`() {
+        val firebaseException = mockk<FirebaseAuthInvalidCredentialsException>(relaxed = true)
+        every { firebaseException.errorCode } returns "ERROR_USER_MISMATCH"
+
+        val mapped = firebaseException.toDomainAuthException()
+
+        assertTrue(mapped is UserMismatchException)
+        assertSame(firebaseException, mapped.cause)
+    }
+
+    @Test
+    fun `maps FirebaseAuthException with ERROR_USER_MISMATCH to UserMismatchException`() {
+        val firebaseException = mockk<FirebaseAuthException>(relaxed = true)
+        every { firebaseException.errorCode } returns "ERROR_USER_MISMATCH"
+
+        val mapped = firebaseException.toDomainAuthException()
+
+        assertTrue(mapped is UserMismatchException)
         assertSame(firebaseException, mapped.cause)
     }
 

@@ -214,6 +214,8 @@ object JacocoExclusions {
         "**/domain/usecase/auth/impl/UnlinkProviderUseCaseImpl*.*",
         "**/domain/usecase/auth/impl/LinkGoogleAccountUseCaseImpl*.*",
         "**/domain/usecase/auth/impl/SignInAnonymouslyUseCaseImpl*.*",
+        "**/domain/usecase/auth/impl/ReauthenticateWithEmailPasswordUseCaseImpl*.*",
+        "**/domain/usecase/auth/impl/ReauthenticateWithGoogleUseCaseImpl*.*",
         "**/domain/usecase/user/impl/ReconcileUnregisteredUserUseCaseImpl*.*",
         "**/domain/usecase/user/impl/UpdateUserReminderPreferencesUseCaseImpl*.*",
         "**/domain/usecase/user/impl/UpdateUserTierUseCaseImpl*.*",

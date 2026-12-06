@@ -45,4 +45,6 @@ interface UserPreferenceRepository {
     suspend fun incrementMonthlyReportExportCount(yearMonth: YearMonth)
 
     suspend fun clearAll()
+
+    suspend fun clearForUser(userId: String)
 }

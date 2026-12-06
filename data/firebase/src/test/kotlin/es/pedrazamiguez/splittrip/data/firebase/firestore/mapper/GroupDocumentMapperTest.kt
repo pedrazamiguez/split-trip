@@ -126,6 +126,15 @@ class GroupDocumentMapperTest {
             assertEquals("1200.50", document.budgetAmount)
             assertEquals("MONTHLY", document.budgetCycle)
         }
+
+        @Test
+        fun `maps deletedMemberIds to GroupDocument`() {
+            val groupWithDeleted = fullGroup.copy(deletedMemberIds = listOf("deleted-1", "deleted-2"))
+
+            val document = groupWithDeleted.toDocument(testGroupId, testUserId)
+
+            assertEquals(listOf("deleted-1", "deleted-2"), document.deletedMemberIds)
+        }
     }
 
     @Nested
@@ -252,6 +261,15 @@ class GroupDocumentMapperTest {
             val fallbackDomain = invalidDoc.toDomain()!!
             assertNull(fallbackDomain.budgetAmount)
             assertEquals(BudgetCycle.TOTAL_TRIP, fallbackDomain.budgetCycle)
+        }
+
+        @Test
+        fun `maps deletedMemberIds from GroupDocument to Group`() {
+            val docWithDeleted = fullDocument.copy(deletedMemberIds = listOf("deleted-1", "deleted-2"))
+
+            val group = docWithDeleted.toDomain()!!
+
+            assertEquals(listOf("deleted-1", "deleted-2"), group.deletedMemberIds)
         }
     }
 

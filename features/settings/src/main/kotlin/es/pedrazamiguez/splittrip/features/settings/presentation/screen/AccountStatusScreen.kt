@@ -5,6 +5,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.layou
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.layout.ShimmerLoadingList
 import es.pedrazamiguez.splittrip.features.settings.presentation.component.AccountStatusContent
 import es.pedrazamiguez.splittrip.features.settings.presentation.component.LinkEmailBottomSheet
+import es.pedrazamiguez.splittrip.features.settings.presentation.component.ReauthenticateBottomSheet
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.event.AccountStatusUiEvent
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.state.AccountStatusUiState
 
@@ -12,6 +13,7 @@ import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.state
 fun AccountStatusScreen(
     uiState: AccountStatusUiState,
     onLinkGoogleClick: () -> Unit,
+    onReauthenticateGoogleClick: () -> Unit,
     onEvent: (AccountStatusUiEvent) -> Unit
 ) {
     DeferredLoadingContainer(
@@ -28,6 +30,14 @@ fun AccountStatusScreen(
     if (uiState.showLinkEmailSheet) {
         LinkEmailBottomSheet(
             uiState = uiState,
+            onEvent = onEvent
+        )
+    }
+
+    if (uiState.showReauthenticateSheet) {
+        ReauthenticateBottomSheet(
+            uiState = uiState,
+            onReauthenticateGoogleClick = onReauthenticateGoogleClick,
             onEvent = onEvent
         )
     }

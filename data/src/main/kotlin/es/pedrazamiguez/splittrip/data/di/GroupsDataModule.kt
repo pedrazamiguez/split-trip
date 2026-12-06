@@ -9,6 +9,7 @@ import es.pedrazamiguez.splittrip.data.worker.GroupDeletionRetrySchedulerImpl
 import es.pedrazamiguez.splittrip.domain.datasource.cloud.CloudGroupDataSource
 import es.pedrazamiguez.splittrip.domain.datasource.cloud.CloudStorageDataSource
 import es.pedrazamiguez.splittrip.domain.datasource.local.LocalGroupDataSource
+import es.pedrazamiguez.splittrip.domain.datasource.local.LocalUserDataSource
 import es.pedrazamiguez.splittrip.domain.repository.GroupRepository
 import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
 import es.pedrazamiguez.splittrip.domain.service.GroupImageStorageService
@@ -32,7 +33,8 @@ val groupsDataModule = module {
             groupImageStorageService = get<GroupImageStorageService>(),
             cloudStorageDataSource = get<CloudStorageDataSource>(),
             syncTeardownCoordinator = get<SyncTeardownCoordinator>(),
-            performanceMonitor = get<PerformanceMonitor>()
+            performanceMonitor = get<PerformanceMonitor>(),
+            localUserDataSource = get<LocalUserDataSource>()
         )
     }
 }

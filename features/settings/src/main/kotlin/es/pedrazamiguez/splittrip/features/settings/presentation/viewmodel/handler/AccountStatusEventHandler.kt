@@ -32,8 +32,6 @@ interface AccountStatusEventHandler {
     fun handleLinkConfirmPasswordChanged(value: String)
     fun handleSubmitLinkEmailPassword()
     fun handleUnlinkProvider(providerType: AuthProviderType)
-    fun handleDeleteAccountDialogVisibility(visible: Boolean)
-    fun handleConfirmDeleteAccount()
     fun handleSwitchAccountDialogVisibility(visible: Boolean)
     fun handleConfirmSwitchAccount()
 }

@@ -10,7 +10,9 @@ import es.pedrazamiguez.splittrip.domain.exception.CredentialAlreadyInUseExcepti
 import es.pedrazamiguez.splittrip.domain.exception.EmailAlreadyInUseException
 import es.pedrazamiguez.splittrip.domain.exception.InvalidCredentialsException
 import es.pedrazamiguez.splittrip.domain.exception.ProviderAlreadyLinkedException
+import es.pedrazamiguez.splittrip.domain.exception.RecentLoginRequiredException
 import es.pedrazamiguez.splittrip.domain.exception.TooManyAuthAttemptsException
+import es.pedrazamiguez.splittrip.domain.exception.UserMismatchException
 import es.pedrazamiguez.splittrip.features.settings.R
 import es.pedrazamiguez.splittrip.features.settings.presentation.mapper.AccountStatusUiMapper
 import es.pedrazamiguez.splittrip.features.settings.presentation.model.LinkEmailErrorUiModel
@@ -95,6 +97,32 @@ class AccountStatusUiMapperImpl(
     override fun isAccountCollision(error: Throwable): Boolean {
         val domainError = error.findAuthenticationException()
         return domainError is CredentialAlreadyInUseException || domainError is EmailAlreadyInUseException
+    }
+
+    override fun isRecentLoginRequired(error: Throwable): Boolean =
+        error.findAuthenticationException() is RecentLoginRequiredException
+
+    override fun isInvalidCredentialsError(error: Throwable): Boolean =
+        error.findAuthenticationException() is InvalidCredentialsException
+
+    override fun mapDeleteAccountError(error: Throwable): UiText {
+        val domainError = error.findAuthenticationException()
+        return mapCommonAuthError(domainError) ?: when (domainError) {
+            is RecentLoginRequiredException ->
+                UiText.StringResource(R.string.account_status_delete_reauth_required)
+            else -> UiText.StringResource(R.string.account_status_delete_account_error)
+        }
+    }
+
+    override fun mapReauthenticateError(error: Throwable): UiText {
+        val domainError = error.findAuthenticationException()
+        return mapCommonAuthError(domainError) ?: when (domainError) {
+            is InvalidCredentialsException ->
+                UiText.StringResource(R.string.account_status_reauth_error_invalid_credentials)
+            is UserMismatchException ->
+                UiText.StringResource(R.string.account_status_reauth_error_user_mismatch)
+            else -> UiText.StringResource(R.string.account_status_reauth_error_generic)
+        }
     }
 
     private fun mapCommonAuthError(error: AuthenticationException?): UiText? = when (error) {

@@ -2,6 +2,7 @@ package es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel
 
 import es.pedrazamiguez.splittrip.domain.enums.AuthProviderType
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.event.AccountStatusUiEvent
+import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.handler.AccountDeletionEventHandler
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.handler.AccountStatusEventHandler
 import io.mockk.clearAllMocks
 import io.mockk.coVerify
@@ -29,6 +30,7 @@ class AccountStatusViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var handler: AccountStatusEventHandler
+    private lateinit var deletionHandler: AccountDeletionEventHandler
     private lateinit var viewModel: AccountStatusViewModel
 
     @BeforeEach
@@ -37,6 +39,9 @@ class AccountStatusViewModelTest {
         handler = mockk(relaxed = true) {
             every { bind(any(), any(), any()) } just runs
             every { loadAccountStatus() } just runs
+        }
+        deletionHandler = mockk(relaxed = true) {
+            every { bind(any(), any(), any()) } just runs
         }
     }
 
@@ -48,7 +53,10 @@ class AccountStatusViewModelTest {
     }
 
     private fun createViewModel() {
-        viewModel = AccountStatusViewModel(accountStatusEventHandler = handler)
+        viewModel = AccountStatusViewModel(
+            accountStatusEventHandler = handler,
+            accountDeletionEventHandler = deletionHandler
+        )
     }
 
     @Test
@@ -58,6 +66,7 @@ class AccountStatusViewModelTest {
 
         coVerifyOrder {
             handler.bind(any(), any(), any())
+            deletionHandler.bind(any(), any(), any())
             handler.loadAccountStatus()
         }
     }
@@ -149,7 +158,7 @@ class AccountStatusViewModelTest {
         viewModel.onEvent(AccountStatusUiEvent.ShowDeleteAccountDialog)
         advanceUntilIdle()
 
-        coVerify { handler.handleDeleteAccountDialogVisibility(true) }
+        coVerify { deletionHandler.handleDeleteAccountDialogVisibility(true) }
     }
 
     @Test
@@ -158,7 +167,7 @@ class AccountStatusViewModelTest {
         viewModel.onEvent(AccountStatusUiEvent.DismissDeleteAccountDialog)
         advanceUntilIdle()
 
-        coVerify { handler.handleDeleteAccountDialogVisibility(false) }
+        coVerify { deletionHandler.handleDeleteAccountDialogVisibility(false) }
     }
 
     @Test
@@ -167,7 +176,43 @@ class AccountStatusViewModelTest {
         viewModel.onEvent(AccountStatusUiEvent.ConfirmDeleteAccount)
         advanceUntilIdle()
 
-        coVerify { handler.handleConfirmDeleteAccount() }
+        coVerify { deletionHandler.handleConfirmDeleteAccount() }
+    }
+
+    @Test
+    fun `onEvent DismissReauthenticateSheet delegates to deletionHandler`() = runTest(testDispatcher) {
+        createViewModel()
+        viewModel.onEvent(AccountStatusUiEvent.DismissReauthenticateSheet)
+        advanceUntilIdle()
+
+        coVerify { deletionHandler.handleDismissReauthenticateSheet() }
+    }
+
+    @Test
+    fun `onEvent ReauthPasswordChanged delegates to deletionHandler`() = runTest(testDispatcher) {
+        createViewModel()
+        viewModel.onEvent(AccountStatusUiEvent.ReauthPasswordChanged("secret"))
+        advanceUntilIdle()
+
+        coVerify { deletionHandler.handleReauthPasswordChanged("secret") }
+    }
+
+    @Test
+    fun `onEvent SubmitReauthenticateWithPassword delegates to deletionHandler`() = runTest(testDispatcher) {
+        createViewModel()
+        viewModel.onEvent(AccountStatusUiEvent.SubmitReauthenticateWithPassword)
+        advanceUntilIdle()
+
+        coVerify { deletionHandler.handleSubmitReauthenticateWithPassword() }
+    }
+
+    @Test
+    fun `onEvent ReauthenticateGoogle delegates to deletionHandler`() = runTest(testDispatcher) {
+        createViewModel()
+        viewModel.onEvent(AccountStatusUiEvent.ReauthenticateGoogle("google-token"))
+        advanceUntilIdle()
+
+        coVerify { deletionHandler.handleReauthenticateGoogle("google-token") }
     }
 
     @Test
