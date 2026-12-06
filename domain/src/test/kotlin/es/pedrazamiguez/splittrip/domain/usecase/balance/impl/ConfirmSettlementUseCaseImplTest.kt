@@ -1,25 +1,18 @@
 package es.pedrazamiguez.splittrip.domain.usecase.balance.impl
 
-import es.pedrazamiguez.splittrip.domain.datasource.GroupDashboardDataSource
-import es.pedrazamiguez.splittrip.domain.model.CurrencyAmount
 import es.pedrazamiguez.splittrip.domain.model.Group
-import es.pedrazamiguez.splittrip.domain.model.GroupDashboardReadModel
-import es.pedrazamiguez.splittrip.domain.model.MemberBalance
 import es.pedrazamiguez.splittrip.domain.model.Settlement
 import es.pedrazamiguez.splittrip.domain.model.SettlementPocketType
 import es.pedrazamiguez.splittrip.domain.model.SettlementRecord
 import es.pedrazamiguez.splittrip.domain.model.SettlementStatus
-import es.pedrazamiguez.splittrip.domain.repository.ContributionRepository
 import es.pedrazamiguez.splittrip.domain.repository.GroupRepository
 import es.pedrazamiguez.splittrip.domain.repository.SettlementRepository
 import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
-import es.pedrazamiguez.splittrip.domain.usecase.balance.GetMemberBalancesFlowUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import java.time.LocalDateTime
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -32,9 +25,6 @@ class ConfirmSettlementUseCaseImplTest {
     private val settlementRepository = mockk<SettlementRepository>()
     private val authenticationService = mockk<AuthenticationService>()
     private val groupRepository = mockk<GroupRepository>()
-    private val contributionRepository = mockk<ContributionRepository>()
-    private val groupDashboardDataSource = mockk<GroupDashboardDataSource>()
-    private val getMemberBalancesFlowUseCase = mockk<GetMemberBalancesFlowUseCase>()
     private lateinit var useCase: ConfirmSettlementUseCaseImpl
 
     private val groupId = "group-123"
@@ -58,15 +48,11 @@ class ConfirmSettlementUseCaseImplTest {
 
     @BeforeEach
     fun setUp() {
-        coEvery { contributionRepository.addContribution(any(), any()) } returns Unit
         coEvery { groupRepository.getGroupById(any()) } returns baseGroup
         useCase = ConfirmSettlementUseCaseImpl(
             settlementRepository = settlementRepository,
             authenticationService = authenticationService,
-            groupRepository = groupRepository,
-            contributionRepository = contributionRepository,
-            groupDashboardDataSource = groupDashboardDataSource,
-            getMemberBalancesFlowUseCase = getMemberBalancesFlowUseCase
+            groupRepository = groupRepository
         )
     }
 
@@ -123,10 +109,7 @@ class ConfirmSettlementUseCaseImplTest {
         assertNotNull(updated.confirmedByPayeeAt)
         assertNotNull(updated.resolvedAt)
         coVerify(exactly = 1) {
-            contributionRepository.addContribution(
-                groupId,
-                match { it.linkedSettlementId == settlementId }
-            )
+            settlementRepository.updateSettlement(match { it.status == SettlementStatus.RESOLVED })
         }
     }
 
@@ -199,12 +182,8 @@ class ConfirmSettlementUseCaseImplTest {
         assertEquals(SettlementStatus.RESOLVED, updated.status)
         assertNotNull(updated.confirmedByPayeeAt)
         assertNotNull(updated.resolvedAt)
-        coVerify(exactly = 1) { settlementRepository.updateSettlement(any()) }
         coVerify(exactly = 1) {
-            contributionRepository.addContribution(
-                groupId,
-                match { it.linkedSettlementId == settlementId }
-            )
+            settlementRepository.updateSettlement(match { it.status == SettlementStatus.RESOLVED })
         }
     }
 
@@ -231,12 +210,8 @@ class ConfirmSettlementUseCaseImplTest {
         assertEquals(SettlementStatus.RESOLVED, updated.status)
         assertNotNull(updated.confirmedByPayeeAt)
         assertNotNull(updated.resolvedAt)
-        coVerify(exactly = 1) { settlementRepository.updateSettlement(any()) }
         coVerify(exactly = 1) {
-            contributionRepository.addContribution(
-                groupId,
-                match { it.linkedSettlementId == settlementId }
-            )
+            settlementRepository.updateSettlement(match { it.status == SettlementStatus.RESOLVED })
         }
     }
 
@@ -292,12 +267,8 @@ class ConfirmSettlementUseCaseImplTest {
         assertEquals(SettlementStatus.RESOLVED, updated.status)
         assertNotNull(updated.confirmedByPayerAt)
         assertNotNull(updated.resolvedAt)
-        coVerify(exactly = 1) { settlementRepository.updateSettlement(any()) }
         coVerify(exactly = 1) {
-            contributionRepository.addContribution(
-                groupId,
-                match { it.linkedSettlementId == settlementId }
-            )
+            settlementRepository.updateSettlement(match { it.status == SettlementStatus.RESOLVED })
         }
     }
 
@@ -321,12 +292,8 @@ class ConfirmSettlementUseCaseImplTest {
         assertEquals(SettlementStatus.RESOLVED, updated.status)
         assertNotNull(updated.confirmedByPayeeAt)
         assertNotNull(updated.resolvedAt)
-        coVerify(exactly = 1) { settlementRepository.updateSettlement(any()) }
         coVerify(exactly = 1) {
-            contributionRepository.addContribution(
-                groupId,
-                match { it.linkedSettlementId == settlementId }
-            )
+            settlementRepository.updateSettlement(match { it.status == SettlementStatus.RESOLVED })
         }
     }
 
@@ -351,12 +318,8 @@ class ConfirmSettlementUseCaseImplTest {
         assertEquals(SettlementStatus.RESOLVED, updated.status)
         assertNotNull(updated.confirmedByPayerAt)
         assertNotNull(updated.resolvedAt)
-        coVerify(exactly = 1) { settlementRepository.updateSettlement(any()) }
         coVerify(exactly = 1) {
-            contributionRepository.addContribution(
-                groupId,
-                match { it.linkedSettlementId == settlementId }
-            )
+            settlementRepository.updateSettlement(match { it.status == SettlementStatus.RESOLVED })
         }
     }
 
@@ -381,12 +344,8 @@ class ConfirmSettlementUseCaseImplTest {
         assertEquals(SettlementStatus.RESOLVED, updated.status)
         assertNotNull(updated.confirmedByPayeeAt)
         assertNotNull(updated.resolvedAt)
-        coVerify(exactly = 1) { settlementRepository.updateSettlement(any()) }
         coVerify(exactly = 1) {
-            contributionRepository.addContribution(
-                groupId,
-                match { it.linkedSettlementId == settlementId }
-            )
+            settlementRepository.updateSettlement(match { it.status == SettlementStatus.RESOLVED })
         }
     }
 
@@ -461,12 +420,8 @@ class ConfirmSettlementUseCaseImplTest {
         assertEquals(SettlementStatus.RESOLVED, updated.status)
         assertNotNull(updated.confirmedByPayeeAt)
         assertNotNull(updated.resolvedAt)
-        coVerify(exactly = 1) { settlementRepository.updateSettlement(any()) }
         coVerify(exactly = 1) {
-            contributionRepository.addContribution(
-                groupId,
-                match { it.linkedSettlementId == settlementId }
-            )
+            settlementRepository.updateSettlement(match { it.status == SettlementStatus.RESOLVED })
         }
     }
 
@@ -487,65 +442,42 @@ class ConfirmSettlementUseCaseImplTest {
     }
 
     @Test
-    fun `payee confirms CONFIRMED_BY_PAYER with foreign currency calculates equivalentBaseAmount`() = runTest {
+    fun `payee confirms CONFIRMED_BY_PAYER for NET settlement transitions to RESOLVED`() = runTest {
         every { authenticationService.requireUserId() } returns payeeId
 
-        val foreignSettlement = baseSettlement.copy(currency = "USD", amount = 1100L)
+        val netSettlement = baseSettlement.copy(sourcePocket = SettlementPocketType.NET, amount = 1100L)
         val record = SettlementRecord(
             id = settlementId,
             groupId = groupId,
-            settlement = foreignSettlement,
+            settlement = netSettlement,
             status = SettlementStatus.CONFIRMED_BY_PAYER,
             createdAt = LocalDateTime.now(),
             confirmedByPayerAt = LocalDateTime.now()
         )
 
-        val snapshot = GroupDashboardReadModel(
-            group = baseGroup,
-            contributions = emptyList(),
-            withdrawals = emptyList(),
-            expenses = emptyList(),
-            subunits = emptyList(),
-            settlements = emptyList()
-        )
-        val memberBalance = MemberBalance(
-            userId = payerId,
-            cashInHandByCurrency = listOf(
-                CurrencyAmount(
-                    currency = "USD",
-                    amountCents = 1100L,
-                    equivalentCents = 1000L
-                )
-            )
-        )
-
         coEvery { settlementRepository.getSettlementById(settlementId) } returns record
-        coEvery { groupRepository.getGroupById(groupId) } returns baseGroup.copy(currency = "EUR")
         coEvery { settlementRepository.updateSettlement(any()) } returns Unit
-        coEvery { groupDashboardDataSource.getDashboardSnapshotFlow(groupId) } returns flowOf(snapshot)
-        coEvery { getMemberBalancesFlowUseCase.computeMemberBalances(any()) } returns listOf(memberBalance)
 
         val result = useCase(groupId, settlementId)
 
         assertTrue(result.isSuccess)
         val updated = result.getOrThrow()
         assertEquals(SettlementStatus.RESOLVED, updated.status)
+        assertNotNull(updated.confirmedByPayeeAt)
+        assertNotNull(updated.resolvedAt)
 
         coVerify(exactly = 1) {
-            contributionRepository.addContribution(
-                groupId,
+            settlementRepository.updateSettlement(
                 match {
-                    it.linkedSettlementId == settlementId &&
-                        it.currency == "USD" &&
-                        it.amount == 1100L &&
-                        it.equivalentBaseAmount == 1000L
+                    it.status == SettlementStatus.RESOLVED &&
+                        it.settlement.sourcePocket == SettlementPocketType.NET
                 }
             )
         }
     }
 
     @Test
-    fun `resolving CASH settlement throws exception and skips contribution`() = runTest {
+    fun `resolving CASH settlement throws UnsupportedOperationException`() = runTest {
         every { authenticationService.requireUserId() } returns payeeId
         val cashSettlement = baseSettlement.copy(sourcePocket = SettlementPocketType.CASH)
         val record = SettlementRecord(
@@ -563,7 +495,6 @@ class ConfirmSettlementUseCaseImplTest {
 
         assertTrue(result.isFailure)
         assertTrue(result.exceptionOrNull() is UnsupportedOperationException)
-        coVerify(exactly = 0) { contributionRepository.addContribution(any(), any()) }
     }
 
     @Test

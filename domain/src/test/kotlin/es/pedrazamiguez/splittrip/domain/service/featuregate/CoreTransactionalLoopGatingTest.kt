@@ -1,6 +1,5 @@
 package es.pedrazamiguez.splittrip.domain.service.featuregate
 
-import es.pedrazamiguez.splittrip.domain.datasource.GroupDashboardDataSource
 import es.pedrazamiguez.splittrip.domain.enums.GroupStatus
 import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.enums.PaymentMethod
@@ -18,7 +17,6 @@ import es.pedrazamiguez.splittrip.domain.repository.SubunitRepository
 import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
 import es.pedrazamiguez.splittrip.domain.service.ContributionValidationService
 import es.pedrazamiguez.splittrip.domain.service.GroupMembershipService
-import es.pedrazamiguez.splittrip.domain.usecase.balance.GetMemberBalancesFlowUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.balance.impl.AddContributionUseCaseImpl
 import es.pedrazamiguez.splittrip.domain.usecase.balance.impl.ConfirmSettlementUseCaseImpl
 import es.pedrazamiguez.splittrip.domain.usecase.expense.factory.PersistExpenseStrategyFactory
@@ -196,9 +194,6 @@ class CoreTransactionalLoopGatingTest {
         val settlementRepository = mockk<SettlementRepository>()
         val authenticationService = mockk<AuthenticationService>()
         val groupRepository = mockk<GroupRepository>()
-        val contributionRepository = mockk<ContributionRepository>(relaxed = true)
-        val groupDashboardDataSource = mockk<GroupDashboardDataSource>()
-        val getMemberBalancesFlowUseCase = mockk<GetMemberBalancesFlowUseCase>()
 
         val payerId = "user_payer"
         val payeeId = "user_payee"
@@ -233,10 +228,7 @@ class CoreTransactionalLoopGatingTest {
         val useCase = ConfirmSettlementUseCaseImpl(
             settlementRepository = settlementRepository,
             authenticationService = authenticationService,
-            groupRepository = groupRepository,
-            contributionRepository = contributionRepository,
-            groupDashboardDataSource = groupDashboardDataSource,
-            getMemberBalancesFlowUseCase = getMemberBalancesFlowUseCase
+            groupRepository = groupRepository
         )
 
         val result = useCase("group_1", "settlement_1")
