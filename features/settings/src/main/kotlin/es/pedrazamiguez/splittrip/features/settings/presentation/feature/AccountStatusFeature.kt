@@ -9,14 +9,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.credentials.CredentialManager
-import androidx.credentials.GetCredentialRequest
-import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import es.pedrazamiguez.splittrip.core.common.presentation.asString
+import es.pedrazamiguez.splittrip.core.designsystem.auth.GoogleSignInCredentialHelper
+import es.pedrazamiguez.splittrip.core.designsystem.auth.GoogleSignInCredentialResult
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.LocalRootNavController
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.Routes
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.dialog.DestructiveConfirmationDialog
@@ -24,7 +20,6 @@ import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.scaff
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.notification.LocalTopPillController
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.notification.TopPillController
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.notification.TopPillStyle
-import es.pedrazamiguez.splittrip.core.logging.recordDiagnosticException
 import es.pedrazamiguez.splittrip.features.settings.R
 import es.pedrazamiguez.splittrip.features.settings.presentation.screen.AccountStatusScreen
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.AccountStatusViewModel
@@ -47,7 +42,7 @@ fun AccountStatusFeature(
     val coroutineScope = rememberCoroutineScope()
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val webClientId = remember(activity) { getWebClientId(activity) }
+    val webClientId = remember(activity) { GoogleSignInCredentialHelper.resolveWebClientId(activity) }
     val googleLinkingFailedMsg = stringResource(id = R.string.account_status_link_google_error)
     val googleReauthFailedMsg = stringResource(id = R.string.account_status_reauth_google_error)
 
@@ -94,7 +89,7 @@ fun AccountStatusFeature(
                     coroutineScope = coroutineScope,
                     activity = activity,
                     webClientId = webClientId,
-                    credentialStage = "link_google_credential",
+                    credentialStage = GoogleSignInCredentialHelper.STAGE_LINK_CREDENTIAL,
                     failureMessage = googleLinkingFailedMsg,
                     pillController = pillController,
                     onTokenReceived = { idToken -> viewModel.onEvent(AccountStatusUiEvent.LinkGoogle(idToken)) }
@@ -105,7 +100,7 @@ fun AccountStatusFeature(
                     coroutineScope = coroutineScope,
                     activity = activity,
                     webClientId = webClientId,
-                    credentialStage = "reauth_google_credential",
+                    credentialStage = GoogleSignInCredentialHelper.STAGE_REAUTH_CREDENTIAL,
                     failureMessage = googleReauthFailedMsg,
                     pillController = pillController,
                     onTokenReceived = { idToken ->
@@ -140,16 +135,6 @@ fun AccountStatusFeature(
     }
 }
 
-private fun getWebClientId(activity: Activity?): String? {
-    if (activity == null) return null
-    val resId = activity.resources.getIdentifier(
-        "default_web_client_id",
-        "string",
-        activity.packageName
-    )
-    return if (resId != 0) activity.getString(resId) else null
-}
-
 @Suppress("LongParameterList")
 private fun requestGoogleIdToken(
     coroutineScope: CoroutineScope,
@@ -164,66 +149,21 @@ private fun requestGoogleIdToken(
         Timber.w("Activity is null during Google credential request ($credentialStage)")
         return
     }
-    if (webClientId.isNullOrBlank()) {
-        val error = IllegalStateException(
-            "Google webClientId (default_web_client_id) is missing or blank ($credentialStage)"
-        )
-        Timber.e(error, "Google credential request clicked but webClientId is unavailable")
-        reportGoogleCredentialFailure(error, "web_client_id_resolution", failureMessage, pillController)
-        return
-    }
     coroutineScope.launch {
-        try {
-            val idToken = getGoogleIdToken(activity, webClientId)
-            onTokenReceived(idToken)
-        } catch (e: GetCredentialCancellationException) {
-            Timber.w(e, "Google credential request cancelled ($credentialStage): type=${e.type}, message=${e.message}")
-        } catch (e: NoCredentialException) {
-            Timber.w(e, "No Google accounts available ($credentialStage): message=${e.message}")
-            reportGoogleCredentialFailure(e, credentialStage, failureMessage, pillController)
-        } catch (e: Exception) {
-            Timber.e(
-                e,
-                "Google credential request failed ($credentialStage): " +
-                    "type=${e.javaClass.simpleName}, message=${e.message}"
-            )
-            reportGoogleCredentialFailure(e, credentialStage, failureMessage, pillController)
+        val result = GoogleSignInCredentialHelper.acquireGoogleIdToken(
+            activity = activity,
+            webClientId = webClientId,
+            credentialStage = credentialStage
+        )
+        when (result) {
+            is GoogleSignInCredentialResult.Success -> onTokenReceived(result.idToken)
+            GoogleSignInCredentialResult.UserCancelled -> Unit
+            is GoogleSignInCredentialResult.Failure -> {
+                pillController.showPill(
+                    message = failureMessage,
+                    style = TopPillStyle.ERROR
+                )
+            }
         }
     }
-}
-
-private fun reportGoogleCredentialFailure(
-    throwable: Throwable,
-    credentialStage: String,
-    failureMessage: String,
-    pillController: TopPillController
-) {
-    recordDiagnosticException(
-        throwable = throwable,
-        customKeys = mapOf(
-            "auth_provider" to "google",
-            "credential_stage" to credentialStage
-        )
-    )
-    pillController.showPill(
-        message = failureMessage,
-        style = TopPillStyle.ERROR
-    )
-}
-
-private suspend fun getGoogleIdToken(activity: Activity, webClientId: String): String {
-    val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(webClientId)
-        .build()
-
-    val request = GetCredentialRequest.Builder()
-        .addCredentialOption(signInWithGoogleOption)
-        .build()
-
-    val credentialManager = CredentialManager.create(activity)
-    val result = credentialManager.getCredential(
-        request = request,
-        context = activity
-    )
-
-    return GoogleIdTokenCredential.createFrom(result.credential.data).idToken
 }

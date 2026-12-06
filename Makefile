@@ -24,7 +24,7 @@ YELLOW := \033[1;33m
 CYAN   := \033[0;36m
 NC     := \033[0m
 
-.PHONY: help setup hooks local-props doctor fast-check check ktlint detekt test konsist coverage build clean andaluz andaluz-lenient catalog-update firebase prune-branches ai-setup remoteconfig-validate remoteconfig-diff remoteconfig-deploy remoteconfig-rollback store-listing-validate
+.PHONY: help setup hooks local-props doctor google-signin-check fast-check check ktlint detekt test konsist coverage build clean andaluz andaluz-lenient catalog-update firebase prune-branches ai-setup remoteconfig-validate remoteconfig-diff remoteconfig-deploy remoteconfig-rollback store-listing-validate
 
 # ─── Default: show help ───────────────────────────────────────────────────────
 help: ## Show this help message
@@ -90,6 +90,22 @@ doctor: ## Check that required files and tools are present
 		printf "  $(GREEN)✅  app/google-services.json present$(NC)\n"; \
 	else \
 		printf "  $(YELLOW)⚠️   app/google-services.json missing$(NC) — download from Firebase Console\n"; \
+	fi
+	@# Debug keystore SHA-1 vs app/google-services.json (Google Sign-In / Credential Manager)
+	@DEBUG_KEYSTORE="$${HOME}/.android/debug.keystore"; \
+	if [ -f "app/google-services.json" ] && [ -f "$$DEBUG_KEYSTORE" ] && command -v keytool >/dev/null 2>&1; then \
+		LOCAL_SHA1=$$(keytool -list -v -keystore "$$DEBUG_KEYSTORE" -alias androiddebugkey -storepass android -keypass android 2>/dev/null | grep -E '^[[:space:]]*SHA1:' | head -n1 | sed 's/.*SHA1:[[:space:]]*//' | tr -d ':' | tr '[:upper:]' '[:lower:]'); \
+		if [ -n "$$LOCAL_SHA1" ]; then \
+			if python3 -c "import json,sys; d=json.load(open('app/google-services.json')); clients=[c for cl in d.get('client',[]) for c in cl.get('oauth_client',[])]; sha_ok=any(c.get('android_info',{}).get('certificate_hash','').replace(':','').lower()==sys.argv[1] for c in clients); web_ok=any(c.get('client_type')==3 and c.get('client_id') for c in clients); sys.exit(0 if (sha_ok and web_ok) else 1)" "$$LOCAL_SHA1"; then \
+				printf "  $(GREEN)✅  Debug SHA-1 registered in app/google-services.json & web OAuth client present$(NC)\n"; \
+			else \
+				printf "  $(YELLOW)⚠️   Debug SHA-1 or web OAuth client mismatch in app/google-services.json$(NC) — run 'make google-signin-check'\n"; \
+			fi; \
+		else \
+			printf "  $(YELLOW)⚠️   Could not read debug SHA-1 from $$DEBUG_KEYSTORE$(NC) — run 'make google-signin-check'\n"; \
+		fi; \
+	elif [ ! -f "$$DEBUG_KEYSTORE" ]; then \
+		printf "  $(YELLOW)⚠️   $$DEBUG_KEYSTORE not found yet$(NC) — build debug once or run 'make google-signin-check'\n"; \
 	fi
 	@# local.properties — sdk.dir
 	@if grep -q "^sdk.dir=" $(LOCAL_PROPS) 2>/dev/null; then \
@@ -351,5 +367,49 @@ knowledge-update: ## Incrementally refresh all AI knowledge indexes (codebase-me
 prune-branches: ## Fetch remote changes and delete local branches that are gone on the remote
 	@printf "$(YELLOW)⏳  Pruning gone branches...$(NC)\n"
 	@./scripts/prune-branches.sh
+
+google-signin-check: ## Check local debug SHA-1 vs app/google-services.json & emulator Google Sign-In checklist
+	@echo ""
+	@printf "$(YELLOW)🔐  Google Sign-In / Credential Manager Check$(NC)\n"
+	@echo ""
+	@DEBUG_KEYSTORE="$${HOME}/.android/debug.keystore"; \
+	if [ ! -f "$$DEBUG_KEYSTORE" ]; then \
+		printf "  $(YELLOW)⚠️   Debug keystore not found at $$DEBUG_KEYSTORE$(NC)\n"; \
+		printf "      Run a debug build once (e.g. ./gradlew :app:assembleDebug) to generate it.\n"; \
+	elif ! command -v keytool >/dev/null 2>&1; then \
+		printf "  $(RED)✗   keytool not found on PATH$(NC)\n"; \
+	else \
+		SHA1_COLON=$$(keytool -list -v -keystore "$$DEBUG_KEYSTORE" -alias androiddebugkey -storepass android -keypass android 2>/dev/null | grep -E '^[[:space:]]*SHA1:' | head -n1 | sed 's/.*SHA1:[[:space:]]*//'); \
+		SHA256_COLON=$$(keytool -list -v -keystore "$$DEBUG_KEYSTORE" -alias androiddebugkey -storepass android -keypass android 2>/dev/null | grep -E '^[[:space:]]*SHA256:' | head -n1 | sed 's/.*SHA256:[[:space:]]*//'); \
+		LOCAL_SHA1=$$(printf "%s" "$$SHA1_COLON" | tr -d ':' | tr '[:upper:]' '[:lower:]'); \
+		printf "  Local debug SHA-1:   $(CYAN)%s$(NC)\n" "$$SHA1_COLON"; \
+		printf "  Local debug SHA-256: $(CYAN)%s$(NC)\n" "$$SHA256_COLON"; \
+		if [ -f "app/google-services.json" ] && [ -n "$$LOCAL_SHA1" ]; then \
+			python3 -c "import json,sys; d=json.load(open('app/google-services.json')); clients=[c for cl in d.get('client',[]) for c in cl.get('oauth_client',[])]; sha_ok=any(c.get('android_info',{}).get('certificate_hash','').replace(':','').lower()==sys.argv[1] for c in clients); web_ok=any(c.get('client_type')==3 and c.get('client_id') for c in clients); print('SHA_OK' if sha_ok else 'SHA_MISSING'); print('WEB_OK' if web_ok else 'WEB_MISSING')" "$$LOCAL_SHA1" | { \
+				read -r SHA_STATUS; \
+				read -r WEB_STATUS; \
+				if [ "$$SHA_STATUS" = "SHA_OK" ]; then \
+					printf "  $(GREEN)✅  Local SHA-1 is registered in app/google-services.json$(NC)\n"; \
+				else \
+					printf "  $(YELLOW)⚠️   Local SHA-1 is NOT in app/google-services.json$(NC)\n"; \
+					printf "      Add it in Firebase Console → Project Settings → Your apps → Add fingerprint,\n"; \
+					printf "      then re-download app/google-services.json.\n"; \
+				fi; \
+				if [ "$$WEB_STATUS" = "WEB_OK" ]; then \
+					printf "  $(GREEN)✅  Web OAuth client (client_type 3 / default_web_client_id) present$(NC)\n"; \
+				else \
+					printf "  $(YELLOW)⚠️   Web OAuth client (client_type 3) missing in app/google-services.json$(NC)\n"; \
+				fi; \
+			}; \
+		elif [ ! -f "app/google-services.json" ]; then \
+			printf "  $(YELLOW)⚠️   app/google-services.json missing$(NC) — download from Firebase Console\n"; \
+		fi; \
+	fi
+	@echo ""
+	@printf "$(YELLOW)Emulator checklist if '[16] Account reauth failed.' occurs:$(NC)\n"
+	@printf "  1. Use an emulator system image with Google Play Services / Google Play Store.\n"
+	@printf "  2. Update Google Play Services on the emulator if prompted.\n"
+	@printf "  3. Re-sign in to the Google account under Settings → Passwords & accounts.\n"
+	@echo ""
 
 
