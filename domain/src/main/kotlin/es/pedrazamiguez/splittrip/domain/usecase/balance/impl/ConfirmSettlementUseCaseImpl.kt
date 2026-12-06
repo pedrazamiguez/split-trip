@@ -1,16 +1,13 @@
 package es.pedrazamiguez.splittrip.domain.usecase.balance.impl
 
-import es.pedrazamiguez.splittrip.domain.datasource.GroupDashboardDataSource
 import es.pedrazamiguez.splittrip.domain.model.Group
 import es.pedrazamiguez.splittrip.domain.model.SettlementRecord
 import es.pedrazamiguez.splittrip.domain.model.SettlementStatus
-import es.pedrazamiguez.splittrip.domain.repository.ContributionRepository
 import es.pedrazamiguez.splittrip.domain.repository.GroupRepository
 import es.pedrazamiguez.splittrip.domain.repository.SettlementRepository
 import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
 import es.pedrazamiguez.splittrip.domain.service.EphemeralSettlementIdHelper
 import es.pedrazamiguez.splittrip.domain.usecase.balance.ConfirmSettlementUseCase
-import es.pedrazamiguez.splittrip.domain.usecase.balance.GetMemberBalancesFlowUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.balance.impl.strategy.CashSettlementPaymentStrategy
 import es.pedrazamiguez.splittrip.domain.usecase.balance.impl.strategy.PocketSettlementPaymentStrategy
 import es.pedrazamiguez.splittrip.domain.usecase.balance.impl.strategy.SettlementConfirmationStrategyFactory
@@ -20,10 +17,7 @@ import java.util.UUID
 class ConfirmSettlementUseCaseImpl(
     private val settlementRepository: SettlementRepository,
     private val authenticationService: AuthenticationService,
-    private val groupRepository: GroupRepository,
-    private val contributionRepository: ContributionRepository,
-    private val groupDashboardDataSource: GroupDashboardDataSource,
-    private val getMemberBalancesFlowUseCase: GetMemberBalancesFlowUseCase
+    private val groupRepository: GroupRepository
 ) : ConfirmSettlementUseCase {
 
     @Suppress("LongMethod")
@@ -93,11 +87,7 @@ class ConfirmSettlementUseCaseImpl(
         currentUserId: String
     ) {
         val strategies = listOf(
-            PocketSettlementPaymentStrategy(
-                contributionRepository = contributionRepository,
-                groupDashboardDataSource = groupDashboardDataSource,
-                getMemberBalancesFlowUseCase = getMemberBalancesFlowUseCase
-            ),
+            PocketSettlementPaymentStrategy(),
             CashSettlementPaymentStrategy()
         )
 
