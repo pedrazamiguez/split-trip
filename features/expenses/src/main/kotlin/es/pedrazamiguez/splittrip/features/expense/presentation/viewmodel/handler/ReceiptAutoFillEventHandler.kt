@@ -131,13 +131,32 @@ class ReceiptAutoFillEventHandler(
                     } else {
                         null
                     }
-                    state.copy(
-                        isAiCapable = isAiCapable,
-                        localAiPackBanner = banner
-                    )
+                    if (shouldAutoActivateAiMode(state, isAiCapable)) {
+                        val updated = state.copy(
+                            isAiCapable = true,
+                            localAiPackBanner = null,
+                            isAiModeActive = true,
+                            currentStep = AddExpenseStep.RECEIPT
+                        )
+                        updated.copy(initialFormSnapshot = updated.toFormSnapshot())
+                    } else {
+                        state.copy(
+                            isAiCapable = isAiCapable,
+                            localAiPackBanner = banner
+                        )
+                    }
                 }
             }
         }
+    }
+
+    private fun shouldAutoActivateAiMode(
+        state: AddExpenseUiState,
+        newIsAiCapable: Boolean
+    ): Boolean {
+        val newlyCapable = !state.isAiCapable && newIsAiCapable
+        val isCleanCreateForm = state.isConfigLoaded && !state.isEditMode && !state.isDirty
+        return newlyCapable && isCleanCreateForm && !state.isAiGated && state.currentStep == AddExpenseStep.TITLE
     }
 
     fun handleOpenLocalAiPackSettings() {
@@ -159,7 +178,7 @@ class ReceiptAutoFillEventHandler(
         val state = _uiState.value
         if (!state.isAiModeActive) return
 
-        if (receiptExtractionService.capability() != ExtractionCapability.ON_DEVICE_AI) {
+        if (!state.isAiCapable && receiptExtractionService.capability() != ExtractionCapability.ON_DEVICE_AI) {
             scope.launch {
                 _actionsFlow.emit(
                     AddExpenseUiAction.ShowPill(

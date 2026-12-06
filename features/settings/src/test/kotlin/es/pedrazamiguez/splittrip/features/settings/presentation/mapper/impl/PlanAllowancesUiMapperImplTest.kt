@@ -2,8 +2,16 @@ package es.pedrazamiguez.splittrip.features.settings.presentation.mapper.impl
 
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.common.provider.LocaleProvider
+import es.pedrazamiguez.splittrip.domain.enums.AiEngineType
 import es.pedrazamiguez.splittrip.domain.enums.SubscriptionTier
+import es.pedrazamiguez.splittrip.domain.model.DeviceCompatibilityResult
 import es.pedrazamiguez.splittrip.domain.model.ExtractionCapability
+import es.pedrazamiguez.splittrip.domain.model.LocalAiModelPackState
+import es.pedrazamiguez.splittrip.domain.model.ModelPackCatalogEntry
+import es.pedrazamiguez.splittrip.domain.model.ModelPackConfig
+import es.pedrazamiguez.splittrip.domain.model.ModelPackIncompatibilityReason
+import es.pedrazamiguez.splittrip.domain.model.ModelPackStatus
+import es.pedrazamiguez.splittrip.domain.model.ModelPackTier
 import es.pedrazamiguez.splittrip.domain.service.featuregate.AiReceiptQuota
 import es.pedrazamiguez.splittrip.domain.service.featuregate.MediaUploadQuota
 import es.pedrazamiguez.splittrip.domain.service.featuregate.PlanAllowances
@@ -450,6 +458,127 @@ class PlanAllowancesUiMapperImplTest {
         assertEquals(AllowanceUsageStatus.UNLIMITED, result.quotas[1].status)
         assertEquals(AllowanceUsageStatus.UNLIMITED, result.quotas[2].status)
         assertEquals(AllowanceUsageStatus.UNLIMITED, result.quotas[3].status)
+    }
+
+    @Test
+    fun `map Free tier on non-AICore device with compatible pack shows remaining trial scans`() {
+        val allowances = createAllowances(
+            tier = SubscriptionTier.FREE,
+            usedScans = 1,
+            aiMonthlyLimit = 3
+        )
+        val packState = createPackState(isAiCoreSupported = false, hasCompatibleEntry = true)
+
+        val result = mapper.map(
+            allowances = allowances,
+            extractionCapability = ExtractionCapability.UNSUPPORTED,
+            localAiModelPackState = packState
+        )
+
+        val aiQuota = result.quotas[0]
+        assertEquals(AllowanceUsageStatus.HEALTHY, aiQuota.status)
+        assertEquals(UiText.StringResource(R.string.plan_allowances_usage_fraction, "1", "3"), aiQuota.usageText)
+        assertEquals(UiText.PluralResource(R.plurals.plan_allowances_status_remaining, 2, "2"), aiQuota.statusBadge)
+        assertTrue(aiQuota.showProgressBar)
+        assertEquals(UiText.StringResource(R.string.plan_allowances_upgrade_description), result.upgradeDescription)
+    }
+
+    @Test
+    fun `map Pro tier on non-AICore device with compatible pack shows UNLIMITED AI quota`() {
+        val allowances = createAllowances(
+            tier = SubscriptionTier.PRO,
+            usedScans = 0,
+            aiMonthlyLimit = null,
+            maxOwnedGroups = null,
+            maxSubunitsPerGroup = null
+        )
+        val packState = createPackState(isAiCoreSupported = false, hasCompatibleEntry = true)
+
+        val result = mapper.map(
+            allowances = allowances,
+            extractionCapability = ExtractionCapability.UNSUPPORTED,
+            localAiModelPackState = packState
+        )
+
+        val aiQuota = result.quotas[0]
+        assertEquals(AllowanceUsageStatus.UNLIMITED, aiQuota.status)
+        assertTrue(aiQuota.showProgressBar)
+    }
+
+    @Test
+    fun `map Free tier on non-AICore device with all catalog packs incompatible shows UNSUPPORTED_ON_DEVICE`() {
+        val allowances = createAllowances(tier = SubscriptionTier.FREE)
+        val packState = createPackState(isAiCoreSupported = false, hasCompatibleEntry = false)
+
+        val result = mapper.map(
+            allowances = allowances,
+            extractionCapability = ExtractionCapability.UNSUPPORTED,
+            localAiModelPackState = packState
+        )
+
+        val aiQuota = result.quotas[0]
+        assertEquals(AllowanceUsageStatus.UNSUPPORTED_ON_DEVICE, aiQuota.status)
+        assertNull(aiQuota.usageText)
+        assertFalse(aiQuota.showProgressBar)
+        assertEquals(
+            UiText.StringResource(R.string.plan_allowances_upgrade_description_no_ai),
+            result.upgradeDescription
+        )
+    }
+
+    private fun createPackState(
+        isAiCoreSupported: Boolean,
+        hasCompatibleEntry: Boolean
+    ): LocalAiModelPackState {
+        val compatibility = DeviceCompatibilityResult(
+            isCompatible = hasCompatibleEntry,
+            reason = if (hasCompatibleEntry) null else ModelPackIncompatibilityReason.INSUFFICIENT_RAM,
+            availableRamMb = if (hasCompatibleEntry) 6144L else 1024L,
+            requiredRamMb = 2048,
+            availableStorageBytes = 4_000_000_000L,
+            requiredStorageBytes = 1_073_741_824L,
+            supportedAbis = listOf("arm64-v8a")
+        )
+        val entry = ModelPackCatalogEntry(
+            config = ModelPackConfig(
+                packId = "qwen3-0.6b-litert-v1",
+                displayName = "Compact",
+                tier = ModelPackTier.COMPACT,
+                priority = 10,
+                version = "1.0.0",
+                downloadUrl = "https://models.splittrip.eu/compact.litertlm",
+                sha256Checksum = "a".repeat(64),
+                sizeBytes = 343_490_560L,
+                minRamMb = 2048,
+                minFreeStorageBytes = 1_073_741_824L,
+                isEnabled = true
+            ),
+            compatibility = compatibility,
+            status = if (hasCompatibleEntry) {
+                ModelPackStatus.NotInstalled("1.0.0", 343_490_560L, "qwen3-0.6b-litert-v1")
+            } else {
+                ModelPackStatus.Incompatible(
+                    reason = ModelPackIncompatibilityReason.INSUFFICIENT_RAM,
+                    requiredRamMb = 2048,
+                    availableRamMb = 1024L,
+                    requiredStorageBytes = 1_073_741_824L,
+                    availableStorageBytes = 4_000_000_000L,
+                    packId = "qwen3-0.6b-litert-v1"
+                )
+            },
+            isRecommended = hasCompatibleEntry,
+            isInstalled = false,
+            isActiveDownload = false
+        )
+        return LocalAiModelPackState(
+            status = entry.status,
+            compatibility = compatibility,
+            isEntitled = true,
+            isWifiOnly = true,
+            isAiCoreSupported = isAiCoreSupported,
+            activeEngine = AiEngineType.AI_CORE_GEMMA_4,
+            catalogEntries = listOf(entry)
+        )
     }
 
     private fun assertHealthyQuota(

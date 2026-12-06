@@ -2934,6 +2934,49 @@ class AddExpenseViewModelTest {
             assertNull(localViewModel.uiState.value.localAiPackBanner)
             job.cancel()
         }
+
+        @Test
+        fun `preserves localAiPackBanner after LoadGroupConfig completes for entitled non-AICore user`() = runTest {
+            val packState = LocalAiModelPackState(
+                status = ModelPackStatus.NotInstalled("1.0.0", 524_288_000L),
+                compatibility = DeviceCompatibilityResult(
+                    isCompatible = true,
+                    reason = null,
+                    availableRamMb = 8192L,
+                    requiredRamMb = 4096,
+                    availableStorageBytes = 4_000_000_000L,
+                    requiredStorageBytes = 1_073_741_824L,
+                    supportedAbis = listOf("arm64-v8a")
+                ),
+                isEntitled = true,
+                isWifiOnly = true,
+                isAiCoreSupported = false,
+                activeEngine = AiEngineType.AI_CORE_GEMMA_4
+            )
+            every { observeLocalAiModelPackStateUseCase() } returns flowOf(packState)
+            coEvery { getGroupExpenseConfigUseCase("group-1", any()) } returns Result.success(
+                configEur.copy(group = groupEur.copy(id = "group-1"))
+            )
+            val localViewModel = AddExpenseViewModel(
+                expenseId = null,
+                configEventHandler = configHandler,
+                currencyEventHandler = currencyHandler,
+                splitEventHandler = splitHandler,
+                subunitSplitEventHandler = subunitSplitHandler,
+                addOnEventHandler = addOnHandler,
+                submitEventHandler = submitHandler,
+                formEventHandler = formHandler,
+                receiptAutoFillEventHandler = receiptAutoFillEventHandler,
+                categorySuggestionEventHandler = categorySuggestionHandler,
+                strategyFactory = strategyFactory
+            )
+            advanceUntilIdle()
+
+            localViewModel.onEvent(AddExpenseUiEvent.LoadGroupConfig("group-1"))
+            advanceUntilIdle()
+
+            assertNotNull(localViewModel.uiState.value.localAiPackBanner)
+        }
     }
 
     @Nested

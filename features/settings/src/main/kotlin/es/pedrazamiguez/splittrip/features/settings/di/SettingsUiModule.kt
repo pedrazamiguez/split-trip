@@ -277,10 +277,12 @@ val settingsUiModule = module {
     viewModel {
         val observePlanAllowancesUseCase = get<ObservePlanAllowancesUseCase>()
         val getReceiptExtractionCapabilityUseCase = get<GetReceiptExtractionCapabilityUseCase>()
+        val observeLocalAiModelPackStateUseCase = get<ObserveLocalAiModelPackStateUseCase>()
         val planAllowancesUiMapper = get<PlanAllowancesUiMapper>()
         PlanAllowancesViewModel(
             observePlanAllowancesUseCase = observePlanAllowancesUseCase,
             getReceiptExtractionCapabilityUseCase = getReceiptExtractionCapabilityUseCase,
+            observeLocalAiModelPackStateUseCase = observeLocalAiModelPackStateUseCase,
             planAllowancesUiMapper = planAllowancesUiMapper
         )
     }
@@ -315,7 +317,8 @@ val settingsUiModule = module {
             updateUserTierUseCase = get<UpdateUserTierUseCase>(),
             isUserAnonymousUseCase = get<IsUserAnonymousUseCase>(),
             reconcileSubscriptionEntitlementsUseCase = get<ReconcileSubscriptionEntitlementsUseCase>(),
-            getReceiptExtractionCapabilityUseCase = get<GetReceiptExtractionCapabilityUseCase>()
+            getReceiptExtractionCapabilityUseCase = get<GetReceiptExtractionCapabilityUseCase>(),
+            observeLocalAiModelPackStateUseCase = get<ObserveLocalAiModelPackStateUseCase>()
         )
         val subscriptionsUiMapper = get<SubscriptionsUiMapper>()
         val billingService = get<BillingService>()

@@ -196,6 +196,12 @@ object JacocoExclusions {
         // The default `toGroupUiModel(group)` body just calls `toGroupUiModel(group, emptyMap())`.
         // The Impl is 100% tested; the interface convenience overloads are structural, not logical.
         "**/presentation/mapper/GroupUiMapper*.*",
+        // Mapper interfaces carrying only Kotlin default parameter values (`= null`);
+        // Kotlin emits unreachable $DefaultImpls bridges for Java binary compatibility.
+        "**/presentation/mapper/SubscriptionsUiMapper.*",
+        "**/presentation/mapper/SubscriptionsUiMapper\$DefaultImpls.*",
+        "**/presentation/mapper/PlanAllowancesUiMapper.*",
+        "**/presentation/mapper/PlanAllowancesUiMapper\$DefaultImpls.*",
         // ── Design-system: constants-only objects — JaCoCo instruments static class initializer ──
         "**/designsystem/constant/**/*.class",
         // ── Sealed UiEvent hierarchies — pure data classes with no logic ─────────
