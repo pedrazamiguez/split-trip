@@ -9,12 +9,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.form.FormErrorBanner
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.form.GradientButton
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.form.SecondaryButton
-import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.input.StyledOutlinedTextField
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.input.PasswordTextField
 import es.pedrazamiguez.splittrip.features.authentication.R
 import es.pedrazamiguez.splittrip.features.authentication.presentation.model.AuthenticationUiEvent
 import es.pedrazamiguez.splittrip.features.authentication.presentation.model.AuthenticationUiState
@@ -40,14 +38,11 @@ internal fun CollisionMergeDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                StyledOutlinedTextField(
+                PasswordTextField(
                     label = stringResource(R.string.login_collision_dialog_password_label),
                     value = uiState.collisionPassword,
                     onValueChange = { onEvent(AuthenticationUiEvent.CollisionPasswordChanged(it)) },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
                     enabled = !uiState.isMerging,
-                    keyboardType = KeyboardType.Password,
                     imeAction = ImeAction.Done,
                     modifier = Modifier.fillMaxWidth()
                 )

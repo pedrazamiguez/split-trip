@@ -12,7 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.unit.dp
 import es.pedrazamiguez.splittrip.core.designsystem.R as DesignSystemR
+import es.pedrazamiguez.splittrip.core.designsystem.foundation.isAppInDarkTheme
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.spacing
 import es.pedrazamiguez.splittrip.core.designsystem.icon.TablerIcons
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.ChevronDown
@@ -21,10 +23,13 @@ import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.Mail
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.form.FormErrorBanner
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.form.GradientButton
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.form.SecondaryButton
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.form.TertiaryButton
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.layout.FlatCard
 import es.pedrazamiguez.splittrip.features.authentication.R
 import es.pedrazamiguez.splittrip.features.authentication.presentation.model.AuthenticationUiEvent
 import es.pedrazamiguez.splittrip.features.authentication.presentation.model.AuthenticationUiState
+
+private val CARD_AMBIENT_ELEVATION = 4.dp
 
 @Suppress("LongMethod")
 @Composable
@@ -38,11 +43,23 @@ internal fun LoginFormCard(
     onForgotPasswordClick: () -> Unit,
     onContinueAsGuestClick: () -> Unit
 ) {
-    val cardColor = MaterialTheme.colorScheme.surfaceContainer
+    val isDark = isAppInDarkTheme()
+    val cardColor = if (isDark) {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLowest
+    }
+    val secondaryButtonColor = if (isDark) {
+        MaterialTheme.colorScheme.surfaceContainerHighest
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    }
 
     FlatCard(
         color = cardColor,
         shape = MaterialTheme.shapes.large,
+        ghostBorder = true,
+        elevation = CARD_AMBIENT_ELEVATION,
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -72,6 +89,7 @@ internal fun LoginFormCard(
                     } else {
                         TablerIcons.Outline.ChevronDown
                     },
+                    containerColor = secondaryButtonColor,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -118,7 +136,7 @@ internal fun LoginFormCard(
 
             OrDivider()
 
-            SecondaryButton(
+            TertiaryButton(
                 text = stringResource(R.string.login_guest_button),
                 onClick = onContinueAsGuestClick,
                 enabled = !anyLoading,

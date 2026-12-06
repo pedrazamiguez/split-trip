@@ -77,6 +77,8 @@
     <string name="content_description_operator_multiply">Multiplicar</string>
     <string name="content_description_operator_divide">Dividir</string>
     <string name="content_description_operator_clear">Borrar cálculo</string>
+    <string name="content_description_show_password">Mostrar contraseña</string>
+    <string name="content_description_hide_password">Ocultar contraseña</string>
 
     <!-- Self-Identification Pronouns -->
     <string name="self_identification_nominative">Tú</string>

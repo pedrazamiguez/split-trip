@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -62,6 +63,37 @@ private fun overflowFor(maxLines: Int): TextOverflow =
 @Composable
 fun ScreenTitleText(
     text: String,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    maxLines: Int = Int.MAX_VALUE,
+    textAlign: TextAlign = TextAlign.Start
+) {
+    Text(
+        text = text,
+        modifier = modifier,
+        color = color.orElse(MaterialTheme.colorScheme.onBackground),
+        style = MaterialTheme.typography.headlineLarge,
+        fontWeight = FontWeight.Bold,
+        maxLines = maxLines,
+        overflow = overflowFor(maxLines),
+        textAlign = textAlign
+    )
+}
+
+/**
+ * [AnnotatedString] overload of [ScreenTitleText] for multi-styled headlines
+ * such as dual-tone brand wordmarks while preserving the sealed `headlineLarge`
+ * (Plus Jakarta Sans Bold) typographic contract.
+ *
+ * @param text      Styled [AnnotatedString] content to display.
+ * @param modifier  Modifier applied to the underlying [Text].
+ * @param color     Fallback colour when spans do not specify one; defaults to `onBackground`.
+ * @param maxLines  Defaults to unlimited. Pass a value to truncate with ellipsis.
+ * @param textAlign Text alignment within the layout bounds.
+ */
+@Composable
+fun ScreenTitleText(
+    text: AnnotatedString,
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
     maxLines: Int = Int.MAX_VALUE,
@@ -239,17 +271,19 @@ fun BodyText(
  * Use for secondary information within a card row (e.g., date, participant count)
  * or below a primary label.
  *
- * @param text     Text content to display.
- * @param modifier Modifier applied to the underlying [Text].
- * @param color    Overrides the default `onSurfaceVariant` colour.
- * @param maxLines Defaults to 1 with ellipsis.
+ * @param text      Text content to display.
+ * @param modifier  Modifier applied to the underlying [Text].
+ * @param color     Overrides the default `onSurfaceVariant` colour.
+ * @param maxLines  Defaults to 1 with ellipsis.
+ * @param textAlign Text alignment within the layout bounds.
  */
 @Composable
 fun SecondaryBodyText(
     text: String,
     modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
-    maxLines: Int = 1
+    maxLines: Int = 1,
+    textAlign: TextAlign = TextAlign.Start
 ) {
     Text(
         text = text,
@@ -258,7 +292,8 @@ fun SecondaryBodyText(
         style = MaterialTheme.typography.bodySmall,
         fontWeight = FontWeight.Normal,
         maxLines = maxLines,
-        overflow = overflowFor(maxLines)
+        overflow = overflowFor(maxLines),
+        textAlign = textAlign
     )
 }
 

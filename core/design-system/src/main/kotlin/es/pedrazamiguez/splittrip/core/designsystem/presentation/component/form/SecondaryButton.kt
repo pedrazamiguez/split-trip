@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -49,6 +50,7 @@ private const val DISABLED_CONTENT_ALPHA = 0.38f
  * @param isLoading    Replaces the label with a spinner and suppresses interaction.
  * @param leadingIcon    Optional icon to the left of [text].
  * @param trailingIcon   Optional icon to the right of [text].
+ * @param containerColor Optional enabled container colour override; defaults to `surfaceContainerHigh`.
  * @param contentPadding Inner padding applied around the button content.
  */
 @Composable
@@ -60,12 +62,17 @@ fun SecondaryButton(
     isLoading: Boolean = false,
     leadingIcon: ImageVector? = null,
     trailingIcon: ImageVector? = null,
+    containerColor: Color = Color.Unspecified,
     contentPadding: PaddingValues = GradientButtonDefaults.ContentPadding
 ) {
     val interactable = enabled && !isLoading
 
-    val containerColor = if (enabled) {
-        MaterialTheme.colorScheme.surfaceContainerHigh
+    val resolvedContainerColor = if (enabled) {
+        if (containerColor != Color.Unspecified) {
+            containerColor
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        }
     } else {
         MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_CONTAINER_ALPHA)
     }
@@ -87,7 +94,7 @@ fun SecondaryButton(
                 shape = CircleShape
             )
             .clip(CircleShape)
-            .background(color = containerColor, shape = CircleShape)
+            .background(color = resolvedContainerColor, shape = CircleShape)
             .debouncedClickable(
                 interactionSource = interactionSource,
                 indication = ripple(color = MaterialTheme.colorScheme.onSurface),
