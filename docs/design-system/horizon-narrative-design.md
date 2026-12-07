@@ -315,21 +315,30 @@ SelectedGroupCard(
 
 | Tier | Component | Style | Usage |
 |---|---|---|---|
-| **Primary** | `GradientButton` | Linear gradient (`primary` → `primaryContainer`), `CircleShape`, `titleSmall` Bold | Main form submits, hero CTAs |
-| **Secondary** | `SecondaryButton` | `surfaceContainerHigh` fill, `CircleShape`, same height as gradient | Supporting actions (Back, Cancel) |
+| **Primary** | `GradientButton` | Linear gradient (`primary` → `primaryContainer`), `CircleShape`, `titleSmall` Bold, tinted ambient shadow (`4.dp` light / `0.dp` dark, `FlatElevation` opt-out) | Main form submits, hero CTAs |
+| **Secondary** | `SecondaryButton` | `surfaceContainerHigh` fill, `CircleShape`, same height as gradient, configurable `elevation` (`TonalElevation = 0.dp` inside glass sheets) | Supporting actions (Back, Cancel, secondary auth) |
+| **Tertiary** | `TertiaryButton` | `OUTLINED` (`1.dp` ghost border, default) or `BORDERLESS` (no border, compact padding, `48.dp` touch target) | Low-emphasis actions ("Continue as Guest", "Skip") |
 | **Destructive** | `DestructiveButton` | Ghost style, `error` text | Delete, leave actions |
 
 **`GradientButton` details:**
 - Full-pill shape (`CircleShape`) for the "Welcoming" brand pillar.
+- Soft tinted ambient shadow (`gradientStart` at 28% alpha, `4.dp` default elevation in light mode, automatically suppressed in dark mode per §4.4, opt-out via `GradientButtonDefaults.FlatElevation`).
 - Loading state: replaces label with `CircularProgressIndicator` in `onPrimary` colour.
 - Disabled state: reduced opacity on gradient background.
 - Built as `Box` with `clickable` + gradient `Modifier.background` (not Material `Button`) to support brush fills.
 - Supports `leadingIcon` and `trailingIcon`.
 - Three colour tiers: `GradientButtonDefaults.primaryColors()`, `.secondaryColors()`, `.tertiaryColors()`.
 
+**`SecondaryButton` & `TertiaryButton` details:**
+- Pass `elevation = SecondaryButtonDefaults.TonalElevation` (`0.dp`) on `SecondaryButton` when hosted inside a `GlassmorphicSheet` for clean shadow-free tonal layering.
+- Pass `style = TertiaryButtonStyle.BORDERLESS` on `TertiaryButton` for quiet ghost text actions without a `1.dp` pill border while keeping `48.dp` accessible tap height and `debouncedClickable`.
+
+**Pre-App Brand Lockup (`BrandMarkLockup`):**
+- For pre-app editorial headers (`EditorialBackdropScaffold`), prefer `BrandMarkLockup` (`DEFAULT` `28.dp`/`24.sp` or `COMPACT` `22.dp`/`20.sp`) pairing `ic_brand_logo` and the dual-tone `buildBrandWordmark()` (`Split` in `onSurface` / `Trip` in `primary`) over the shadowed squircle `BrandLogoBadge`. Supports `frostedPill = true` with Haze glass and a neutral `outlineVariant` hairline border (strictly excluding secondary-cyan badge tokens).
+
 **`FormSubmitButton`** delegates to `GradientButton` and handles keyboard-aware bottom padding.
 
-> **Implementation:** `GradientButton.kt`, `SecondaryButton.kt`, `DestructiveButton.kt`, `FormSubmitButton.kt` in `core/design-system/.../component/form/`
+> **Implementation:** `GradientButton.kt`, `SecondaryButton.kt`, `SecondaryButtonDefaults.kt`, `TertiaryButton.kt`, `TertiaryButtonStyle.kt`, `DestructiveButton.kt`, `FormSubmitButton.kt` in `core/design-system/.../component/form/` and `BrandMarkLockup.kt`, `BrandMarkLockupSize.kt` in `core/design-system/.../component/brand/`
 
 ### 5.2 Cards
 
@@ -453,7 +462,22 @@ Box(
 
 Powered by the `dev.chrisbanes.haze` library (`dev.chrisbanes.haze:haze` and `dev.chrisbanes.haze:haze-blur`, Haze 2.0). Constants and the `Modifier.horizonGlassEffect()` extension live in `GlassmorphismDefaults`.
 
-> **Implementation:** `GlassmorphismDefaults.kt`, `LocalHazeState.kt` in `core/design-system/.../foundation/` and `DynamicTopAppBar.kt` in `core/design-system/.../presentation/topbar/`
+#### Pre-App Editorial Backdrop & Glassmorphic Sheet
+
+Pre-app screens (`:features:authentication`, `:features:onboarding`) use `EditorialBackdropScaffold` + `GlassmorphicSheet` over 100% offline curated WebP scenes (`EditorialBackdrop`):
+- **Photography Glass Recipe (`GlassmorphismDefaults.editorialGlassStyle`):**
+  - **Light mode:** `HorizonSurface` at **80% opacity** (`EDITORIAL_GLASS_LIGHT_TINT_ALPHA`) + **24 dp** blur (`EditorialGlassLightBlurRadius`).
+  - **Dark mode:** `HorizonSurfaceDark` at **74% opacity** (`EDITORIAL_GLASS_DARK_TINT_ALPHA`) + **28 dp** blur (`EditorialGlassDarkBlurRadius`).
+  - **Fallback & Specular Border:** When `hazeState == null`, `GlassmorphicSheet` falls back to `EditorialBackdropDefaults.glassFallbackContainerColor` (`88%` `surface` light / `surfaceContainer` dark) and draws a subtle vertical specular ghost border (`sheetBorderBrush`).
+- **Theme-Aware Readability Scrims (`EditorialBackdropDefaults`):**
+  - **Light `DAYLIGHT` vs `DUSK` Top Scrim:** `DAYLIGHT` fades from `90%` `HorizonSurface` (`0.0f` → `0.66f`); `EditorialBackdrop.ONBOARDING_NOTIFICATIONS` uses `EditorialBackdropScrimTone.DUSK` (`95%` → `86%` → `44%` → `0%`) so blue-hour skies maintain ≥4.5:1 contrast for status bar icons, brand lockups, and headlines.
+  - **Dark Top Scrim & Veil:** Applies a `28%` `HorizonSurfaceDark` photo veil plus a `90%` → `0%` `HorizonSurfaceDark` top scrim so light status bar icons and `onSurface` text stay ≥4.5:1 over bright daytime photography.
+  - **Bottom Grounding Scrim:** Automatically rendered when `footer != null` (`showBottomScrim = footer != null`) so footer links remain legible over dark bottom photography.
+- **Glass-Adapted Soft Fields (`LocalIsInsideGlassSheet` + `glassSoftFieldColors()`):**
+  - `GlassmorphicSheet` provides `LocalIsInsideGlassSheet provides true`. `softFieldColors()` checks this local and delegates to `glassSoftFieldColors()` (`92%` `surfaceContainerLowest` in light mode, `88%` `surfaceContainerHigh` in dark mode, with a `40%` `outlineVariant` ghost border at rest) so `StyledOutlinedTextField` and `PasswordTextField` lift cleanly off frosted glass without nesting-blur artifacts or call-site boilerplate.
+- **Insets & Responsive Placement:** `EditorialBackdropScaffold` applies `WindowInsets.safeDrawing.exclude(WindowInsets.ime)` on the outer frame and `.imePadding()` on the scrollable viewport, constrains foreground width to `420.dp` (`MaxContentWidth`), and supports `EditorialSheetPlacement.BOTTOM_ANCHORED` and `TOP_FLOW`.
+
+> **Implementation:** `GlassmorphismDefaults.kt`, `LocalHazeState.kt`, `LocalIsInsideGlassSheet.kt` in `core/design-system/.../foundation/`, `DynamicTopAppBar.kt` in `core/design-system/.../presentation/topbar/`, and `EditorialBackdrop*.kt`, `GlassmorphicSheet.kt` in `core/design-system/.../presentation/component/editorial/`
 
 ### 5.6 Top Notification Pills & In-App Update Banners
 

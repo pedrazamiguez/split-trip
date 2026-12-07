@@ -146,6 +146,62 @@ internal object GlassmorphismDefaults {
     }
 
     /**
+     * Light-mode editorial glass tint: [HorizonSurface] at **80 % opacity** for photography backdrops.
+     */
+    const val EDITORIAL_GLASS_LIGHT_TINT_ALPHA: Float = 0.80f
+
+    /**
+     * Dark-mode editorial glass tint: [HorizonSurfaceDark] at **74 % opacity** for photography backdrops.
+     */
+    const val EDITORIAL_GLASS_DARK_TINT_ALPHA: Float = 0.74f
+
+    /**
+     * Light-mode editorial glass blur radius: **24 dp**.
+     */
+    val EditorialGlassLightBlurRadius: Dp = 24.dp
+
+    /**
+     * Dark-mode editorial glass blur radius: **28 dp**.
+     */
+    val EditorialGlassDarkBlurRadius: Dp = 28.dp
+
+    /**
+     * Light-mode editorial glass tint color effect.
+     */
+    val EditorialGlassLightTint: HazeColorEffect = HazeColorEffect.tint(
+        HorizonSurface.copy(alpha = EDITORIAL_GLASS_LIGHT_TINT_ALPHA)
+    )
+
+    /**
+     * Dark-mode editorial glass tint color effect.
+     */
+    val EditorialGlassDarkTint: HazeColorEffect = HazeColorEffect.tint(
+        HorizonSurfaceDark.copy(alpha = EDITORIAL_GLASS_DARK_TINT_ALPHA)
+    )
+
+    /**
+     * Light-mode editorial glass blur style combining [EditorialGlassLightBlurRadius] and [EditorialGlassLightTint].
+     */
+    val EditorialGlassLightStyle: HazeBlurStyle = HazeBlurStyle {
+        blurRadius(EditorialGlassLightBlurRadius)
+        colorEffects(listOf(EditorialGlassLightTint))
+    }
+
+    /**
+     * Dark-mode editorial glass blur style combining [EditorialGlassDarkBlurRadius] and [EditorialGlassDarkTint].
+     */
+    val EditorialGlassDarkStyle: HazeBlurStyle = HazeBlurStyle {
+        blurRadius(EditorialGlassDarkBlurRadius)
+        colorEffects(listOf(EditorialGlassDarkTint))
+    }
+
+    /**
+     * Returns the appropriate editorial glass blur style for [darkTheme].
+     */
+    fun editorialGlassStyle(darkTheme: Boolean): HazeBlurStyle =
+        if (darkTheme) EditorialGlassDarkStyle else EditorialGlassLightStyle
+
+    /**
      * Returns the appropriate top app bar blur style for [darkTheme].
      */
     fun topAppBarBlurStyle(darkTheme: Boolean): HazeBlurStyle =

@@ -5,56 +5,83 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import es.pedrazamiguez.splittrip.core.designsystem.foundation.LocalIsInsideGlassSheet
+import es.pedrazamiguez.splittrip.core.designsystem.foundation.isAppInDarkTheme
+
+private const val STANDARD_FOCUS_BORDER_ALPHA = 0.20f
+private const val GLASS_FIELD_CONTAINER_ALPHA_LIGHT = 0.92f
+private const val GLASS_FIELD_CONTAINER_ALPHA_DARK = 0.88f
+private const val GLASS_FIELD_REST_BORDER_ALPHA = 0.40f
+private const val GLASS_FIELD_FOCUS_BORDER_ALPHA_LIGHT = 0.45f
+private const val GLASS_FIELD_FOCUS_BORDER_ALPHA_DARK = 0.50f
 
 /**
  * Returns the Horizon "Soft Field" colors for [StyledOutlinedTextField].
  *
- * Implements the §5 "Soft Field" pattern from the Horizon Narrative:
- * - **Container**: `surfaceContainerLow` in all states — fields look like soft,
- *   borderless containers that barely lift from the page background, keeping the
- *   overall UI light and bright without appearing disabled.
- * - **Border at rest**: fully transparent — no outline is visible.
- * - **Border on focus**: `outline` colour at 20 % opacity — a subtle ghost border appears
- *   on all four sides, giving the user clear focus feedback without visual noise.
- * - **Border in error**: full `error` colour — always visible regardless of focus state.
- * - **Disabled/read-only**: transparent border and same container colour for consistency
- *   with the rest of the form (used by dropdown triggers).
+ * When hosted inside a [GlassmorphicSheet][es.pedrazamiguez.splittrip.core.designsystem.presentation.component.editorial.GlassmorphicSheet]
+ * ([LocalIsInsideGlassSheet] == `true`), automatically delegates to [glassSoftFieldColors] so
+ * inputs lift cleanly off frosted photography glass without call-site boilerplate.
  */
 @Composable
-fun softFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
-    // Container — Soft Field background (surfaceContainerLow in all states)
-    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    errorContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+fun softFieldColors(): TextFieldColors {
+    if (LocalIsInsideGlassSheet.current) return glassSoftFieldColors()
+    return horizonSoftFieldColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        focusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = STANDARD_FOCUS_BORDER_ALPHA),
+        unfocusedBorderColor = Color.Transparent
+    )
+}
 
-    // Border — transparent at rest, ghost on focus, full error colour in error state
-    focusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.20f),
-    unfocusedBorderColor = Color.Transparent,
-    disabledBorderColor = Color.Transparent,
+/**
+ * Returns glass-adapted Horizon "Soft Field" colors for text inputs hosted inside a
+ * [GlassmorphicSheet][es.pedrazamiguez.splittrip.core.designsystem.presentation.component.editorial.GlassmorphicSheet].
+ */
+@Composable
+fun glassSoftFieldColors(): TextFieldColors {
+    val isDark = isAppInDarkTheme()
+    val containerColor = if (isDark) {
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = GLASS_FIELD_CONTAINER_ALPHA_DARK)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = GLASS_FIELD_CONTAINER_ALPHA_LIGHT)
+    }
+    val focusedBorderColor = MaterialTheme.colorScheme.outline.copy(
+        alpha = if (isDark) GLASS_FIELD_FOCUS_BORDER_ALPHA_DARK else GLASS_FIELD_FOCUS_BORDER_ALPHA_LIGHT
+    )
+    val restBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = GLASS_FIELD_REST_BORDER_ALPHA)
+
+    return horizonSoftFieldColors(
+        containerColor = containerColor,
+        focusedBorderColor = focusedBorderColor,
+        unfocusedBorderColor = restBorderColor
+    )
+}
+
+@Composable
+private fun horizonSoftFieldColors(
+    containerColor: Color,
+    focusedBorderColor: Color,
+    unfocusedBorderColor: Color
+): TextFieldColors = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = containerColor,
+    unfocusedContainerColor = containerColor,
+    disabledContainerColor = containerColor,
+    errorContainerColor = containerColor,
+    focusedBorderColor = focusedBorderColor,
+    unfocusedBorderColor = unfocusedBorderColor,
+    disabledBorderColor = unfocusedBorderColor,
     errorBorderColor = MaterialTheme.colorScheme.error,
-
-    // Text
     focusedTextColor = MaterialTheme.colorScheme.onSurface,
     unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
     disabledTextColor = MaterialTheme.colorScheme.onSurface,
     errorTextColor = MaterialTheme.colorScheme.onSurface,
-
-    // Placeholder (shown when field is empty, no label inside)
     focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
     unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
     disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
     errorPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-
-    // Icon colors for disabled state (e.g., read-only dropdown triggers)
     disabledLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
     disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-
-    // Supporting text (error message etc.)
     disabledSupportingTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
     errorSupportingTextColor = MaterialTheme.colorScheme.error,
-
-    // Cursor and selection
     cursorColor = MaterialTheme.colorScheme.primary,
     errorCursorColor = MaterialTheme.colorScheme.error
 )
