@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import es.pedrazamiguez.splittrip.core.designsystem.R as DesignSystemR
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.SplitTripTheme
 import es.pedrazamiguez.splittrip.features.onboarding.R
 import es.pedrazamiguez.splittrip.features.onboarding.presentation.model.OnboardingStep
@@ -35,6 +36,7 @@ class OnboardingScreenTest {
 
     @Test
     fun rendersOnboardingScreen_firstStep_showsNextAndSkipButtons() {
+        val appName = context.getString(DesignSystemR.string.app_name)
         val firstStepTitle = context.getString(R.string.onboarding_step_trips_title)
         val firstStepDescription = context.getString(R.string.onboarding_step_trips_description)
         val nextButtonText = context.getString(R.string.onboarding_next_button)
@@ -52,6 +54,7 @@ class OnboardingScreenTest {
 
         composeRule.waitForIdle()
 
+        composeRule.onNodeWithText(appName).assertIsDisplayed()
         composeRule.onNodeWithText(firstStepTitle).assertIsDisplayed()
         composeRule.onNodeWithText(firstStepDescription).assertIsDisplayed()
         composeRule.onNodeWithText(nextButtonText).assertIsDisplayed()
@@ -103,6 +106,8 @@ class OnboardingScreenTest {
     @Test
     fun rendersOnboardingScreen_lastStep_showsCompleteButton() {
         val completeButtonText = context.getString(R.string.onboarding_complete_button)
+        val backButtonText = context.getString(R.string.onboarding_back_button)
+        val skipButtonText = context.getString(R.string.onboarding_skip_button)
         val lastStepTitle = context.getString(R.string.onboarding_step_settle_title)
         val lastStepDescription = context.getString(R.string.onboarding_step_settle_description)
 
@@ -121,6 +126,39 @@ class OnboardingScreenTest {
         composeRule.onNodeWithText(lastStepTitle).assertIsDisplayed()
         composeRule.onNodeWithText(lastStepDescription).assertIsDisplayed()
         composeRule.onNodeWithText(completeButtonText).assertIsDisplayed()
+        composeRule.onNodeWithText(backButtonText).assertIsDisplayed()
+        composeRule.onNodeWithText(skipButtonText).assertDoesNotExist()
+    }
+
+    @Test
+    fun navigationButtons_onIntermediateStep_invokeNextAndPreviousCallbacks() {
+        val backButtonText = context.getString(R.string.onboarding_back_button)
+        val nextButtonText = context.getString(R.string.onboarding_next_button)
+        var wentBack = false
+        var wentNext = false
+
+        composeRule.setContent {
+            SplitTripTheme {
+                OnboardingScreen(
+                    uiState = OnboardingUiState(
+                        currentStep = OnboardingStep.SMART_SPLITTING
+                    ),
+                    onPreviousClick = { wentBack = true },
+                    onNextClick = { wentNext = true }
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(backButtonText).assertIsDisplayed()
+        composeRule.onNodeWithText(nextButtonText).assertIsDisplayed()
+        composeRule.onNodeWithText(backButtonText).performClick()
+        composeRule.onNodeWithText(nextButtonText).performClick()
+        composeRule.waitForIdle()
+
+        assertTrue("Expected onPreviousClick callback to fire", wentBack)
+        assertTrue("Expected onNextClick callback to fire", wentNext)
     }
 
     @Test
