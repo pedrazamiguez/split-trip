@@ -1,6 +1,7 @@
 package es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handler
 
 import es.pedrazamiguez.splittrip.core.common.presentation.UiText
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.mapper.UserUiMapper
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.CurrencyUiModel
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.SubunitOptionUiModel
 import es.pedrazamiguez.splittrip.domain.enums.ExpenseCategory
@@ -12,6 +13,7 @@ import es.pedrazamiguez.splittrip.domain.enums.RecurrenceFrequency
 import es.pedrazamiguez.splittrip.domain.enums.SplitType
 import es.pedrazamiguez.splittrip.domain.model.ExtractionCapability
 import es.pedrazamiguez.splittrip.domain.model.GroupExpenseConfig
+import es.pedrazamiguez.splittrip.domain.model.Subunit
 import es.pedrazamiguez.splittrip.domain.model.User
 import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
 import es.pedrazamiguez.splittrip.domain.service.ReceiptExtractionService
@@ -71,7 +73,8 @@ class ConfigEventHandler(
     private val receiptExtractionService: ReceiptExtractionService,
     private val featureGateService: FeatureGateService,
     private val aiReceiptQuotaUiMapper: AiReceiptQuotaUiMapper,
-    private val manualReceiptQuotaUiMapper: ManualReceiptQuotaUiMapper
+    private val manualReceiptQuotaUiMapper: ManualReceiptQuotaUiMapper,
+    private val userUiMapper: UserUiMapper
 ) : AddExpenseEventHandler {
 
     private lateinit var _uiState: MutableStateFlow<AddExpenseUiState>
@@ -83,6 +86,9 @@ class ConfigEventHandler(
      * Set by the ViewModel during initialization via [setPostConfigCallback].
      */
     private var postConfigCallback: ((PostConfigAction) -> Unit)? = null
+
+    /** Cached group subunits for dynamic re-filtering on payer member change. */
+    private var allSubunits: List<Subunit> = emptyList()
 
     override fun bind(
         stateFlow: MutableStateFlow<AddExpenseUiState>,
@@ -116,13 +122,16 @@ class ConfigEventHandler(
         // Wiping these would cause the screen to revert to "add expense" titles/labels,
         // re-enable the AI receipt-scan step, and disable forward step jumps.
         if (isGroupChanged) {
+            allSubunits = emptyList()
             _uiState.update { current ->
                 AddExpenseUiState(
                     isLoading = true,
                     configLoadFailed = false,
                     isEditMode = current.isEditMode,
                     screenTitleRes = current.screenTitleRes,
-                    submitLabelRes = current.submitLabelRes
+                    submitLabelRes = current.submitLabelRes,
+                    isAiCapable = current.isAiCapable,
+                    localAiPackBanner = current.localAiPackBanner
                 )
             }
             postConfigCallback?.invoke(PostConfigAction.ResetCategorySuggestion)
@@ -165,9 +174,15 @@ class ConfigEventHandler(
     ) {
         val defaults = resolveDefaults(groupId, config)
 
+        allSubunits = config.subunits
         val memberIds = config.group.members
         val memberProfiles = getMemberProfilesUseCase(memberIds)
         val currentUserId = authenticationService.currentUserId()
+        val groupMembers = userUiMapper.toMemberOptions(
+            memberIds = memberIds,
+            memberProfiles = memberProfiles,
+            currentUserId = currentUserId
+        )
         val initialSplits = addExpenseSplitMapper.buildInitialSplits(
             memberIds = memberIds,
             shares = emptyList(),
@@ -175,9 +190,10 @@ class ConfigEventHandler(
             memberProfiles = memberProfiles,
             currentUserId = currentUserId
         )
-        val userSubunitOptions = filterSubunitsForCurrentUser(currentUserId, config)
+        val userSubunitOptions = filterSubunitsForMember(currentUserId)
 
-        val isAiCapable = receiptExtractionService.capability() == ExtractionCapability.ON_DEVICE_AI
+        val isAiCapable = receiptExtractionService.capability() == ExtractionCapability.ON_DEVICE_AI ||
+            _uiState.value.isAiCapable
         val aiQuota = featureGateService.observeAiReceiptQuota().first()
         val aiQuotaUi = aiReceiptQuotaUiMapper.mapQuotaToUiModel(aiQuota)
         val manualReceiptQuota = featureGateService.observeManualReceiptQuota().first()
@@ -230,6 +246,8 @@ class ConfigEventHandler(
                 selectedSplitType = defaults.defaultSplitType,
                 splits = initialSplits,
                 memberIds = memberIds.toImmutableList(),
+                groupMembers = groupMembers,
+                selectedPayerMemberId = currentUserId,
                 contributionSubunitOptions = userSubunitOptions,
                 error = null
             ).withStepClamped().let { updatedState ->
@@ -276,6 +294,12 @@ class ConfigEventHandler(
     }
 
     /**
+     * Filters cached group subunits to only those where [memberId] belongs.
+     */
+    fun filterSubunitsForMember(memberId: String?): ImmutableList<SubunitOptionUiModel> =
+        filterSubunitsByMember(memberId, allSubunits)
+
+    /**
      * Filters subunits from the config to only those where the current user is a member,
      * returning them as [SubunitOptionUiModel]s for the contribution scope picker.
      */
@@ -283,10 +307,7 @@ class ConfigEventHandler(
         currentUserId: String?,
         config: GroupExpenseConfig
     ): ImmutableList<SubunitOptionUiModel> =
-        config.subunits
-            .filter { currentUserId in it.memberIds }
-            .map { SubunitOptionUiModel(id = it.id, name = it.name) }
-            .toImmutableList()
+        filterSubunitsByMember(currentUserId, config.subunits)
 
     /**
      * Maps domain config into UI option lists and resolves default selections
@@ -465,35 +486,6 @@ class ConfigEventHandler(
     }
 
     /**
-     * Returns `items` reordered so that any element whose ID is in `recentIds` appears
-     * first, in the order specified by `recentIds`. Elements not in `recentIds` follow
-     * in their original order.
-     */
-    private fun <T> reorderByRecent(
-        items: List<T>,
-        recentIds: List<String>,
-        idSelector: (T) -> String
-    ): ImmutableList<T> {
-        val recentIdSet = recentIds.toSet()
-        val recent = recentIds.mapNotNull { id -> items.find { idSelector(it) == id } }
-        val rest = items.filter { idSelector(it) !in recentIdSet }
-        return (recent + rest).toImmutableList()
-    }
-
-    private fun resolveDefaultFundingSource(
-        config: GroupExpenseConfig,
-        mappedFundingSources: List<FundingSourceUiModel>
-    ): FundingSourceUiModel? {
-        val defaultPayerType = if (config.hasManualPocketContributions) {
-            PayerType.GROUP
-        } else {
-            PayerType.USER
-        }
-        return mappedFundingSources.find { it.id == defaultPayerType.name }
-            ?: mappedFundingSources.firstOrNull()
-    }
-
-    /**
      * Holds all mapped option lists and default selections resolved from
      * [GroupExpenseConfig] and user preferences.
      */
@@ -517,4 +509,37 @@ class ConfigEventHandler(
         val mappedSplitTypes: ImmutableList<SplitTypeUiModel>,
         val defaultSplitType: SplitTypeUiModel?
     )
+}
+
+private fun filterSubunitsByMember(
+    memberId: String?,
+    subunits: List<Subunit>
+): ImmutableList<SubunitOptionUiModel> =
+    subunits
+        .filter { memberId != null && memberId in it.memberIds }
+        .map { SubunitOptionUiModel(id = it.id, name = it.name) }
+        .toImmutableList()
+
+private fun <T> reorderByRecent(
+    items: List<T>,
+    recentIds: List<String>,
+    idSelector: (T) -> String
+): ImmutableList<T> {
+    val recentIdSet = recentIds.toSet()
+    val recent = recentIds.mapNotNull { id -> items.find { idSelector(it) == id } }
+    val rest = items.filter { idSelector(it) !in recentIdSet }
+    return (recent + rest).toImmutableList()
+}
+
+private fun resolveDefaultFundingSource(
+    config: GroupExpenseConfig,
+    mappedFundingSources: List<FundingSourceUiModel>
+): FundingSourceUiModel? {
+    val defaultPayerType = if (config.hasManualPocketContributions) {
+        PayerType.GROUP
+    } else {
+        PayerType.USER
+    }
+    return mappedFundingSources.find { it.id == defaultPayerType.name }
+        ?: mappedFundingSources.firstOrNull()
 }

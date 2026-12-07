@@ -318,20 +318,30 @@
 
     
     <string name="funding_source_title">Pagado con</string>
-    <string name="funding_source_subtitle">Elige si este pago sale del pocket del grupo o de tu propio dinero.</string>
+    <string name="funding_source_subtitle">Elige si alguien del grupo pagó de su bolsillo o si el pago salió del pocket del grupo.</string>
     <string name="funding_source_group_pocket">Pocket del grupo</string>
-    <string name="funding_source_group_pocket_description">El dinero compartido que el grupo ha reunido con aportaciones previas en el pocket virtual. Úsalo si pagas con esos fondos.</string>
-    <string name="funding_source_your_money">Tu dinero</string>
-    <string name="funding_source_your_money_description">Pagas con tu propio dinero. SplitTrip registra el gasto y reparte la parte de cada uno para que te lo reembolsen después.</string>
+    <string name="funding_source_group_pocket_description">Pagado con el dinero compartido que el grupo ya ha reunido en el pocket. Se descuenta directamente del saldo común sin necesidad de reembolsos personales.</string>
+    <string name="funding_source_your_money">Dinero personal</string>
+    <string name="funding_source_your_money_description">Pagado del bolsillo de un miembro (tú u otra persona). SplitTrip registra la parte de cada uno para reembolsárselo al ajustar cuentas.</string>
     <string name="expense_wizard_step_funding_source">Origen</string>
     <string name="expense_review_funding_source">Pagado con</string>
 
     
+    <string name="expense_payer_picker_title">¿Quién pagó?</string>
+    <string name="expense_payer_picker_subtitle">Elígete a ti o registra este gasto en nombre de otro miembro del grupo.</string>
+    <string name="expense_payer_you_label">Tú</string>
     <string name="expense_contribution_scope_title">¿Para quién es este pago?</string>
+    <string name="expense_contribution_scope_subtitle">Elige en qué balance cuenta este pago personal al ajustar cuentas.</string>
     <string name="expense_contribution_scope_for_group">Para todo el grupo</string>
+    <string name="expense_contribution_scope_for_group_description">Registra este pago como una aportación general compartida por todo el grupo.</string>
     <string name="expense_contribution_scope_for_you">Para ti</string>
+    <string name="expense_contribution_scope_for_you_description">Cuenta en tu balance personal para que los demás te devuelvan su parte.</string>
+    <string name="expense_contribution_scope_for_member">Para %1$s</string>
+    <string name="expense_contribution_scope_for_member_description">Cuenta en el balance personal de %1$s para que los demás le devuelvan su parte.</string>
     <string name="expense_contribution_scope_for_subunit">Para %1$s</string>
+    <string name="expense_contribution_scope_for_subunit_description">Cuenta en el balance compartido de %1$s en lugar de un miembro individual.</string>
     <string name="expense_wizard_step_contribution_scope">Pagado para</string>
+    <string name="expense_review_paid_by">Pagado por</string>
     <string name="expense_review_contribution_scope">Pagado para</string>
     <string name="expense_review_scope_personal">Personal</string>
     <string name="expense_review_scope_group">Grupo</string>
@@ -473,18 +483,18 @@
     <string name="expense_step_info_category_description">Agrupa el gasto bajo una categoría y una subcategoría opcional (como Comida y bebida, Alojamiento o Transporte). Es opcional y preselecciona la última categoría que usaste.\n\nLas categorías alimentan el gráfico de gastos en la pestaña de Gastos sin afectar a los balances de los miembros.</string>
 
     <string name="expense_step_info_funding_source_title">Pagado con</string>
-    <string name="expense_step_info_funding_source_description">Elige de dónde salió el dinero para este pago. Es opcional y selecciona por defecto \"Tu dinero\" si el grupo no tiene fondos en el pocket, o \"Pocket del grupo\" si hay un pocket compartido activo.</string>
-    <string name="expense_step_info_funding_source_item_your_money_title">Tu dinero</string>
-    <string name="expense_step_info_funding_source_item_your_money_description">Pagado de tu propio bolsillo. SplitTrip registra la parte de cada miembro para que los demás te devuelvan lo que corresponda en los acuerdos de pago.</string>
+    <string name="expense_step_info_funding_source_description">Elige de dónde salió el dinero para este pago. Es opcional y selecciona por defecto \"Dinero personal\" si el grupo no tiene fondos en el pocket, o \"Pocket del grupo\" si hay un pocket compartido activo.</string>
+    <string name="expense_step_info_funding_source_item_your_money_title">Dinero personal</string>
+    <string name="expense_step_info_funding_source_item_your_money_description">Reparto tradicional de gastos: tú u otro miembro pagáis de vuestro bolsillo y SplitTrip calcula la parte de cada uno para devolverle el dinero en los acuerdos de pago. En el siguiente paso puedes indicar quién pagó.</string>
     <string name="expense_step_info_funding_source_item_group_pocket_title">Pocket del grupo</string>
     <string name="expense_step_info_funding_source_item_group_pocket_description">Pagado con el fondo común que el grupo ya ha reunido. Se descuenta directamente del saldo del pocket sin necesidad de reembolsos personales.</string>
 
-    <string name="expense_step_info_contribution_scope_title">Pagado para</string>
-    <string name="expense_step_info_contribution_scope_description">Solo aparece cuando pagas con \"Tu dinero\". Es opcional y por defecto selecciona \"Para ti\". Define a quién se le acredita este pago en los balances del grupo.</string>
-    <string name="expense_step_info_contribution_scope_item_for_you_title">Para ti</string>
-    <string name="expense_step_info_contribution_scope_item_for_you_description">Acredita tu balance personal para que el grupo te reembolse directamente.</string>
+    <string name="expense_step_info_contribution_scope_title">Quién pagó y para quién</string>
+    <string name="expense_step_info_contribution_scope_description">Aparece al pagar con \"Dinero personal\". Es opcional y por defecto asume que pagas tú para ti. En grupos con más de un miembro, puedes indicar quién pagó realmente (aunque no tenga la app) y elegir en qué balance cuenta este pago.</string>
+    <string name="expense_step_info_contribution_scope_item_for_you_title">Para ti / Para [Miembro]</string>
+    <string name="expense_step_info_contribution_scope_item_for_you_description">Reparto habitual de gastos: cuenta en el balance personal de quien pagó para que el resto del reparto le devuelva su parte en los acuerdos de pago.</string>
     <string name="expense_step_info_contribution_scope_item_for_subunit_title">Para una subunidad</string>
-    <string name="expense_step_info_contribution_scope_item_for_subunit_description">Acredita el balance compartido de tu subunidad.</string>
+    <string name="expense_step_info_contribution_scope_item_for_subunit_description">Aparece cuando quien pagó pertenece a una subunidad. Cuenta en el balance compartido de esa subunidad.</string>
     <string name="expense_step_info_contribution_scope_item_for_group_title">Para todo el grupo</string>
     <string name="expense_step_info_contribution_scope_item_for_group_description">Registra el pago como una aportación general para todo el grupo.</string>
 

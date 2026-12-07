@@ -39,7 +39,7 @@ Our users are couples, flatmates, households, families, friends, and travellers 
 ### Pillar 2: Clear & Group-Oriented (Not Corporate Accounting)
 - **Do:** Frame interactions around shared group experiences (everyday budgets and trips alike, e.g., *"Resumen del grupo"*, *"Registro de gastos"*).
 - **Don't:** Use dry, corporate financial jargon (e.g., avoid *"Posición neta de balance general"*, *"Balance del grupo"* where *"Resumen del grupo"* or *"Estado de cuentas"* is clearer), and forbid trip-locked copy in generic group flows (e.g., avoid *"Finalizar viaje"*, *"Crea viajes ilimitados"*, *"Compañeros de viaje"*).
-- **Store Listing Alignment:** Google Play Store titles, short descriptions, full descriptions, and screenshot captions (`docs/release/store-listing-metadata.md`) speak naturally to both everyday shared groups (couples, flatmates, households, friends) and multi-currency trips, matching the everyday-first in-app experience.
+- **Store Listing Alignment:** Google Play Store titles, short descriptions, full descriptions, and screenshot captions (`docs/release/store-listing-metadata.md`) speak naturally to both everyday shared groups (couples, flatmates/roommates, households, friends) and multi-currency trips, matching the everyday-first in-app experience while applying the documented [Google Play Store ASO Metadata Exception](#google-play-store-aso-metadata-exception) for external search discoverability.
 
 ### Pillar 3: Accurate & Empowering (Not Overly Simplified)
 - **Do:** Accurately reflect multi-currency, multi-subunit, and offline capabilities (e.g., *"Registro de gastos"*, *"Conversión de moneda"*).
@@ -101,6 +101,12 @@ All copy must align strictly with [`docs/domain/ubiquitous-language.md`](../doma
 ### Andalusian EPA (`values-es-rAN/`)
 - Translations in `values-es-rAN/` are derived automatically via `./gradlew generateAndaluzStrings`.
 - Base Spanish strings must adhere to standard spelling and phonetic conventions so the EPA transliteration engine can process them accurately without syntax errors.
+
+### Google Play Store ASO Metadata Exception
+1. **Scope:** This exception applies exclusively to external Google Play Store listing metadata (`docs/release/store-listing-metadata.md` and `docs/release/assets/{en-GB,en-US,es-ES,es-419}/*.txt`). In-app Android UI strings (`res/values*/strings.xml`), release notes, and domain artifacts remain strictly bound to Ubiquitous Language (*tique*, *pocket del grupo*, *acuerdo de pago*, *retirada de efectivo*).
+2. **`es-ES` ASO Exception:** Use *tickets* instead of *tiques* in `es-ES` store copy to capture real Spanish Play Store search intent, and allow high-volume ASO synonyms (*bote común*, *fondo común*) alongside branded UI terms (*pocket del grupo*, *tu posición*, *acuerdos de pago*).
+3. **`es-419` Localization Exception:** Allow Latin American Spanish vocabulary (*dividir cuentas*, *roomies*, *pagos recurrentes*, *recibos*, *boletas*, *liquidar*, *fondo común*, *centavo*, *celular*) exclusively in `es-419` store metadata; do not introduce `res/values-es-r419/` in-app overlays.
+4. **`en-US` Localization Exception:** Superseding [#1691](https://github.com/pedrazamiguez/split-trip/issues/1691) for store listings only, allow US English spelling and terminology (*roommates*, *vacations*, *traveling*, *organizing*, *synchronization*, *itemized*, *recurring bills*, *cent*) in `en-US` store metadata while keeping `res/values/strings.xml` and `en-GB` store metadata in British English (`en-GB`).
 
 ---
 

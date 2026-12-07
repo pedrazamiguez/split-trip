@@ -24,6 +24,11 @@ dependencies {
     // Biometric authentication
     api(libs.androidx.biometric)
 
+    // Google Credential Manager & Sign-In with Google
+    api(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
+
     // Compose essentials
     api(libs.androidx.ui)
     api(libs.androidx.material3)

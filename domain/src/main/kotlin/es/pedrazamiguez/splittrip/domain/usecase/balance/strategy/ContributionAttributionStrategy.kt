@@ -33,7 +33,8 @@ object StandardContributionAttributionStrategy : ContributionAttributionStrategy
                 contribution.userId,
                 subunitMap,
                 contribution.subunitId,
-                groupMemberIds
+                groupMemberIds,
+                contribution.memberSharesSnapshot
             )
             for ((userId, amount) in distributions) {
                 result[userId] = (result[userId] ?: 0L) + amount

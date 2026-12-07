@@ -70,14 +70,23 @@ abstract class BaseUserPreferences(
     }
 
     /**
-     * Selectively clears only the current user's scoped preferences.
+     * Selectively clears only the specified [userId]'s scoped preferences.
      * Device-scoped keys (e.g., onboarding) and other users' keys are preserved.
      */
-    suspend fun clearAll() {
-        val prefix = currentUserPrefix()
+    suspend fun clearForUser(userId: String) {
+        if (userId.isBlank()) return
+        val prefix = "${userId}_"
         context.dataStore.edit { prefs ->
             val keysToRemove = prefs.asMap().keys.filter { it.name.startsWith(prefix) }
             keysToRemove.forEach { prefs.remove(it) }
         }
+    }
+
+    /**
+     * Selectively clears only the current user's scoped preferences.
+     * Device-scoped keys (e.g., onboarding) and other users' keys are preserved.
+     */
+    suspend fun clearAll() {
+        clearForUser(authenticationService.currentUserId() ?: ANONYMOUS_USER)
     }
 }

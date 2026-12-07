@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import java.math.BigDecimal
 
 @Entity(
     tableName = "contributions",
@@ -43,5 +44,7 @@ data class ContributionEntity(
     val contributionDateMillis: Long? = null,
     val createdAtMillis: Long?,
     val lastUpdatedAtMillis: Long?,
-    val syncStatus: String = "SYNCED"
+    val syncStatus: String = "SYNCED",
+    @ColumnInfo(defaultValue = "{}")
+    val memberSharesSnapshot: Map<String, BigDecimal> = emptyMap()
 )

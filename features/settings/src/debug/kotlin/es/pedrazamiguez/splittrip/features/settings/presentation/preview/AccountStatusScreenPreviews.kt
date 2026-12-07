@@ -24,6 +24,7 @@ private fun AccountStatusScreenPreview() {
                 )
             ),
             onLinkGoogleClick = {},
+            onReauthenticateGoogleClick = {},
             onEvent = {}
         )
     }
@@ -44,6 +45,7 @@ private fun AccountStatusScreenPartialLinkedPreview() {
                 )
             ),
             onLinkGoogleClick = {},
+            onReauthenticateGoogleClick = {},
             onEvent = {}
         )
     }
@@ -60,6 +62,30 @@ private fun AccountStatusScreenGuestPreview() {
                 linkedProviders = persistentListOf()
             ),
             onLinkGoogleClick = {},
+            onReauthenticateGoogleClick = {},
+            onEvent = {}
+        )
+    }
+}
+
+@PreviewComplete
+@Composable
+private fun AccountStatusScreenReauthenticateSheetPreview() {
+    PreviewThemeWrapper {
+        AccountStatusScreen(
+            uiState = AccountStatusUiState(
+                isLoading = false,
+                email = "user@example.com",
+                isAnonymous = false,
+                joinDateText = "August 2026",
+                linkedProviders = persistentListOf(
+                    AuthProviderType.EMAIL_PASSWORD,
+                    AuthProviderType.GOOGLE
+                ),
+                showReauthenticateSheet = true
+            ),
+            onLinkGoogleClick = {},
+            onReauthenticateGoogleClick = {},
             onEvent = {}
         )
     }

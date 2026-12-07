@@ -20,6 +20,7 @@ private val ACTIVE_STEP_WIDTH = 28.dp
 private val INACTIVE_STEP_WIDTH = 8.dp
 private val STEP_HEIGHT = 8.dp
 private val STEP_SPACING = 8.dp
+private const val INACTIVE_STEP_ALPHA = 0.22f
 
 @Composable
 fun OnboardingStepIndicator(
@@ -42,7 +43,7 @@ fun OnboardingStepIndicator(
                 targetValue = if (isSelected) {
                     MaterialTheme.colorScheme.primary
                 } else {
-                    MaterialTheme.colorScheme.surfaceContainerHighest
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = INACTIVE_STEP_ALPHA)
                 },
                 label = "step_pill_color"
             )

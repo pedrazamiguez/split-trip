@@ -1,27 +1,33 @@
-Sharing expenses with friends, flatmates, your partner, or family should be about enjoying time together, not doing accounting gymnastics in messy spreadsheets. SplitTrip is the modern, offline-first group expense manager built for everyday shared life and travellers who cross borders.
+Split bills and track shared expenses with friends, roommates, your partner, or family without messy spreadsheets. SplitTrip is a fast, offline-first group expense tracker and bill splitter built for everyday shared living and multi-currency travel.
 
-Whether you are splitting household bills with flatmates, managing a couple's monthly budget, planning a weekend getaway, or backpacking across continents, SplitTrip handles complex currencies, group pockets, and debt settlements effortlessly.
+Whether you are splitting rent and recurring bills with roommates, managing a couple's monthly budget, organizing a weekend getaway, or traveling across continents, SplitTrip calculates who owes whom and simplifies every settlement automatically.
 
-TRUE OFFLINE-FIRST ARCHITECTURE
-Log expenses anywhere: at a restaurant, at the supermarket, on a flight, or in remote areas with zero mobile reception. SplitTrip writes all transactions instantly to your local device database. When internet connection is restored, background synchronisation reconciles changes across your entire group automatically.
+IDEAL FOR EVERY SHARED GROUP
+- Roommates and shared apartments: split rent, utilities, groceries, and recurring bills fairly.
+- Couples and families: track everyday shared budgets and group members into subunits for proportional splits.
+- Group travel and vacations: log travel expenses in 150+ currencies with live exchange rates, even without internet.
+- Dinners, nights out, and events: scan receipts and assign individual items in seconds.
 
-MULTI-CURRENCY & REAL-TIME EXCHANGE RATES
-Spend in Japanese Yen, pay back in Euros, or split in US Dollars. SplitTrip supports 150+ global currencies with live exchange rates and captures immutable rate snapshots at the moment of each transaction so past calculations never shift unexpectedly.
+WORKS COMPLETELY OFFLINE
+Add shared expenses anywhere: at a restaurant, at the grocery store, on a flight, or in remote areas with zero cell reception. SplitTrip writes every entry instantly to your local device database and runs automatic background synchronization across your group as soon as you are back online.
 
-SETTLEMENT CONSENSUS ("YOUR POSITION")
-Eliminate awkwardness when settling up. SplitTrip simplifies tangled balances into the fewest possible transactions. Propose settlements directly within the app, review pending payments, request a review if something looks off, and track mutual confirmation in real time.
+MULTI-CURRENCY EXPENSE TRACKER (150+ CURRENCIES)
+Pay in Japanese Yen, split in Euros, and settle up in US Dollars. SplitTrip supports over 150 global currencies with live exchange rates and captures an immutable rate snapshot on every transaction so past balances never shift unexpectedly.
 
-GROUP POCKETS & FIFO CASH TRANCHES
-Keep shared virtual group funds separate from physical cash in hand. Track contributions into the group pocket and log cash withdrawals with First-In, First-Out (FIFO) currency tracking to ensure exact multi-currency precision down to the cent.
+SMART AI RECEIPT SCANNER (ON-DEVICE)
+Snap a photo or select a PDF of a restaurant, grocery, or rideshare receipt on compatible devices. SplitTrip uses on-device AI to extract the total, currency, and line items automatically, letting you assign individual dishes or shared extras to group members in seconds. Includes a monthly Free allowance, with higher limits on SplitTrip Pro.
 
-SUBUNITS FOR COUPLES & FAMILIES
-Sharing expenses as a couple or family within a larger group? Create subunits to aggregate balances or split bills proportionally between units without tedious manual recalculations.
+CLEAR SETTLEMENTS ("YOUR POSITION")
+Take the awkwardness out of settling up. SplitTrip simplifies tangled group balances into the fewest possible transfers. Propose settlements directly in the app, review pending payments, request a review if something looks off, and confirm payments mutually in real time.
 
-SPENDING INSIGHTS & LEDGER EXPORTS
-Understand where your shared budget goes with interactive category breakdowns, daily spending pace, and per-member charts. Export clean PDF summaries on Free, or unlock unlimited itemised PDF and CSV ledger exports with SplitTrip Pro.
+SHARED GROUP POCKET & CASH TRACKING
+Manage a shared group fund separately from physical cash on hand. Track contributions to the group pocket and log cash withdrawals with First-In, First-Out (FIFO) currency tracking for exact multi-currency precision down to the cent.
 
-SMART ON-DEVICE RECEIPT SCANNING
-Snap a photo or select a PDF of your dining, grocery, or taxi receipt on compatible devices. SplitTrip uses on-device AI to extract the total, currency, and line items automatically, letting you assign specific items or add-ons to group members in seconds. Includes a monthly Free allowance, with higher limits on SplitTrip Pro.
+FLEXIBLE SPLITS & SUBUNITS FOR COUPLES
+Split bills equally, by exact amounts, by percentages, or by shares. Traveling or sharing a home as a couple or family inside a larger group? Create subunits to aggregate balances and split costs proportionally without manual recalculations.
 
-AD-FREE WITH PRO & PRIVACY-FIRST
-Your financial data belongs to you. No bank linking or credit cards required. SplitTrip is a dedicated shared-expense ledger: we never access your personal bank accounts or process money transfers. SplitTrip Pro offers an entirely ad-free experience alongside expanded limits, while the Free tier includes non-intrusive banner and occasional interstitial ads. SplitTrip never sells your transaction history to data brokers.
+SPENDING INSIGHTS, FILTERS & PDF / CSV EXPORTS
+See where your shared budget goes with interactive category charts, daily spending pace, per-member breakdowns, and smart filters by payment method or status. Export clean PDF summaries on Free, or unlock unlimited itemized PDF and CSV ledger exports with SplitTrip Pro.
+
+PRIVACY-FIRST & AD-FREE WITH PRO
+Your financial data belongs to you. No bank linking or credit cards required. SplitTrip is an independent shared-expense ledger: we never access your bank accounts, process money transfers, or sell your transaction history. SplitTrip Pro offers an entirely ad-free experience alongside expanded limits, while the Free tier includes non-intrusive ads.

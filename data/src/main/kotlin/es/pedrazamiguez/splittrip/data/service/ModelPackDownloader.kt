@@ -23,7 +23,9 @@ internal class HttpModelPackDownloader(
     private val connectionFactory: (URL) -> HttpURLConnection = { targetUrl ->
         targetUrl.openConnection() as HttpURLConnection
     },
-    private val timeProvider: () -> Long = { System.currentTimeMillis() }
+    private val timeProvider: () -> Long = { System.currentTimeMillis() },
+    private val connectTimeoutMs: Int = DEFAULT_CONNECT_TIMEOUT_MS,
+    private val readTimeoutMs: Int = DEFAULT_READ_TIMEOUT_MS
 ) : ModelPackDownloader {
 
     override suspend fun downloadToFile(
@@ -43,18 +45,7 @@ internal class HttpModelPackDownloader(
 
         var connection: HttpURLConnection? = null
         return try {
-            connection = connectionFactory(URL(url)).apply {
-                requestMethod = HTTP_GET
-                connectTimeout = TIMEOUT_MS
-                readTimeout = TIMEOUT_MS
-                instanceFollowRedirects = true
-            }
-
-            val responseCode = connection.responseCode
-            if (responseCode != HttpURLConnection.HTTP_OK) {
-                return Result.failure(IOException("Unexpected HTTP response code: $responseCode"))
-            }
-
+            connection = openFinalConnection(url)
             val contentLength = connection.contentLengthLong.takeIf { it > 0L } ?: expectedSizeBytes
             val totalDownloaded = streamToFile(
                 connection = connection,
@@ -70,6 +61,65 @@ internal class HttpModelPackDownloader(
         } finally {
             connection?.disconnect()
         }
+    }
+
+    private fun openGetConnection(targetUrl: URL): HttpURLConnection =
+        connectionFactory(targetUrl).apply {
+            requestMethod = HTTP_GET
+            connectTimeout = connectTimeoutMs
+            readTimeout = readTimeoutMs
+            instanceFollowRedirects = false
+        }
+
+    private fun readResponseCode(connection: HttpURLConnection): Int =
+        try {
+            connection.responseCode
+        } catch (e: Exception) {
+            connection.disconnect()
+            throw e
+        }
+
+    private suspend fun openFinalConnection(initialUrl: String): HttpURLConnection {
+        var currentUrl = URL(initialUrl)
+        for (redirectCount in 0..MAX_REDIRECTS) {
+            currentCoroutineContext().ensureActive()
+            val connection = openGetConnection(currentUrl)
+            val responseCode = readResponseCode(connection)
+            when (responseCode) {
+                HttpURLConnection.HTTP_OK -> return connection
+                in REDIRECT_STATUS_CODES -> {
+                    val location = connection.getHeaderField(HEADER_LOCATION)?.trim()
+                    connection.disconnect()
+                    currentUrl = resolveRedirectUrl(currentUrl, responseCode, location, redirectCount)
+                }
+                else -> {
+                    connection.disconnect()
+                    throw IOException("Unexpected HTTP response code: $responseCode")
+                }
+            }
+        }
+        throw IOException("Too many HTTP redirects (exceeded $MAX_REDIRECTS)")
+    }
+
+    private fun resolveRedirectUrl(
+        currentUrl: URL,
+        responseCode: Int,
+        location: String?,
+        redirectCount: Int
+    ): URL {
+        val validationError = when {
+            location.isNullOrEmpty() -> "Redirect response $responseCode missing Location header"
+            redirectCount >= MAX_REDIRECTS -> "Too many HTTP redirects (exceeded $MAX_REDIRECTS)"
+            else -> null
+        }
+        if (validationError != null) {
+            throw IOException(validationError)
+        }
+        val nextUrl = URL(currentUrl, location)
+        if (!nextUrl.protocol.equals(HTTPS_PROTOCOL, ignoreCase = true)) {
+            throw IOException("Redirect target URL must use HTTPS")
+        }
+        return nextUrl
     }
 
     private suspend fun streamToFile(
@@ -129,10 +179,23 @@ internal class HttpModelPackDownloader(
         return ((downloadedBytes * PERCENT_SCALE) / totalBytes).toInt().coerceIn(0, PERCENT_SCALE)
     }
 
-    private companion object {
+    companion object {
+        internal const val DEFAULT_CONNECT_TIMEOUT_MS = 8_000
+        internal const val DEFAULT_READ_TIMEOUT_MS = 30_000
+        internal const val MAX_REDIRECTS = 5
         private const val HTTPS_SCHEME = "https://"
+        private const val HTTPS_PROTOCOL = "https"
+        private const val HEADER_LOCATION = "Location"
         private const val HTTP_GET = "GET"
-        private const val TIMEOUT_MS = 30_000
+        private const val HTTP_TEMP_REDIRECT = 307
+        private const val HTTP_PERM_REDIRECT = 308
+        private val REDIRECT_STATUS_CODES = setOf(
+            HttpURLConnection.HTTP_MOVED_PERM,
+            HttpURLConnection.HTTP_MOVED_TEMP,
+            HttpURLConnection.HTTP_SEE_OTHER,
+            HTTP_TEMP_REDIRECT,
+            HTTP_PERM_REDIRECT
+        )
         private const val STREAM_BUFFER_SIZE = 32_768
         private const val PERCENT_SCALE = 100
         private const val PROGRESS_MIN_PERCENT_DELTA = 1

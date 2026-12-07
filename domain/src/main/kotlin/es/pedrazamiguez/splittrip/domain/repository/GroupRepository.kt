@@ -1,10 +1,25 @@
 package es.pedrazamiguez.splittrip.domain.repository
 
 import es.pedrazamiguez.splittrip.domain.model.Group
+import es.pedrazamiguez.splittrip.domain.model.User
 import kotlinx.coroutines.flow.Flow
 
 interface GroupRepository {
-    suspend fun createGroup(group: Group): String
+    /**
+     * Creates a new group.
+     *
+     * Offline-first: saves [pendingUsers] non-destructively and the group to
+     * Room immediately, then persists the group, members, and [pendingUsers]
+     * atomically inside a single Firestore write batch.
+     *
+     * @param group The group to create.
+     * @param pendingUsers Unregistered pending user placeholders referenced by [group].
+     * @return The generated group ID.
+     */
+    suspend fun createGroup(
+        group: Group,
+        pendingUsers: List<User> = emptyList()
+    ): String
     suspend fun getGroupById(groupId: String): Group?
     suspend fun getGroupByIdLocal(groupId: String): Group?
     fun getGroupByIdFlow(groupId: String): Flow<Group?>
@@ -26,13 +41,19 @@ interface GroupRepository {
     /**
      * Adds new members to an existing group.
      *
-     * Offline-first: saves the updated group (with new members appended) to
-     * Room immediately, then syncs to Firestore in the background.
+     * Offline-first: saves [pendingUsers] non-destructively and the updated group
+     * (with new members appended) to Room immediately, then persists member additions
+     * and [pendingUsers] atomically inside a single Firestore write batch.
      *
      * @param groupId The ID of the group to add members to.
      * @param newMemberIds The IDs of the new members to add.
+     * @param pendingUsers Unregistered pending user placeholders among [newMemberIds].
      */
-    suspend fun addMembers(groupId: String, newMemberIds: List<String>)
+    suspend fun addMembers(
+        groupId: String,
+        newMemberIds: List<String>,
+        pendingUsers: List<User> = emptyList()
+    )
 
     /**
      * Removes a member from a group.

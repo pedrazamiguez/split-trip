@@ -2,6 +2,7 @@ package es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel
 
 import es.pedrazamiguez.splittrip.domain.usecase.auth.IsUserAnonymousUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.setting.GetReceiptExtractionCapabilityUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.setting.ObserveLocalAiModelPackStateUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.user.GetCurrentUserProfileUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.user.ObserveCurrentUserProfileUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.user.ObserveProAllowlistAccessUseCase
@@ -15,5 +16,6 @@ data class SubscriptionsUseCases(
     val updateUserTierUseCase: UpdateUserTierUseCase,
     val isUserAnonymousUseCase: IsUserAnonymousUseCase,
     val reconcileSubscriptionEntitlementsUseCase: ReconcileSubscriptionEntitlementsUseCase,
-    val getReceiptExtractionCapabilityUseCase: GetReceiptExtractionCapabilityUseCase
+    val getReceiptExtractionCapabilityUseCase: GetReceiptExtractionCapabilityUseCase,
+    val observeLocalAiModelPackStateUseCase: ObserveLocalAiModelPackStateUseCase
 )

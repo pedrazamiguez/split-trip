@@ -10,10 +10,13 @@ import es.pedrazamiguez.splittrip.domain.service.CloudMetadataService
 import es.pedrazamiguez.splittrip.domain.service.PasswordValidationService
 import es.pedrazamiguez.splittrip.domain.service.ReceiptExtractionService
 import es.pedrazamiguez.splittrip.domain.service.ReceiptOcrService
+import es.pedrazamiguez.splittrip.domain.usecase.auth.DeleteAccountUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.GetLinkedProvidersUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.IsUserAnonymousUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.LinkEmailPasswordUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.LinkGoogleAccountUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.auth.ReauthenticateWithEmailPasswordUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.auth.ReauthenticateWithGoogleUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.SendPasswordResetEmailUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.SignOutUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.auth.UnlinkProviderUseCase
@@ -93,6 +96,8 @@ import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.Setti
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.SubscriptionsUseCases
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.SubscriptionsViewModel
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.ThemeViewModel
+import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.handler.AccountDeletionEventHandler
+import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.handler.AccountDeletionEventHandlerImpl
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.handler.AccountStatusEventHandler
 import es.pedrazamiguez.splittrip.features.settings.presentation.viewmodel.handler.AccountStatusEventHandlerImpl
 import org.koin.core.module.dsl.viewModel
@@ -205,9 +210,25 @@ val settingsUiModule = module {
         )
     }
 
+    factory<AccountDeletionEventHandler> {
+        val deleteAccountUseCase = get<DeleteAccountUseCase>()
+        val reauthenticateWithEmailPasswordUseCase = get<ReauthenticateWithEmailPasswordUseCase>()
+        val reauthenticateWithGoogleUseCase = get<ReauthenticateWithGoogleUseCase>()
+        val accountStatusUiMapper = get<AccountStatusUiMapper>()
+        AccountDeletionEventHandlerImpl(
+            deleteAccountUseCase = deleteAccountUseCase,
+            reauthenticateWithEmailPasswordUseCase = reauthenticateWithEmailPasswordUseCase,
+            reauthenticateWithGoogleUseCase = reauthenticateWithGoogleUseCase,
+            accountStatusUiMapper = accountStatusUiMapper
+        )
+    }
+
     viewModel {
+        val accountStatusEventHandler = get<AccountStatusEventHandler>()
+        val accountDeletionEventHandler = get<AccountDeletionEventHandler>()
         AccountStatusViewModel(
-            accountStatusEventHandler = get<AccountStatusEventHandler>()
+            accountStatusEventHandler = accountStatusEventHandler,
+            accountDeletionEventHandler = accountDeletionEventHandler
         )
     }
 
@@ -256,10 +277,12 @@ val settingsUiModule = module {
     viewModel {
         val observePlanAllowancesUseCase = get<ObservePlanAllowancesUseCase>()
         val getReceiptExtractionCapabilityUseCase = get<GetReceiptExtractionCapabilityUseCase>()
+        val observeLocalAiModelPackStateUseCase = get<ObserveLocalAiModelPackStateUseCase>()
         val planAllowancesUiMapper = get<PlanAllowancesUiMapper>()
         PlanAllowancesViewModel(
             observePlanAllowancesUseCase = observePlanAllowancesUseCase,
             getReceiptExtractionCapabilityUseCase = getReceiptExtractionCapabilityUseCase,
+            observeLocalAiModelPackStateUseCase = observeLocalAiModelPackStateUseCase,
             planAllowancesUiMapper = planAllowancesUiMapper
         )
     }
@@ -294,7 +317,8 @@ val settingsUiModule = module {
             updateUserTierUseCase = get<UpdateUserTierUseCase>(),
             isUserAnonymousUseCase = get<IsUserAnonymousUseCase>(),
             reconcileSubscriptionEntitlementsUseCase = get<ReconcileSubscriptionEntitlementsUseCase>(),
-            getReceiptExtractionCapabilityUseCase = get<GetReceiptExtractionCapabilityUseCase>()
+            getReceiptExtractionCapabilityUseCase = get<GetReceiptExtractionCapabilityUseCase>(),
+            observeLocalAiModelPackStateUseCase = get<ObserveLocalAiModelPackStateUseCase>()
         )
         val subscriptionsUiMapper = get<SubscriptionsUiMapper>()
         val billingService = get<BillingService>()

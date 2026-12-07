@@ -1,27 +1,33 @@
-Compartir gastos con amigos, en pareja, en piso compartido o en familia consiste en disfrutar juntos, no en pelear con hojas de cálculo ni acumular recibos arrugados. SplitTrip es el gestor inteligente de gastos compartidos pensado para grupos del día a día y viajeros que cruzan fronteras.
+Divide y reparte gastos compartidos con amigos, en pareja, en piso compartido o en familia sin pelear con hojas de cálculo ni acumular recibos. SplitTrip es una app para dividir gastos en grupo que funciona sin conexión, pensada tanto para la convivencia diaria como para viajes en varias divisas.
 
-Tanto si repartes facturas de casa con compañeros de piso, gestionas el presupuesto en pareja, organizas una escapada de fin de semana o recorres varios países, SplitTrip resuelve los cambios de moneda, los pockets del grupo y los acuerdos de pago con total claridad y elegancia.
+Tanto si repartes facturas y domiciliaciones con compañeros de piso, gestionas el presupuesto en pareja, organizas una cena o recorres varios países, SplitTrip calcula automáticamente quién debe a quién y resuelve los acuerdos de pago con claridad.
 
-FUNCIONAMIENTO REAL SIN CONEXIÓN (OFFLINE-FIRST)
-Añade gastos en cualquier lugar: en un restaurante, en el supermercado, en un vuelo o en zonas de montaña sin cobertura. SplitTrip registra todas las transacciones de forma instantánea en la base de datos local de tu móvil. En cuanto recuperes la conexión, la sincronización en segundo plano actualiza los datos del grupo de forma automática y transparente.
+IDEAL PARA TODO TIPO DE GRUPOS
+- Piso compartido y hogar: reparte alquiler, suministros, compras del supermercado y recibos o domiciliaciones recurrentes.
+- Parejas y familias: lleva un presupuesto compartido y agrupa miembros en subunidades para hacer repartos proporcionales.
+- Viajes y escapadas: registra gastos de viaje en más de 150 divisas con cambio oficial, incluso sin internet.
+- Cenas, planes y eventos: escanea tickets y asigna consumiciones individuales en segundos.
 
-MULTIDIVISA Y TIPOS DE CAMBIO OFICIALES
-Paga en yenes, aporta en dólares o acuerda pagos en euros. Compatible con más de 150 divisas internacionales con tipos de cambio actualizados. SplitTrip almacena una instantánea inmutable del cambio oficial en cada gasto para que las cuentas nunca varíen con el tiempo.
+FUNCIONA SIN CONEXIÓN (SIN INTERNET)
+Añade gastos compartidos en cualquier lugar: en un restaurante, en el supermercado, en un vuelo o en zonas de montaña sin cobertura. SplitTrip registra cada gasto al instante en la base de datos local de tu móvil y sincroniza el grupo automáticamente en segundo plano en cuanto recuperas la conexión.
+
+GASTOS MULTIDIVISA EN MÁS DE 150 MONEDAS
+Paga en yenes, aporta en dólares o acuerda pagos en euros. Compatible con más de 150 divisas internacionales con tipos de cambio oficiales actualizados. SplitTrip almacena una instantánea inmutable del cambio en cada transacción para que las cuentas nunca varíen con el tiempo.
+
+ESCÁNER DE TICKETS CON IA EN EL DISPOSITIVO
+Fotografía o selecciona el PDF de un ticket o recibo de supermercado, restaurante o transporte en dispositivos compatibles. SplitTrip utiliza IA en el dispositivo para detectar importe total, divisa y conceptos automáticamente, permitiéndote asignar extras o consumiciones individuales en segundos. Incluye un cupo mensual gratuito y límites ampliados con SplitTrip Pro.
 
 ACUERDOS DE PAGO Y CONSENSO ("TU POSICIÓN")
-Olvídate de las tensiones al ajustar cuentas. SplitTrip simplifica las deudas cruzadas para saldarlas con el menor número de transferencias posible. Propón acuerdos de pago, revisa transferencias pendientes, pide revisión si algo no cuadra y confirma recepciones con un sistema de consenso claro y transparente.
+Olvídate de las tensiones al ajustar cuentas. SplitTrip simplifica las deudas cruzadas para saldarlas con el menor número de transferencias posible. Propón acuerdos de pago, revisa transferencias pendientes, pide revisión si algo no cuadra y confirma recepciones con consenso mutuo.
 
-POCKET DEL GRUPO Y RETIRADAS DE EFECTIVO
-Gestiona el fondo virtual compartido separado del dinero físico. Registra aportaciones al pocket del grupo y retiradas de efectivo con trazabilidad FIFO de divisas, garantizando precisión exacta hasta el último céntimo.
+POCKET DEL GRUPO, BOTE COMÚN Y EFECTIVO
+Gestiona el fondo común compartido separado del dinero físico. Registra aportaciones al pocket del grupo y retiradas de efectivo con trazabilidad FIFO de divisas, garantizando precisión exacta hasta el último céntimo.
 
-SUBUNIDADES PARA PAREJAS Y FAMILIAS
-¿Compartes gastos en pareja o en familia dentro de un grupo grande? Agrupa miembros en subunidades para repartir costes de forma conjunta o proporcional sin necesidad de hacer cálculos manuales.
+REPARTOS FLEXIBLES Y SUBUNIDADES
+Reparte gastos a partes iguales, por importes exactos, por porcentajes o por cuotas. Si compartes gastos en pareja o en familia dentro de un grupo grande, crea subunidades para agrupar balances y calcular el reparto sin cuentas manuales.
 
-ANÁLISIS DE GASTOS Y EXPORTACIÓN DE INFORMES
-Descubre en qué se va el presupuesto compartido con gráficos interactivos por categoría, ritmo diario de gasto y desglose por participante. Exporta resúmenes en PDF con el plan gratuito o desbloquea informes completos en PDF y CSV con SplitTrip Pro.
+ANÁLISIS DE GASTOS, FILTROS Y EXPORTACIÓN A PDF Y CSV
+Descubre en qué se va el presupuesto compartido con gráficos por categoría, ritmo diario de gasto, desglose por participante y filtros por método de pago o estado. Exporta resúmenes en PDF con el plan gratuito o desbloquea informes completos en PDF y CSV con SplitTrip Pro.
 
-ESCANEO INTELIGENTE DE TIQUES EN EL DISPOSITIVO
-Fotografía o selecciona el PDF de un tique de supermercado, cena o transporte en dispositivos compatibles. SplitTrip utiliza IA en el dispositivo para detectar importes, divisa y conceptos automáticamente, permitiéndote asignar extras o consumiciones individuales en segundos. Incluye un cupo mensual gratuito y límites ampliados con SplitTrip Pro.
-
-SIN PUBLICIDAD CON PRO Y MÁXIMA PRIVACIDAD
-Tus datos financieros son únicamente tuyos. Sin necesidad de vincular cuentas bancarias ni tarjetas de crédito. SplitTrip es un registro de gastos compartidos independiente: nunca accedemos a tus cuentas bancarias personales ni gestionamos transferencias monetarias. SplitTrip Pro elimina por completo la publicidad y amplía los límites, mientras que la versión gratuita incluye banners y anuncios intersticiales puntuales y no intrusivos. SplitTrip jamás comercializa tus registros financieros.
+MÁXIMA PRIVACIDAD Y SIN PUBLICIDAD CON PRO
+Tus datos financieros son únicamente tuyos, sin vincular cuentas bancarias ni tarjetas. SplitTrip es un registro independiente de gastos compartidos: nunca accedemos a tu banco, no gestionamos transferencias ni comercializamos tus datos. SplitTrip Pro elimina por completo la publicidad y amplía los límites; la versión gratuita se sostiene con anuncios discretos.

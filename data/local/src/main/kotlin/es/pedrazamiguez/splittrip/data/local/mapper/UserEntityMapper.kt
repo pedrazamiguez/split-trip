@@ -18,7 +18,8 @@ fun UserEntity.toDomain(): User = User(
     isPending = isPending,
     timezone = timezone,
     preferredReminderTime = preferredReminderTime,
-    tier = SubscriptionTier.fromStringOrDefault(tier)
+    tier = SubscriptionTier.fromStringOrDefault(tier),
+    isDeleted = isDeleted
 )
 
 fun User.toEntity(): UserEntity = UserEntity(
@@ -33,7 +34,8 @@ fun User.toEntity(): UserEntity = UserEntity(
     isPending = isPending,
     timezone = timezone,
     preferredReminderTime = preferredReminderTime,
-    tier = tier.name
+    tier = tier.name,
+    isDeleted = isDeleted
 )
 
 fun List<UserEntity>.toDomain(): List<User> = map { it.toDomain() }

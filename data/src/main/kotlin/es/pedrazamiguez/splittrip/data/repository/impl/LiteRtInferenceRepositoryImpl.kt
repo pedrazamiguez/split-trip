@@ -31,9 +31,7 @@ internal class LiteRtInferenceRepositoryImpl(
         prompt: String,
         jsonSchema: String
     ): Result<String> = withContext(defaultDispatcher) {
-        val systemInstruction =
-            "Respond ONLY with a valid JSON object conforming strictly to this schema. " +
-                "Do not include markdown fences or commentary.\nSchema:\n$jsonSchema"
+        val systemInstruction = StructuredOutputPromptFormatter.buildSchemaInstruction(jsonSchema)
         executeInference(prompt = prompt, systemInstruction = systemInstruction)
             .map { rawOutput -> JsonSanitizer.sanitize(rawOutput) }
     }

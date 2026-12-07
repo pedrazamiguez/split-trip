@@ -77,6 +77,8 @@
     <string name="content_description_operator_multiply">Multiply</string>
     <string name="content_description_operator_divide">Divide</string>
     <string name="content_description_operator_clear">Clear operator expression</string>
+    <string name="content_description_show_password">Show password</string>
+    <string name="content_description_hide_password">Hide password</string>
 
     <!-- Self-Identification Pronouns -->
     <string name="self_identification_nominative">You</string>
@@ -89,6 +91,7 @@
 
     <!-- User Fallback -->
     <string name="user_pending_fallback">Pending member</string>
+    <string name="user_deleted_fallback">Deleted user</string>
     <string name="balance_you">You</string>
     <string name="member_left_group_badge">Former</string>
 

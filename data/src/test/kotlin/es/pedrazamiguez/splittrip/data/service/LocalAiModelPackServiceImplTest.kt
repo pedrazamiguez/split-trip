@@ -514,4 +514,21 @@ class LocalAiModelPackServiceImplTest {
             )
             assertTrue(verifyingEntries[0].isActiveDownload)
         }
+
+    @Test
+    fun `requestDownload forwards fallbackDownloadUrls intact in ModelPackConfig to workScheduler`() =
+        runTest(testDispatcher) {
+            val fallbackMirrors = listOf(
+                "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/" +
+                    "Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm"
+            )
+            val compactWithFallbacks = compactConfig.copy(fallbackDownloadUrls = fallbackMirrors)
+            catalogFlow.value = ModelPackCatalog(packs = listOf(compactWithFallbacks, balancedConfig))
+            wifiOnlyFlow.value = false
+
+            val result = service.requestDownload(packId = "qwen3-0.6b-litert-v1")
+
+            assertTrue(result.isSuccess)
+            verify(exactly = 1) { workScheduler.enqueueDownload(compactWithFallbacks, false) }
+        }
 }

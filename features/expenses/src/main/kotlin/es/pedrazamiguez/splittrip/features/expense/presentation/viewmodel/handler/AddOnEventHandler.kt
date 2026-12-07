@@ -549,7 +549,7 @@ class AddOnEventHandler(
      * Returns the payer ID for USER scope; null for GROUP and SUBUNIT scopes.
      */
     private fun currentPayerId(): String? = when (currentPayerType()) {
-        PayerType.USER -> _uiState.value.currentUserId
+        PayerType.USER -> _uiState.value.effectivePayerMemberId
         PayerType.GROUP, PayerType.SUBUNIT -> null
     }
 }

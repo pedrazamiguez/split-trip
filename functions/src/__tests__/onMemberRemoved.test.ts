@@ -9,6 +9,9 @@ jest.mock("firebase-admin", () => ({
 jest.mock("../services/firestore.service", () => ({
   getGroupData: jest.fn(),
   getActorDisplayName: jest.fn(),
+}));
+
+jest.mock("../services/pendingUser.service", () => ({
   deletePendingUserIfOrphaned: jest.fn(),
 }));
 
@@ -24,8 +27,8 @@ import { onMemberRemoved } from "../triggers/onMemberRemoved";
 import {
   getGroupData,
   getActorDisplayName,
-  deletePendingUserIfOrphaned,
 } from "../services/firestore.service";
+import { deletePendingUserIfOrphaned } from "../services/pendingUser.service";
 import { getRecipientTokens } from "../services/token.service";
 import { sendDataMessage } from "../services/notification.service";
 import { NotificationType, NotificationChannelId } from "../types";
@@ -125,6 +128,22 @@ describe("onMemberRemoved trigger", () => {
 
     expect(deletePendingUserIfOrphanedMock).toHaveBeenCalledTimes(1);
     expect(deletePendingUserIfOrphanedMock).toHaveBeenCalledWith("pending_abc");
+    expect(getRecipientTokensMock).not.toHaveBeenCalled();
+    expect(sendDataMessageMock).not.toHaveBeenCalled();
+  });
+
+  it("suppresses notification when groupData.deletedMemberIds includes removedUserId", async () => {
+    getGroupDataMock.mockResolvedValue({
+      groupId: "group1",
+      name: "Trip",
+      currency: "EUR",
+      memberIds: ["user2"],
+      deletedMemberIds: ["user1"],
+    });
+
+    await invokeTrigger({ userId: "user1" }, "group1", "user1");
+
+    expect(deletePendingUserIfOrphanedMock).not.toHaveBeenCalled();
     expect(getRecipientTokensMock).not.toHaveBeenCalled();
     expect(sendDataMessageMock).not.toHaveBeenCalled();
   });

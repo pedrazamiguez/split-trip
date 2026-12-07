@@ -32,6 +32,7 @@ import es.pedrazamiguez.splittrip.domain.model.LocalAiModelPackState
 import es.pedrazamiguez.splittrip.domain.model.ModelPackStatus
 import es.pedrazamiguez.splittrip.domain.model.ReceiptAttachment
 import es.pedrazamiguez.splittrip.domain.model.Subunit
+import es.pedrazamiguez.splittrip.domain.model.User
 import es.pedrazamiguez.splittrip.domain.result.ExchangeRateWithStaleness
 import es.pedrazamiguez.splittrip.domain.service.AppConfigService
 import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
@@ -362,7 +363,8 @@ class AddExpenseViewModelTest {
             receiptExtractionService = receiptExtractionService,
             featureGateService = featureGateService,
             aiReceiptQuotaUiMapper = aiReceiptQuotaUiMapper,
-            manualReceiptQuotaUiMapper = manualReceiptQuotaUiMapper
+            manualReceiptQuotaUiMapper = manualReceiptQuotaUiMapper,
+            userUiMapper = UserUiMapper(resourceProvider, localeProvider)
         )
 
         submitHandler = SubmitEventHandler(
@@ -2934,6 +2936,49 @@ class AddExpenseViewModelTest {
             assertNull(localViewModel.uiState.value.localAiPackBanner)
             job.cancel()
         }
+
+        @Test
+        fun `preserves localAiPackBanner after LoadGroupConfig completes for entitled non-AICore user`() = runTest {
+            val packState = LocalAiModelPackState(
+                status = ModelPackStatus.NotInstalled("1.0.0", 524_288_000L),
+                compatibility = DeviceCompatibilityResult(
+                    isCompatible = true,
+                    reason = null,
+                    availableRamMb = 8192L,
+                    requiredRamMb = 4096,
+                    availableStorageBytes = 4_000_000_000L,
+                    requiredStorageBytes = 1_073_741_824L,
+                    supportedAbis = listOf("arm64-v8a")
+                ),
+                isEntitled = true,
+                isWifiOnly = true,
+                isAiCoreSupported = false,
+                activeEngine = AiEngineType.AI_CORE_GEMMA_4
+            )
+            every { observeLocalAiModelPackStateUseCase() } returns flowOf(packState)
+            coEvery { getGroupExpenseConfigUseCase("group-1", any()) } returns Result.success(
+                configEur.copy(group = groupEur.copy(id = "group-1"))
+            )
+            val localViewModel = AddExpenseViewModel(
+                expenseId = null,
+                configEventHandler = configHandler,
+                currencyEventHandler = currencyHandler,
+                splitEventHandler = splitHandler,
+                subunitSplitEventHandler = subunitSplitHandler,
+                addOnEventHandler = addOnHandler,
+                submitEventHandler = submitHandler,
+                formEventHandler = formHandler,
+                receiptAutoFillEventHandler = receiptAutoFillEventHandler,
+                categorySuggestionEventHandler = categorySuggestionHandler,
+                strategyFactory = strategyFactory
+            )
+            advanceUntilIdle()
+
+            localViewModel.onEvent(AddExpenseUiEvent.LoadGroupConfig("group-1"))
+            advanceUntilIdle()
+
+            assertNotNull(localViewModel.uiState.value.localAiPackBanner)
+        }
     }
 
     @Nested
@@ -2981,6 +3026,101 @@ class AddExpenseViewModelTest {
                 assertTrue(state.isExchangeRateValid)
                 assertTrue(state.isGroupAmountValid)
                 assertEquals("1.1", state.displayExchangeRate)
+            }
+    }
+
+    @Nested
+    inner class PayerMemberSelection {
+
+        private fun twoMemberConfig(): GroupExpenseConfig {
+            val sub1 = Subunit(id = "sub-1", groupId = "group-eur", name = "Alice Sub", memberIds = listOf("user-1"))
+            val sub2 = Subunit(id = "sub-2", groupId = "group-eur", name = "Bob Sub", memberIds = listOf("user-2"))
+            return GroupExpenseConfig(
+                group = groupEur.copy(members = listOf("user-1", "user-2")),
+                groupCurrency = eur,
+                availableCurrencies = listOf(eur, usd),
+                subunits = listOf(sub1, sub2)
+            )
+        }
+
+        private fun stubTwoMemberConfig(hasPocketContributions: Boolean = false) {
+            val cfg = twoMemberConfig().copy(hasManualPocketContributions = hasPocketContributions)
+            every { authenticationService.currentUserId() } returns "user-1"
+            coEvery { getGroupExpenseConfigUseCase("group-eur", any()) } returns Result.success(cfg)
+            coEvery { getMemberProfilesUseCase(listOf("user-1", "user-2")) } returns mapOf(
+                "user-1" to User(userId = "user-1", displayName = "Alice", email = "alice@example.com"),
+                "user-2" to User(userId = "user-2", displayName = "Bob", email = "bob@example.com")
+            )
+        }
+
+        @Test
+        fun `PayerMemberSelected updates payer, re-filters subunits, marks dirty, stays on CONTRIBUTION_SCOPE`() =
+            runTest {
+                stubTwoMemberConfig(hasPocketContributions = false)
+                val vm = createViewModel()
+                vm.onEvent(AddExpenseUiEvent.LoadGroupConfig("group-eur"))
+                advanceUntilIdle()
+
+                val scopeStepIndex = vm.uiState.value.applicableSteps.indexOf(AddExpenseStep.CONTRIBUTION_SCOPE)
+                assertTrue(scopeStepIndex >= 0)
+                vm.onEvent(AddExpenseUiEvent.TitleChanged("Dinner"))
+                vm.onEvent(AddExpenseUiEvent.SourceAmountChanged("20.00"))
+                repeat(scopeStepIndex) { vm.onEvent(AddExpenseUiEvent.NextStep) }
+                assertEquals(AddExpenseStep.CONTRIBUTION_SCOPE, vm.uiState.value.currentStep)
+
+                vm.onEvent(AddExpenseUiEvent.PayerMemberSelected("user-2"))
+
+                assertEquals("user-2", vm.uiState.value.selectedPayerMemberId)
+                assertEquals(listOf("sub-2"), vm.uiState.value.contributionSubunitOptions.map { it.id })
+                assertTrue(vm.uiState.value.isDirty)
+                assertEquals(AddExpenseStep.CONTRIBUTION_SCOPE, vm.uiState.value.currentStep)
+            }
+
+        @Test
+        fun `submitting out-of-pocket expense after PayerMemberSelected persists selected member as Expense payerId`() =
+            runTest {
+                stubTwoMemberConfig(hasPocketContributions = false)
+                coEvery { addExpenseUseCase(any(), any(), any(), any(), any(), any()) } returns Result.success(Unit)
+                val vm = createViewModel()
+                vm.onEvent(AddExpenseUiEvent.LoadGroupConfig("group-eur"))
+                advanceUntilIdle()
+
+                vm.onEvent(AddExpenseUiEvent.TitleChanged("Dinner"))
+                vm.onEvent(AddExpenseUiEvent.SourceAmountChanged("20.00"))
+                vm.onEvent(AddExpenseUiEvent.FundingSourceSelected(PayerType.USER.name))
+                vm.onEvent(AddExpenseUiEvent.PayerMemberSelected("user-2"))
+
+                vm.onEvent(AddExpenseUiEvent.SubmitAddExpense("group-eur"))
+                advanceUntilIdle()
+
+                coVerify {
+                    addExpenseUseCase(
+                        groupId = "group-eur",
+                        expense = match { it.payerType == PayerType.USER && it.payerId == "user-2" },
+                        pairedContributionScope = any(),
+                        pairedSubunitId = any(),
+                        preferredWithdrawalScope = any(),
+                        preferredWithdrawalOwnerId = any()
+                    )
+                }
+            }
+
+        @Test
+        fun `switching funding source from USER to GROUP restores current user subunits and selectedPayerMemberId`() =
+            runTest {
+                stubTwoMemberConfig(hasPocketContributions = false)
+                val vm = createViewModel()
+                vm.onEvent(AddExpenseUiEvent.LoadGroupConfig("group-eur"))
+                advanceUntilIdle()
+
+                vm.onEvent(AddExpenseUiEvent.PayerMemberSelected("user-2"))
+                assertEquals("user-2", vm.uiState.value.selectedPayerMemberId)
+                assertEquals(listOf("sub-2"), vm.uiState.value.contributionSubunitOptions.map { it.id })
+
+                vm.onEvent(AddExpenseUiEvent.FundingSourceSelected(PayerType.GROUP.name))
+
+                assertEquals("user-1", vm.uiState.value.selectedPayerMemberId)
+                assertEquals(listOf("sub-1"), vm.uiState.value.contributionSubunitOptions.map { it.id })
             }
     }
 }

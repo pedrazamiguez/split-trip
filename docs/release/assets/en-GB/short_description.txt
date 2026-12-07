@@ -1,1 +1,1 @@
-Split group & travel expenses offline, multi-currency. Fair debts, zero stress.
+Split bills, shared & travel expenses offline. Multi-currency receipt scanner.

@@ -23,5 +23,6 @@ data class Group(
     val lastArchiveEventId: String? = null,
     val context: GroupContext = GroupContext.TRAVEL,
     val budgetAmount: BigDecimal? = null,
-    val budgetCycle: BudgetCycle = BudgetCycle.TOTAL_TRIP
+    val budgetCycle: BudgetCycle = BudgetCycle.TOTAL_TRIP,
+    val deletedMemberIds: List<String> = emptyList()
 )

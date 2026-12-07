@@ -1,40 +1,27 @@
 package es.pedrazamiguez.splittrip.features.authentication.presentation.screen
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.spacing
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.editorial.EditorialBackdrop
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.editorial.EditorialBackdropScaffold
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.editorial.EditorialTopBar
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.editorial.GlassmorphicSheet
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.form.FormErrorBanner
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.form.GradientButton
-import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.layout.FlatCard
 import es.pedrazamiguez.splittrip.features.authentication.R
 import es.pedrazamiguez.splittrip.features.authentication.presentation.component.RegisterFooter
 import es.pedrazamiguez.splittrip.features.authentication.presentation.component.RegisterFormFields
 import es.pedrazamiguez.splittrip.features.authentication.presentation.component.RegisterHeader
 import es.pedrazamiguez.splittrip.features.authentication.presentation.model.RegisterUiEvent
 import es.pedrazamiguez.splittrip.features.authentication.presentation.model.RegisterUiState
-
-private const val FORM_WIDTH_FRACTION = 0.85f
 
 @Composable
 fun RegisterScreen(
@@ -44,62 +31,52 @@ fun RegisterScreen(
     onLoginClick: () -> Unit = {},
     onBackClick: () -> Unit = {}
 ) {
-    val bgGradient = Brush.verticalGradient(
-        listOf(
-            MaterialTheme.colorScheme.surface,
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.05f),
-            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.05f)
-        )
-    )
-
-    Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
-        Box(
-            modifier = modifier
-                .fillMaxSize()
-                .background(bgGradient)
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding),
-            contentAlignment = Alignment.Center
-        ) {
+    EditorialBackdropScaffold(
+        backdrop = EditorialBackdrop.REGISTER,
+        modifier = modifier,
+        topBar = {
+            EditorialTopBar(
+                onBackClick = onBackClick,
+                backEnabled = !uiState.isLoading
+            )
+        },
+        headline = { RegisterHeader() },
+        footer = {
+            RegisterFooter(
+                enabled = !uiState.isLoading,
+                onLoginClick = onLoginClick
+            )
+        }
+    ) {
+        GlassmorphicSheet(modifier = Modifier.fillMaxWidth()) {
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .fillMaxWidth(FORM_WIDTH_FRACTION)
-                    .verticalScroll(rememberScrollState())
-                    .padding(vertical = MaterialTheme.spacing.Large)
-                    .imePadding()
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.Default),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                RegisterHeader()
-                Spacer(modifier = Modifier.height(MaterialTheme.spacing.Section))
-                FlatCard(
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    shape = MaterialTheme.shapes.large,
+                RegisterFormFields(
+                    uiState = uiState,
+                    anyLoading = uiState.isLoading,
+                    onEvent = onEvent
+                )
+                GradientButton(
+                    text = stringResource(R.string.register_submit_button),
+                    onClick = { onEvent(RegisterUiEvent.SubmitSignUp) },
+                    enabled = !uiState.isLoading,
+                    isLoading = uiState.isLoading,
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(MaterialTheme.spacing.Large),
-                        verticalArrangement = Arrangement.spacedBy(
-                            MaterialTheme.spacing.Default
-                        ),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        RegisterFormFields(uiState = uiState, anyLoading = uiState.isLoading, onEvent = onEvent)
-                        Spacer(modifier = Modifier.height(MaterialTheme.spacing.ExtraSmall))
-                        GradientButton(
-                            text = stringResource(R.string.register_submit_button),
-                            onClick = { onEvent(RegisterUiEvent.SubmitSignUp) },
-                            enabled = !uiState.isLoading,
-                            isLoading = uiState.isLoading,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        FormErrorBanner(error = uiState.error)
-                    }
-                }
-                Spacer(modifier = Modifier.height(MaterialTheme.spacing.Large))
-                RegisterFooter(onLoginClick = onLoginClick)
+                )
+                FormErrorBanner(
+                    error = uiState.error,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
     }
 
-    BackHandler { onBackClick() }
+    BackHandler {
+        if (!uiState.isLoading) {
+            onBackClick()
+        }
+    }
 }

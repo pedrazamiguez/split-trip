@@ -5,6 +5,7 @@ import es.pedrazamiguez.splittrip.core.common.provider.LocaleProvider
 import es.pedrazamiguez.splittrip.core.common.provider.ResourceProvider
 import es.pedrazamiguez.splittrip.core.designsystem.R as DesignSystemR
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.CurrencyUiModel
+import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.model.CashRatePreview
 import es.pedrazamiguez.splittrip.domain.model.CashRatePreviewResult
 import es.pedrazamiguez.splittrip.domain.result.ExchangeRateWithStaleness
@@ -1205,6 +1206,58 @@ class CurrencyEventHandlerTest {
                     previewCashExchangeRateUseCase(any(), any(), any(), any(), any(), any(), any(), any())
                 }
                 assertFalse(poolCallbackInvoked)
+            }
+
+        @Test
+        fun `currentPayerId returns selectedPayerMemberId for USER and currentUserId for GROUP`() =
+            runTest {
+                handler.bind(uiState, actions, this)
+
+                uiState.value = cashForeignState.copy(
+                    currentUserId = "user-1",
+                    selectedPayerMemberId = "user-2",
+                    selectedFundingSource = userFundingSource
+                )
+                assertEquals("user-2", handler.currentPayerId())
+
+                uiState.value = cashForeignState.copy(
+                    currentUserId = "user-1",
+                    selectedPayerMemberId = "user-2",
+                    selectedFundingSource = groupFundingSource
+                )
+                assertEquals("user-1", handler.currentPayerId())
+            }
+
+        @Test
+        fun `handlePayerMemberChanged re-probes personal pools for new payer on foreign CASH USER`() =
+            runTest {
+                uiState.value = cashForeignState.copy(
+                    currentUserId = "user-1",
+                    selectedPayerMemberId = "user-2",
+                    selectedFundingSource = userFundingSource,
+                    selectedPaymentMethod = cashPaymentMethod,
+                    selectedCurrency = thbCurrency,
+                    groupCurrency = eurCurrency
+                )
+                handler.bind(uiState, actions, this)
+
+                handler.handlePayerMemberChanged()
+                advanceUntilIdle()
+
+                coVerify(exactly = 1) {
+                    withdrawalPoolSelectionDelegate.clearPoolState(uiState)
+                }
+                coVerify(exactly = 1) {
+                    withdrawalPoolSelectionDelegate.fetchPools(
+                        groupId = "group-1",
+                        currency = "THB",
+                        payerType = PayerType.USER,
+                        payerId = "user-2",
+                        scope = any(),
+                        stateFlow = uiState,
+                        onPoolResolved = any()
+                    )
+                }
             }
     }
 }

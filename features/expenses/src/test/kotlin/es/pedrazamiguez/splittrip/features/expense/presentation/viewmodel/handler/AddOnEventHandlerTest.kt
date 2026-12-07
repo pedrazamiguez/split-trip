@@ -9,6 +9,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.CurrencyU
 import es.pedrazamiguez.splittrip.domain.enums.AddOnMode
 import es.pedrazamiguez.splittrip.domain.enums.AddOnType
 import es.pedrazamiguez.splittrip.domain.enums.AddOnValueType
+import es.pedrazamiguez.splittrip.domain.enums.PayerType
 import es.pedrazamiguez.splittrip.domain.model.CashRatePreview
 import es.pedrazamiguez.splittrip.domain.model.CashRatePreviewResult
 import es.pedrazamiguez.splittrip.domain.result.ExchangeRateWithStaleness
@@ -20,6 +21,7 @@ import es.pedrazamiguez.splittrip.domain.usecase.currency.GetExchangeRateUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.expense.PreviewCashExchangeRateUseCase
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AddExpenseOptionsUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.AddOnUiModel
+import es.pedrazamiguez.splittrip.features.expense.presentation.model.FundingSourceUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.model.PaymentMethodUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.action.AddExpenseUiAction
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.AddExpenseUiState
@@ -1718,6 +1720,37 @@ class AddOnEventHandlerTest {
             spanishHandler.handleAmountChanged(addOnId, "1000")
 
             assertEquals("1000.00", uiState.value.addOns[0].calculatedGroupAmount)
+        }
+
+        @Test
+        fun `foreign CASH add-on forwards selectedPayerMemberId as payerId for USER funding source`() = runTest {
+            uiState.value = foreignCashState.copy(
+                currentUserId = "user-1",
+                selectedPayerMemberId = "user-2",
+                selectedFundingSource = FundingSourceUiModel(id = "USER", displayText = "Personal Money")
+            )
+            coEvery {
+                previewCashExchangeRateUseCase(any(), any(), any(), any(), any(), any(), any(), any())
+            } returns CashRatePreviewResult.Available(
+                CashRatePreview(displayRate = BigDecimal("37.0"), groupAmountCents = 0L)
+            )
+            handler.bind(uiState, actions, this)
+
+            handler.handleAddOnAdded(AddOnType.FEE)
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) {
+                previewCashExchangeRateUseCase(
+                    groupId = "group-1",
+                    sourceCurrency = "THB",
+                    sourceAmountCents = any(),
+                    payerType = PayerType.USER,
+                    payerId = "user-2",
+                    preferredWithdrawalScope = any(),
+                    preferredWithdrawalOwnerId = any(),
+                    refundedTranches = any()
+                )
+            }
         }
     }
 }

@@ -40,3 +40,8 @@ fun rememberStatusBarAppearanceController(): StatusBarAppearanceController =
     remember { StatusBarAppearanceController() }
 
 val LocalStatusBarAppearanceController = compositionLocalOf<StatusBarAppearanceController?> { null }
+
+fun resolveDarkStatusBarStyle(
+    darkTheme: Boolean,
+    hasDarkTopSurface: Boolean
+): Boolean = darkTheme || hasDarkTopSurface

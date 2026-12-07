@@ -66,6 +66,60 @@ class LocalAiModelPackUiMapperImplTest {
     }
 
     @Test
+    fun `maps NotInstalled on non-AICore device for Free trial user with download CTA and DOWNLOAD action`() {
+        val mapper = LocalAiModelPackUiMapperImpl(usLocaleProvider)
+        val compact = catalogEntry(
+            config = tierConfig("qwen3-0.6b-litert-v1", "Compact (Qwen 3 0.6B)", ModelPackTier.COMPACT, 10, 2048),
+            isRecommended = true,
+            status = ModelPackStatus.NotInstalled("1.0.0", 343_490_560L, "qwen3-0.6b-litert-v1")
+        )
+        val state = stateWith(
+            status = compact.status,
+            isEntitled = true,
+            isAiCoreSupported = false
+        ).copy(
+            catalogEntries = listOf(compact),
+            recommendedPackId = compact.config.packId
+        )
+
+        val uiState = mapper.map(state, showDeleteConfirmation = false)
+
+        assertTrue(uiState.showDownloadButton)
+        assertFalse(uiState.showUpgradeButton)
+        assertEquals(UiText.StringResource(R.string.local_ai_pack_badge_not_installed), uiState.statusBadge)
+        assertEquals(1, uiState.catalogTiers.size)
+        assertEquals(LocalAiModelPackTierAction.DOWNLOAD, uiState.catalogTiers[0].action)
+        assertTrue(uiState.catalogTiers[0].isActionEnabled)
+    }
+
+    @Test
+    fun `maps NotInstalled on non-AICore device for non-entitled user with Pro upgrade gate`() {
+        val mapper = LocalAiModelPackUiMapperImpl(usLocaleProvider)
+        val compact = catalogEntry(
+            config = tierConfig("qwen3-0.6b-litert-v1", "Compact (Qwen 3 0.6B)", ModelPackTier.COMPACT, 10, 2048),
+            isRecommended = true,
+            status = ModelPackStatus.NotInstalled("1.0.0", 343_490_560L, "qwen3-0.6b-litert-v1")
+        )
+        val state = stateWith(
+            status = compact.status,
+            isEntitled = false,
+            isAiCoreSupported = false
+        ).copy(
+            catalogEntries = listOf(compact),
+            recommendedPackId = compact.config.packId
+        )
+
+        val uiState = mapper.map(state, showDeleteConfirmation = false)
+
+        assertFalse(uiState.showDownloadButton)
+        assertTrue(uiState.showUpgradeButton)
+        assertEquals(UiText.StringResource(R.string.local_ai_pack_badge_pro_feature), uiState.statusBadge)
+        assertEquals(1, uiState.catalogTiers.size)
+        assertEquals(LocalAiModelPackTierAction.NONE, uiState.catalogTiers[0].action)
+        assertFalse(uiState.catalogTiers[0].isActionEnabled)
+    }
+
+    @Test
     fun `maps Downloading with percentage fraction and formatted bytes progress`() {
         val mapper = LocalAiModelPackUiMapperImpl(usLocaleProvider)
         val uiState = mapper.map(

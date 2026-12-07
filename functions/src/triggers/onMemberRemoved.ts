@@ -28,8 +28,8 @@ import { sendDataMessage } from "../services/notification.service";
 import {
   getGroupData,
   getActorDisplayName,
-  deletePendingUserIfOrphaned,
 } from "../services/firestore.service";
+import { deletePendingUserIfOrphaned } from "../services/pendingUser.service";
 import { buildDeepLink } from "../utils/format";
 
 export const onMemberRemoved = onDocumentDeleted(
@@ -74,6 +74,11 @@ export const onMemberRemoved = onDocumentDeleted(
         // Group doc is already gone (e.g., legacy direct delete) — still clean up orphaned pending user
         await deletePendingUserIfOrphaned(removedUserId);
       }
+      return;
+    }
+
+    if (groupData.deletedMemberIds?.includes(removedUserId)) {
+      logger.info("onMemberRemoved: Suppressed — member account deleted", { groupId, memberId });
       return;
     }
 

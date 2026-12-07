@@ -28,14 +28,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.pedrazamiguez.splittrip.core.designsystem.extension.debouncedClickable
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.SplitTripSpacing
+import es.pedrazamiguez.splittrip.core.designsystem.foundation.isAppInDarkTheme
 
 private val GRADIENT_BUTTON_HEIGHT = 56.dp
-private val GRADIENT_BUTTON_ELEVATION = 8.dp
 private val LOADING_INDICATOR_SIZE = 24.dp
 private val LOADING_INDICATOR_STROKE_WIDTH = 2.dp
 
 private const val DISABLED_CONTAINER_ALPHA = 0.12f
 private const val DISABLED_CONTENT_ALPHA = 0.38f
+private const val AMBIENT_SHADOW_TINT_ALPHA = 0.28f
 
 /**
  * How far the gradient end colour drifts from the start colour.
@@ -77,6 +78,8 @@ object GradientButtonDefaults {
     val ContentPadding: PaddingValues = PaddingValues(horizontal = SplitTripSpacing.ExtraLarge)
     val CompactContentPadding: PaddingValues = PaddingValues(horizontal = SplitTripSpacing.Medium)
     val IconSize: Dp = BUTTON_ICON_SIZE
+    val DefaultElevation: Dp = 4.dp
+    val FlatElevation: Dp = 0.dp
 
     /** Primary tier — `primary → primaryContainer`, white/onPrimary content. */
     @Composable
@@ -103,6 +106,12 @@ object GradientButtonDefaults {
     )
 }
 
+internal fun resolveGradientButtonElevation(
+    enabled: Boolean,
+    elevation: Dp,
+    isDark: Boolean
+): Dp = if (enabled && !isDark && elevation > 0.dp) elevation else 0.dp
+
 /**
  * A gradient CTA button implementing the Horizon Narrative style (§5 Buttons).
  *
@@ -128,6 +137,7 @@ object GradientButtonDefaults {
  * @param isLoading    Replaces the label with a spinner and suppresses interaction.
  * @param leadingIcon    Optional icon to the left of [text].
  * @param trailingIcon   Optional icon to the right of [text].
+ * @param elevation      Ambient shadow elevation in light mode (suppressed in dark mode or disabled state).
  * @param contentPadding Inner padding applied around the button content.
  */
 @Composable
@@ -140,43 +150,30 @@ fun GradientButton(
     isLoading: Boolean = false,
     leadingIcon: ImageVector? = null,
     trailingIcon: ImageVector? = null,
+    elevation: Dp = GradientButtonDefaults.DefaultElevation,
     contentPadding: PaddingValues = GradientButtonDefaults.ContentPadding
 ) {
-    val visualEnabled = enabled
     val interactable = enabled && !isLoading
-
-    val subtleEnd = lerp(colors.gradientStart, colors.gradientEnd, GRADIENT_BLEND_FRACTION)
-
-    val backgroundModifier = if (visualEnabled) {
-        Modifier.background(
-            brush = Brush.linearGradient(colors = listOf(colors.gradientStart, subtleEnd)),
-            shape = CircleShape
-        )
-    } else {
-        Modifier.background(
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_CONTAINER_ALPHA),
-            shape = CircleShape
-        )
-    }
-
-    val contentColor = if (visualEnabled) {
+    val effectiveElevation = resolveGradientButtonElevation(
+        enabled = enabled,
+        elevation = elevation,
+        isDark = isAppInDarkTheme()
+    )
+    val disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_CONTAINER_ALPHA)
+    val contentColor = if (enabled) {
         colors.contentColor
     } else {
         MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_CONTENT_ALPHA)
     }
-
     val interactionSource = remember { MutableInteractionSource() }
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .heightIn(min = GRADIENT_BUTTON_HEIGHT)
-            .shadow(
-                elevation = if (visualEnabled) GRADIENT_BUTTON_ELEVATION else 0.dp,
-                shape = CircleShape
-            )
+            .then(buildGradientShadowModifier(effectiveElevation, colors.gradientStart))
             .clip(CircleShape)
-            .then(backgroundModifier)
+            .then(buildGradientBackgroundModifier(enabled, colors, disabledContainerColor))
             .debouncedClickable(
                 interactionSource = interactionSource,
                 indication = ripple(color = colors.contentColor),
@@ -200,4 +197,33 @@ fun GradientButton(
             }
         }
     }
+}
+
+private fun buildGradientShadowModifier(
+    effectiveElevation: Dp,
+    gradientStart: Color
+): Modifier = if (effectiveElevation > 0.dp) {
+    val shadowTint = gradientStart.copy(alpha = AMBIENT_SHADOW_TINT_ALPHA)
+    Modifier.shadow(
+        elevation = effectiveElevation,
+        shape = CircleShape,
+        ambientColor = shadowTint,
+        spotColor = shadowTint
+    )
+} else {
+    Modifier
+}
+
+private fun buildGradientBackgroundModifier(
+    enabled: Boolean,
+    colors: GradientButtonColors,
+    disabledContainerColor: Color
+): Modifier = if (enabled) {
+    val subtleEnd = lerp(colors.gradientStart, colors.gradientEnd, GRADIENT_BLEND_FRACTION)
+    Modifier.background(
+        brush = Brush.linearGradient(colors = listOf(colors.gradientStart, subtleEnd)),
+        shape = CircleShape
+    )
+} else {
+    Modifier.background(color = disabledContainerColor, shape = CircleShape)
 }

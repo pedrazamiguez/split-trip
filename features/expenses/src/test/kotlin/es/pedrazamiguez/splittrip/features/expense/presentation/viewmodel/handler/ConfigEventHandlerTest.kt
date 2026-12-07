@@ -1,5 +1,6 @@
 package es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.handler
 
+import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.common.provider.LocaleProvider
 import es.pedrazamiguez.splittrip.core.common.provider.ResourceProvider
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.formatter.FormattingHelper
@@ -14,6 +15,7 @@ import es.pedrazamiguez.splittrip.domain.model.ExtractionCapability
 import es.pedrazamiguez.splittrip.domain.model.Group
 import es.pedrazamiguez.splittrip.domain.model.GroupExpenseConfig
 import es.pedrazamiguez.splittrip.domain.model.Subunit
+import es.pedrazamiguez.splittrip.domain.model.User
 import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
 import es.pedrazamiguez.splittrip.domain.service.ReceiptExtractionService
 import es.pedrazamiguez.splittrip.domain.service.featuregate.AiReceiptQuota
@@ -33,6 +35,7 @@ import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AddExpens
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AddExpenseUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.AiReceiptQuotaUiMapper
 import es.pedrazamiguez.splittrip.features.expense.presentation.mapper.ManualReceiptQuotaUiMapper
+import es.pedrazamiguez.splittrip.features.expense.presentation.model.LocalAiPackBannerUiModel
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.action.AddExpenseUiAction
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.AddExpenseStep
 import es.pedrazamiguez.splittrip.features.expense.presentation.viewmodel.state.AddExpenseUiState
@@ -72,6 +75,7 @@ class ConfigEventHandlerTest {
     private lateinit var resourceProvider: ResourceProvider
     private lateinit var receiptExtractionService: ReceiptExtractionService
     private lateinit var featureGateService: FeatureGateService
+    private lateinit var userUiMapper: UserUiMapper
     private val capturedActions = mutableListOf<PostConfigAction>()
 
     private lateinit var uiState: MutableStateFlow<AddExpenseUiState>
@@ -132,6 +136,7 @@ class ConfigEventHandlerTest {
         receiptExtractionService = mockk(relaxed = true)
         aiReceiptQuotaUiMapper = AiReceiptQuotaUiMapper(resourceProvider)
         manualReceiptQuotaUiMapper = ManualReceiptQuotaUiMapper(resourceProvider)
+        userUiMapper = UserUiMapper(resourceProvider, localeProvider)
         val aiQuota = AiReceiptQuota(usedScans = 0, monthlyLimit = 100, isProTier = true)
         val manualQuota = ManualReceiptQuota(usedAttachments = 0, monthlyFreeLimit = 5, isProTier = true)
         featureGateService = mockk(relaxed = true) {
@@ -168,7 +173,8 @@ class ConfigEventHandlerTest {
         receiptExtractionService = receiptExtractionService,
         featureGateService = featureGateService,
         aiReceiptQuotaUiMapper = aiReceiptQuotaUiMapper,
-        manualReceiptQuotaUiMapper = manualReceiptQuotaUiMapper
+        manualReceiptQuotaUiMapper = manualReceiptQuotaUiMapper,
+        userUiMapper = userUiMapper
     )
 
     // ── Null / blank groupId ─────────────────────────────────────────────
@@ -1086,6 +1092,43 @@ class ConfigEventHandlerTest {
             assertFalse(uiState.value.isAiProFeature)
             assertEquals(AddExpenseStep.TITLE, uiState.value.currentStep)
         }
+
+        @Test
+        fun `suspendLoadGroupConfig preserves localAiPackBanner set before initial group config load`() = runTest {
+            val testBanner = LocalAiPackBannerUiModel(
+                title = UiText.DynamicString("Enable receipt scanning"),
+                description = UiText.DynamicString("Download model pack"),
+                sizeBadge = "328 MB",
+                actionLabel = UiText.DynamicString("Download")
+            )
+            coEvery { getGroupExpenseConfigUseCase("group-1", false) } returns Result.success(testConfig)
+            every { receiptExtractionService.capability() } returns ExtractionCapability.UNSUPPORTED
+            every { featureGateService.observeAiReceiptQuota() } returns flowOf(
+                AiReceiptQuota(usedScans = 0, monthlyLimit = 3, isProTier = false)
+            )
+            uiState.value = AddExpenseUiState(localAiPackBanner = testBanner)
+
+            handler.bind(uiState, actions, this)
+            handler.suspendLoadGroupConfig("group-1")
+
+            assertEquals(testBanner, uiState.value.localAiPackBanner)
+        }
+
+        @Test
+        fun `applyConfig preserves isAiCapable true when already confirmed by local AI pack observer`() = runTest {
+            every { receiptExtractionService.capability() } returns ExtractionCapability.UNSUPPORTED
+            every { featureGateService.observeAiReceiptQuota() } returns flowOf(
+                AiReceiptQuota(usedScans = 0, monthlyLimit = 3, isProTier = false)
+            )
+            uiState.value = AddExpenseUiState(isAiCapable = true)
+
+            handler.bind(uiState, actions, this)
+            handler.applyConfig("group-1", testConfig)
+
+            assertTrue(uiState.value.isAiCapable)
+            assertTrue(uiState.value.isAiModeActive)
+            assertEquals(AddExpenseStep.RECEIPT, uiState.value.currentStep)
+        }
     }
 
     @Nested
@@ -1154,6 +1197,67 @@ class ConfigEventHandlerTest {
             handler.applyConfig("group-1", configWithSubunits)
 
             assertTrue(capturedActions.any { it is PostConfigAction.InitEntitySplits })
+        }
+    }
+
+    @Nested
+    inner class PayerMemberAndSubunitCaching {
+
+        @Test
+        fun `populates groupMembers from UserUiMapper and defaults selectedPayerMemberId to currentUserId`() =
+            runTest {
+                every { authenticationService.currentUserId() } returns "user-1"
+                coEvery { getMemberProfilesUseCase(listOf("user-1", "user-2")) } returns mapOf(
+                    "user-1" to User(userId = "user-1", displayName = "Alice", email = "alice@example.com"),
+                    "user-2" to User(userId = "user-2", displayName = "Bob", email = "bob@example.com")
+                )
+                handler.bind(uiState, actions, this)
+
+                handler.applyConfig("group-1", testConfig)
+
+                assertEquals("user-1", uiState.value.selectedPayerMemberId)
+                assertEquals(2, uiState.value.groupMembers.size)
+                assertEquals("user-1", uiState.value.groupMembers[0].userId)
+                assertTrue(uiState.value.groupMembers[0].isCurrentUser)
+                assertEquals("user-2", uiState.value.groupMembers[1].userId)
+                assertEquals("Bob", uiState.value.groupMembers[1].displayName)
+            }
+
+        @Test
+        fun `filterSubunitsForMember returns only subunits containing the specified member from cached subunits`() =
+            runTest {
+                val sub1 = Subunit(id = "sub-1", groupId = "group-1", name = "Couple", memberIds = listOf("user-1"))
+                val sub2 = Subunit(id = "sub-2", groupId = "group-1", name = "Friends", memberIds = listOf("user-2"))
+                val configWithSubunits = testConfig.copy(subunits = listOf(sub1, sub2))
+                every { authenticationService.currentUserId() } returns "user-1"
+                handler.bind(uiState, actions, this)
+
+                handler.applyConfig("group-1", configWithSubunits)
+
+                val user2Subunits = handler.filterSubunitsForMember("user-2")
+                assertEquals(1, user2Subunits.size)
+                assertEquals("sub-2", user2Subunits.single().id)
+                assertTrue(handler.filterSubunitsForMember("user-3").isEmpty())
+            }
+
+        @Test
+        fun `clears cached subunits when switching to a group with no subunits`() = runTest {
+            val sub1 = Subunit(id = "sub-1", groupId = "group-1", name = "Couple", memberIds = listOf("user-1"))
+            val group1Config = testConfig.copy(subunits = listOf(sub1))
+            val group2Config = testConfig.copy(
+                group = testGroup.copy(id = "group-2"),
+                subunits = emptyList()
+            )
+            coEvery { getGroupExpenseConfigUseCase("group-1", any()) } returns Result.success(group1Config)
+            coEvery { getGroupExpenseConfigUseCase("group-2", any()) } returns Result.success(group2Config)
+            every { authenticationService.currentUserId() } returns "user-1"
+            handler.bind(uiState, actions, this)
+
+            handler.suspendLoadGroupConfig("group-1")
+            assertEquals(1, handler.filterSubunitsForMember("user-1").size)
+
+            handler.suspendLoadGroupConfig("group-2")
+            assertTrue(handler.filterSubunitsForMember("user-1").isEmpty())
         }
     }
 }

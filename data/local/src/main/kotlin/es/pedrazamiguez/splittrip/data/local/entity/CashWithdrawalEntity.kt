@@ -1,9 +1,11 @@
 package es.pedrazamiguez.splittrip.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import java.math.BigDecimal
 
 @Entity(
     tableName = "cash_withdrawals",
@@ -51,5 +53,7 @@ data class CashWithdrawalEntity(
     val notes: String? = null,
     val receiptLocalUri: String? = null,
     val syncStatus: String = "SYNCED",
-    val reason: String = "ATM"
+    val reason: String = "ATM",
+    @ColumnInfo(defaultValue = "{}")
+    val memberSharesSnapshot: Map<String, BigDecimal> = emptyMap()
 )

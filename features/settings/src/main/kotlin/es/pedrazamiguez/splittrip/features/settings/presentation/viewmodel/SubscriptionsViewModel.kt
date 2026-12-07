@@ -8,6 +8,7 @@ import es.pedrazamiguez.splittrip.core.logging.TelemetryTracker
 import es.pedrazamiguez.splittrip.domain.constant.BillingConstants
 import es.pedrazamiguez.splittrip.domain.enums.BillingInterval
 import es.pedrazamiguez.splittrip.domain.enums.SubscriptionTier
+import es.pedrazamiguez.splittrip.domain.model.LocalAiModelPackState
 import es.pedrazamiguez.splittrip.domain.model.PurchaseStatus
 import es.pedrazamiguez.splittrip.domain.model.SubscriptionProduct
 import es.pedrazamiguez.splittrip.domain.service.BillingService
@@ -48,10 +49,12 @@ class SubscriptionsViewModel(
     val actions = _actions.receiveAsFlow()
 
     private var hasTrackedPaywallView: Boolean = false
+    private var latestLocalAiPackState: LocalAiModelPackState? = null
 
     init {
         observeSubscriptionProfile()
         observeBillingProducts()
+        observeLocalAiModelPackState()
         observePurchaseUpdates()
         loadSubscriptions()
     }
@@ -107,6 +110,21 @@ class SubscriptionsViewModel(
                 _uiState.update {
                     it.copy(plans = plans)
                 }
+            }
+        }
+    }
+
+    private fun observeLocalAiModelPackState() {
+        viewModelScope.launch {
+            subscriptionsUseCases.observeLocalAiModelPackStateUseCase().collect { packState ->
+                latestLocalAiPackState = packState
+                val state = _uiState.value
+                val plans = mapPlansForDevice(
+                    currentTier = state.currentTier,
+                    selectedInterval = state.selectedInterval,
+                    products = billingService.subscriptionProducts.value
+                )
+                _uiState.update { it.copy(plans = plans) }
             }
         }
     }
@@ -523,7 +541,8 @@ class SubscriptionsViewModel(
         currentTier = currentTier,
         selectedInterval = selectedInterval,
         products = products,
-        extractionCapability = subscriptionsUseCases.getReceiptExtractionCapabilityUseCase()
+        extractionCapability = subscriptionsUseCases.getReceiptExtractionCapabilityUseCase(),
+        localAiModelPackState = latestLocalAiPackState
     )
 
     private fun trackPaywallViewedIfNeeded(currentTier: SubscriptionTier) {

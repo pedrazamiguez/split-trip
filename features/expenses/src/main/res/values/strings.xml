@@ -318,20 +318,30 @@
 
     
     <string name="funding_source_title">Paid with</string>
-    <string name="funding_source_subtitle">Choose whether this payment comes from the group\'s shared pocket or your own money.</string>
+    <string name="funding_source_subtitle">Choose whether a group member paid out of pocket or the payment came from the shared Group Pocket.</string>
     <string name="funding_source_group_pocket">Group Pocket</string>
-    <string name="funding_source_group_pocket_description">The group\'s shared pool of money collected from member contributions. Use this when paying from money set aside by the group.</string>
-    <string name="funding_source_your_money">Your Money</string>
-    <string name="funding_source_your_money_description">You pay with your own money. SplitTrip tracks everyone\'s share so you\'re reimbursed later.</string>
+    <string name="funding_source_group_pocket_description">Paid from the shared money the group has already pooled together. Deducts directly from the pocket with no personal reimbursement needed.</string>
+    <string name="funding_source_your_money">Personal Money</string>
+    <string name="funding_source_your_money_description">Paid out of pocket by you or another member. SplitTrip tracks everyone\'s share so the payer is reimbursed when settling up.</string>
     <string name="expense_wizard_step_funding_source">Source</string>
     <string name="expense_review_funding_source">Paid with</string>
 
     
+    <string name="expense_payer_picker_title">Who paid?</string>
+    <string name="expense_payer_picker_subtitle">Choose yourself or log this expense on behalf of another group member.</string>
+    <string name="expense_payer_you_label">You</string>
     <string name="expense_contribution_scope_title">Who is this payment for?</string>
+    <string name="expense_contribution_scope_subtitle">Choose whose balance this out-of-pocket payment counts towards when settling up.</string>
     <string name="expense_contribution_scope_for_group">For the whole group</string>
+    <string name="expense_contribution_scope_for_group_description">Records this payment as a general contribution shared by the whole group.</string>
     <string name="expense_contribution_scope_for_you">For you</string>
+    <string name="expense_contribution_scope_for_you_description">Counts towards your personal balance so everyone else pays you back their share.</string>
+    <string name="expense_contribution_scope_for_member">For %1$s</string>
+    <string name="expense_contribution_scope_for_member_description">Counts towards %1$s\'s personal balance so everyone else pays them back their share.</string>
     <string name="expense_contribution_scope_for_subunit">For %1$s</string>
+    <string name="expense_contribution_scope_for_subunit_description">Counts towards %1$s\'s shared balance instead of an individual member.</string>
     <string name="expense_wizard_step_contribution_scope">Paid for</string>
+    <string name="expense_review_paid_by">Paid by</string>
     <string name="expense_review_contribution_scope">Paid for</string>
     <string name="expense_review_scope_personal">Personal</string>
     <string name="expense_review_scope_group">Group</string>
@@ -473,18 +483,18 @@
     <string name="expense_step_info_category_description">Group the expense under a category and an optional subcategory (such as Food &amp; Drink, Accommodation, or Transport). Optional, and pre-selects your last-used category.\n\nCategories power the spending chart in the Expenses tab without affecting member balances.</string>
 
     <string name="expense_step_info_funding_source_title">Paid with</string>
-    <string name="expense_step_info_funding_source_description">Choose where the money for this payment came from. Optional, and defaults to \"Your Money\" when the group has no pocket funds, or \"Group Pocket\" when a shared pocket is active.</string>
-    <string name="expense_step_info_funding_source_item_your_money_title">Your Money</string>
-    <string name="expense_step_info_funding_source_item_your_money_description">Paid out of your own pocket. SplitTrip tracks each member\'s share so other members can pay you back when settling up.</string>
+    <string name="expense_step_info_funding_source_description">Choose where the money for this payment came from. Optional, and defaults to \"Personal Money\" when the group has no pocket funds, or \"Group Pocket\" when a shared pocket is active.</string>
+    <string name="expense_step_info_funding_source_item_your_money_title">Personal Money</string>
+    <string name="expense_step_info_funding_source_item_your_money_description">Traditional expense sharing: you or another member pays out of pocket, and SplitTrip calculates everyone\'s share so the payer gets paid back when settling up. You can pick who paid in the next step.</string>
     <string name="expense_step_info_funding_source_item_group_pocket_title">Group Pocket</string>
     <string name="expense_step_info_funding_source_item_group_pocket_description">Paid from the shared pool of money the group has already collected. Deducts directly from the pocket balance with no personal reimbursement needed.</string>
 
-    <string name="expense_step_info_contribution_scope_title">Paid for</string>
-    <string name="expense_step_info_contribution_scope_description">Shown only when paying with \"Your Money\". Optional, and defaults to \"For you\". It sets who gets credit in the group balances for this payment.</string>
-    <string name="expense_step_info_contribution_scope_item_for_you_title">For you</string>
-    <string name="expense_step_info_contribution_scope_item_for_you_description">Credits your personal balance so the group reimburses you directly.</string>
+    <string name="expense_step_info_contribution_scope_title">Who paid &amp; for whom</string>
+    <string name="expense_step_info_contribution_scope_description">Shown when paying with \"Personal Money\". Optional, and defaults to you paying for yourself. In groups with more than one member, you can pick who actually paid (even if they don\'t have the app) and choose whose balance the payment counts towards.</string>
+    <string name="expense_step_info_contribution_scope_item_for_you_title">For you / For [Member]</string>
+    <string name="expense_step_info_contribution_scope_item_for_you_description">Standard expense sharing: counts towards the payer\'s personal balance so everyone else in the split pays them back when settling up.</string>
     <string name="expense_step_info_contribution_scope_item_for_subunit_title">For a subunit</string>
-    <string name="expense_step_info_contribution_scope_item_for_subunit_description">Credits your subunit\'s shared balance.</string>
+    <string name="expense_step_info_contribution_scope_item_for_subunit_description">Shown when the selected payer belongs to a subunit. Counts towards that subunit\'s shared balance.</string>
     <string name="expense_step_info_contribution_scope_item_for_group_title">For the whole group</string>
     <string name="expense_step_info_contribution_scope_item_for_group_description">Records the payment as a general contribution to the whole group.</string>
 

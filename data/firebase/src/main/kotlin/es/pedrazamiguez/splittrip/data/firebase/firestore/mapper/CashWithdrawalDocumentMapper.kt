@@ -32,7 +32,8 @@ fun CashWithdrawal.toDocument(withdrawalId: String, groupId: String, userId: Str
         createdBy = this.createdBy.ifBlank { userId },
         createdAt = (createdAt ?: LocalDateTime.now()).toTimestampUtc(),
         lastUpdatedAt = (lastUpdatedAt ?: LocalDateTime.now()).toTimestampUtc(),
-        reason = reason.name
+        reason = reason.name,
+        memberSharesSnapshot = memberSharesSnapshot.mapValues { (_, value) -> value.toPlainString() }
     )
 
 fun CashWithdrawalDocument.toDomain() = CashWithdrawal(
@@ -53,7 +54,10 @@ fun CashWithdrawalDocument.toDomain() = CashWithdrawal(
     receiptLocalUri = receiptLocalUri,
     createdAt = createdAt.toLocalDateTimeUtc(),
     lastUpdatedAt = lastUpdatedAt.toLocalDateTimeUtc(),
-    reason = runCatching { CashWithdrawalReason.fromString(reason ?: "ATM") }.getOrDefault(CashWithdrawalReason.ATM)
+    reason = runCatching { CashWithdrawalReason.fromString(reason ?: "ATM") }.getOrDefault(CashWithdrawalReason.ATM),
+    memberSharesSnapshot = memberSharesSnapshot.mapNotNull { (userId, weight) ->
+        weight.toBigDecimalOrNull()?.let { userId to it }
+    }.toMap()
 )
 
 // ── AddOn ↔ AddOnDocument mappers ────────────────────────────────────

@@ -205,6 +205,15 @@ class UserPreferenceRepositoryImplTest {
     }
 
     @Test
+    fun `clearForUser delegates to userPreferences`() = runTest {
+        coEvery { userPreferences.clearForUser("user-123") } just runs
+
+        repository.clearForUser("user-123")
+
+        coVerify(exactly = 1) { userPreferences.clearForUser("user-123") }
+    }
+
+    @Test
     fun `getMonthlyAiReceiptScanCount delegates to userPreferences`() = runTest {
         val yearMonth = YearMonth.of(2026, 11)
         every { userPreferences.getMonthlyAiReceiptScanCount(yearMonth) } returns flowOf(2)

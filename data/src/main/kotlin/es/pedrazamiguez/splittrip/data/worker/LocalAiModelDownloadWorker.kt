@@ -7,7 +7,7 @@ import androidx.work.workDataOf
 import es.pedrazamiguez.splittrip.data.litert.LiteRtEngineClient
 import es.pedrazamiguez.splittrip.data.local.datastore.InstalledModelPackMetadata
 import es.pedrazamiguez.splittrip.data.local.datastore.LocalAiModelPackPreferences
-import es.pedrazamiguez.splittrip.data.service.ModelPackDownloader
+import es.pedrazamiguez.splittrip.data.service.ModelPackFailoverDownloader
 import es.pedrazamiguez.splittrip.data.service.ModelPackStorageManager
 import es.pedrazamiguez.splittrip.domain.model.ModelPackErrorReason
 import java.io.IOException
@@ -26,6 +26,7 @@ class LocalAiModelDownloadWorker(
         val packId = inputData.getString(KEY_PACK_ID).orEmpty()
         val version = inputData.getString(KEY_VERSION).orEmpty()
         val downloadUrl = inputData.getString(KEY_DOWNLOAD_URL).orEmpty()
+        val fallbackDownloadUrls = inputData.getStringArray(KEY_FALLBACK_DOWNLOAD_URLS)?.toList().orEmpty()
         val expectedSha256 = inputData.getString(KEY_SHA256).orEmpty()
         val expectedSizeBytes = inputData.getLong(KEY_SIZE_BYTES, 0L)
 
@@ -34,7 +35,7 @@ class LocalAiModelDownloadWorker(
         }
 
         val koin = GlobalContext.get()
-        val downloader: ModelPackDownloader = koin.get()
+        val failoverDownloader: ModelPackFailoverDownloader = koin.get()
         val storageManager: ModelPackStorageManager = koin.get()
         val preferences: LocalAiModelPackPreferences = koin.get()
 
@@ -52,10 +53,12 @@ class LocalAiModelDownloadWorker(
                 )
             )
 
-            val downloadedBytes = downloader.downloadToFile(
-                url = downloadUrl,
+            val downloadedBytes = failoverDownloader.downloadWithFailover(
+                primaryUrl = downloadUrl,
+                fallbackUrls = fallbackDownloadUrls,
                 destinationFile = tempFile,
-                expectedSizeBytes = expectedSizeBytes
+                expectedSizeBytes = expectedSizeBytes,
+                onAttemptCleanup = { storageManager.deleteTempFiles(packId, version) }
             ) { downloaded, total ->
                 val percent = if (total > 0L) {
                     ((downloaded * PERCENT_SCALE) / total).toInt().coerceIn(0, PERCENT_SCALE)
@@ -117,7 +120,7 @@ class LocalAiModelDownloadWorker(
         } catch (e: IOException) {
             Timber.e(e, "LocalAiModelDownloadWorker: I/O error downloading %s", packId)
             storageManager.deleteTempFiles(packId, version)
-            val reason = if (isStorageFullError(e)) {
+            val reason = if (ModelPackFailoverDownloader.isStorageFullError(e)) {
                 ModelPackErrorReason.INSUFFICIENT_STORAGE
             } else {
                 ModelPackErrorReason.NETWORK_ERROR
@@ -128,11 +131,6 @@ class LocalAiModelDownloadWorker(
             storageManager.deleteTempFiles(packId, version)
             failureResult(ModelPackErrorReason.UNKNOWN, packId)
         }
-    }
-
-    private fun isStorageFullError(error: IOException): Boolean {
-        val message = error.message.orEmpty().lowercase()
-        return message.contains("enospc") || message.contains("no space")
     }
 
     private fun failureResult(reason: ModelPackErrorReason, packId: String): Result =
@@ -148,6 +146,7 @@ class LocalAiModelDownloadWorker(
         const val KEY_PACK_ID = "pack_id"
         const val KEY_VERSION = "version"
         const val KEY_DOWNLOAD_URL = "download_url"
+        const val KEY_FALLBACK_DOWNLOAD_URLS = "fallback_download_urls"
         const val KEY_SHA256 = "sha256"
         const val KEY_SIZE_BYTES = "size_bytes"
         const val KEY_STAGE = "stage"

@@ -1681,6 +1681,22 @@ class ExpenseDetailUiMapperTest {
 
             assertEquals("Paid by Bob", result.paidByText)
         }
+
+        @Test
+        fun `paidByText uses expense payerId instead of createdBy when logged on behalf of another member`() {
+            val expense = baseExpense.copy(
+                createdBy = currentUserId,
+                payerType = PayerType.USER,
+                payerId = otherUserId
+            )
+            every { resourceProvider.getString(R.string.paid_by, "Bob") } returns "Paid by Bob"
+            every { resourceProvider.getString(R.string.expense_detail_created_by_you) } returns "Added by you"
+
+            val result = mapper.map(expense, memberProfiles, currentUserId)
+
+            assertEquals("Paid by Bob", result.paidByText)
+            assertEquals("Added by you", result.createdByText)
+        }
     }
 
     @Nested

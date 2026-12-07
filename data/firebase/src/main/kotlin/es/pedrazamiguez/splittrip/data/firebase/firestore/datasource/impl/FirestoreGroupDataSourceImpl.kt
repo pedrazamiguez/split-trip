@@ -22,6 +22,7 @@ import es.pedrazamiguez.splittrip.data.firebase.firestore.sync.FirestoreSyncFiel
 import es.pedrazamiguez.splittrip.domain.datasource.cloud.CloudGroupDataSource
 import es.pedrazamiguez.splittrip.domain.model.Group
 import es.pedrazamiguez.splittrip.domain.model.MembershipRemovalEvent
+import es.pedrazamiguez.splittrip.domain.model.User
 import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -35,10 +36,12 @@ class FirestoreGroupDataSourceImpl(
     private val firestore: FirebaseFirestore,
     private val authenticationService: AuthenticationService,
     private val performanceMonitor: PerformanceMonitor,
-    private val groupLoader: FirestoreGroupLoader = FirestoreGroupLoader(firestore)
+    private val groupLoader: FirestoreGroupLoader = FirestoreGroupLoader(firestore),
+    private val pendingUserBatchWriter: FirestorePendingUserBatchWriter =
+        FirestorePendingUserBatchWriter(firestore)
 ) : CloudGroupDataSource {
 
-    override suspend fun createGroup(group: Group): String {
+    override suspend fun createGroup(group: Group, pendingUsers: List<User>): String {
         return performanceMonitor.traceAsync(PerformanceTraces.GROUP_CREATE) {
             val userId = authenticationService.requireUserId()
             val groupId = group.id
@@ -52,6 +55,9 @@ class FirestoreGroupDataSourceImpl(
             } else {
                 group
             }
+
+            val eligiblePendingUsers = pendingUsers.filter { it.userId in groupWithCreator.members }
+            val preparedPendingUsers = pendingUserBatchWriter.preparePayloads(eligiblePendingUsers)
 
             val groupDocument = groupWithCreator.toDocument(
                 groupId,
@@ -90,6 +96,7 @@ class FirestoreGroupDataSourceImpl(
                             )
                             set(memberDocRef, memberDocument)
                         }
+                    pendingUserBatchWriter.enqueuePrepared(this, preparedPendingUsers)
                 }
 
             batch
@@ -220,7 +227,15 @@ class FirestoreGroupDataSourceImpl(
             .await()
     }
 
-    override suspend fun addMembers(groupId: String, newMemberIds: List<String>, addedBy: String) {
+    override suspend fun addMembers(
+        groupId: String,
+        newMemberIds: List<String>,
+        addedBy: String,
+        pendingUsers: List<User>
+    ) {
+        val eligiblePendingUsers = pendingUsers.filter { it.userId in newMemberIds }
+        val preparedPendingUsers = pendingUserBatchWriter.preparePayloads(eligiblePendingUsers)
+
         val groupDocRef = firestore
             .collection(GroupDocument.COLLECTION_PATH)
             .document(groupId)
@@ -249,6 +264,7 @@ class FirestoreGroupDataSourceImpl(
                 "lastUpdatedAt",
                 FieldValue.serverTimestamp()
             )
+            pendingUserBatchWriter.enqueuePrepared(this, preparedPendingUsers)
         }
 
         batch.commit().await()

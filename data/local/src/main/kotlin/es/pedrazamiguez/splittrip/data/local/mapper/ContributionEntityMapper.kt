@@ -24,7 +24,8 @@ fun ContributionEntity.toDomain(): Contribution = Contribution(
     contributionDate = contributionDateMillis?.toLocalDateTimeUtc(),
     createdAt = createdAtMillis?.toLocalDateTimeUtc(),
     lastUpdatedAt = lastUpdatedAtMillis?.toLocalDateTimeUtc(),
-    syncStatus = SyncStatus.fromStringOrDefault(syncStatus)
+    syncStatus = SyncStatus.fromStringOrDefault(syncStatus),
+    memberSharesSnapshot = memberSharesSnapshot
 )
 
 fun Contribution.toEntity(): ContributionEntity {
@@ -47,7 +48,8 @@ fun Contribution.toEntity(): ContributionEntity {
         contributionDateMillis = contributionDate?.toEpochMillisUtc(),
         createdAtMillis = effectiveCreatedAtMillis,
         lastUpdatedAtMillis = effectiveLastUpdatedAtMillis,
-        syncStatus = syncStatus.name
+        syncStatus = syncStatus.name,
+        memberSharesSnapshot = memberSharesSnapshot
     )
 }
 

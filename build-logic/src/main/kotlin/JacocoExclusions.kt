@@ -196,6 +196,12 @@ object JacocoExclusions {
         // The default `toGroupUiModel(group)` body just calls `toGroupUiModel(group, emptyMap())`.
         // The Impl is 100% tested; the interface convenience overloads are structural, not logical.
         "**/presentation/mapper/GroupUiMapper*.*",
+        // Mapper interfaces carrying only Kotlin default parameter values (`= null`);
+        // Kotlin emits unreachable $DefaultImpls bridges for Java binary compatibility.
+        "**/presentation/mapper/SubscriptionsUiMapper.*",
+        "**/presentation/mapper/SubscriptionsUiMapper\$DefaultImpls.*",
+        "**/presentation/mapper/PlanAllowancesUiMapper.*",
+        "**/presentation/mapper/PlanAllowancesUiMapper\$DefaultImpls.*",
         // ── Design-system: constants-only objects — JaCoCo instruments static class initializer ──
         "**/designsystem/constant/**/*.class",
         // ── Sealed UiEvent hierarchies — pure data classes with no logic ─────────
@@ -203,7 +209,9 @@ object JacocoExclusions {
         "**/features/authentication/presentation/model/AuthenticationUiEvent*.*",
         // ── Repository & datasource interfaces ───────────────────────────────────
         "**/domain/repository/CurrencyRepository*.*",
+        "**/domain/repository/GroupRepository*.*",
         "**/domain/repository/SettlementNudgeRepository*.*",
+        "**/domain/datasource/cloud/CloudGroupDataSource*.*",
         "**/domain/datasource/cloud/CloudUserDataSource*.*",
         "**/domain/datasource/cloud/CloudSettlementDataSource*.*",
         // ── UseCase implementations returning inline class Result ────────────────
@@ -214,6 +222,8 @@ object JacocoExclusions {
         "**/domain/usecase/auth/impl/UnlinkProviderUseCaseImpl*.*",
         "**/domain/usecase/auth/impl/LinkGoogleAccountUseCaseImpl*.*",
         "**/domain/usecase/auth/impl/SignInAnonymouslyUseCaseImpl*.*",
+        "**/domain/usecase/auth/impl/ReauthenticateWithEmailPasswordUseCaseImpl*.*",
+        "**/domain/usecase/auth/impl/ReauthenticateWithGoogleUseCaseImpl*.*",
         "**/domain/usecase/user/impl/ReconcileUnregisteredUserUseCaseImpl*.*",
         "**/domain/usecase/user/impl/UpdateUserReminderPreferencesUseCaseImpl*.*",
         "**/domain/usecase/user/impl/UpdateUserTierUseCaseImpl*.*",

@@ -93,13 +93,34 @@ fun ReviewStep(
                     )
                 }
                 if (uiState.showContributionScopeStep) {
+                    val selectedPayer = uiState.groupMembers.firstOrNull {
+                        it.userId == uiState.effectivePayerMemberId
+                    }
+                    if (uiState.groupMembers.size > 1 && selectedPayer != null) {
+                        WizardReviewRow(
+                            label = stringResource(R.string.expense_review_paid_by),
+                            value = if (selectedPayer.isCurrentUser) {
+                                stringResource(R.string.expense_payer_you_label)
+                            } else {
+                                selectedPayer.displayName
+                            }
+                        )
+                    }
                     val scopeVal = when (uiState.contributionScope) {
                         PayerType.GROUP -> stringResource(R.string.expense_review_scope_group)
                         PayerType.SUBUNIT ->
                             uiState.contributionSubunitOptions
                                 .find { it.id == uiState.selectedContributionSubunitId }
                                 ?.name ?: none
-                        else -> stringResource(R.string.expense_review_scope_personal)
+                        PayerType.USER -> when {
+                            selectedPayer == null -> stringResource(R.string.expense_review_scope_personal)
+                            selectedPayer.isCurrentUser ->
+                                stringResource(R.string.expense_contribution_scope_for_you)
+                            else -> stringResource(
+                                R.string.expense_contribution_scope_for_member,
+                                selectedPayer.displayName
+                            )
+                        }
                     }
                     WizardReviewRow(
                         label = stringResource(R.string.expense_review_contribution_scope),

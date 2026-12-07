@@ -2,18 +2,15 @@ package es.pedrazamiguez.splittrip.features.onboarding.presentation.screen
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import es.pedrazamiguez.splittrip.core.designsystem.navigation.DoubleTapBackToExitHandler
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.editorial.EditorialBackdropScaffold
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.editorial.EditorialSheetPlacement
 import es.pedrazamiguez.splittrip.features.onboarding.presentation.component.OnboardingContent
+import es.pedrazamiguez.splittrip.features.onboarding.presentation.component.OnboardingTopHeader
 import es.pedrazamiguez.splittrip.features.onboarding.presentation.viewmodel.state.OnboardingUiState
 
 @Composable
@@ -29,21 +26,25 @@ fun OnboardingScreen(
 ) {
     val activity = LocalActivity.current
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets.safeDrawing
-    ) { innerPadding ->
+    EditorialBackdropScaffold(
+        backdrop = uiState.currentStep.backdrop,
+        modifier = modifier,
+        topBar = {
+            OnboardingTopHeader(
+                isLastStep = uiState.isLastStep,
+                onSkipClick = onSkipClick
+            )
+        },
+        headline = null,
+        sheetPlacement = EditorialSheetPlacement.BOTTOM_ANCHORED
+    ) {
         OnboardingContent(
             uiState = uiState,
             onNextClick = onNextClick,
             onPreviousClick = onPreviousClick,
-            onSkipClick = onSkipClick,
             onCompleteClick = onCompleteClick,
             onRequestNotificationPermissionClick = onRequestNotificationPermissionClick,
-            modifier = Modifier
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
+            modifier = Modifier.fillMaxWidth()
         )
     }
 

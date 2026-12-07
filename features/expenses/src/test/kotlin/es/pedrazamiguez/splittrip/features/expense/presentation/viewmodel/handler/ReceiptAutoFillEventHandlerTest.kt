@@ -1291,6 +1291,171 @@ class ReceiptAutoFillEventHandlerTest {
 
             assertNull(uiState.value.localAiPackBanner)
         }
+
+        @Test
+        fun `startObservingLocalAiPackState auto-activates RECEIPT step on pack install with clean form`() =
+            runTest {
+                val packStateFlow = MutableStateFlow(eligibleState)
+                every { observeLocalAiModelPackStateUseCase() } returns packStateFlow
+                every { receiptExtractionService.capability() } returns ExtractionCapability.UNSUPPORTED
+
+                val initialState = uiState.value.copy(
+                    isConfigLoaded = true,
+                    isEditMode = false,
+                    isAiCapable = false,
+                    isAiModeActive = false,
+                    isAiGated = false,
+                    currentStep = AddExpenseStep.TITLE
+                )
+                uiState.value = initialState.copy(initialFormSnapshot = initialState.toFormSnapshot())
+
+                handler.startObservingLocalAiPackState()
+                packStateFlow.value = eligibleState.copy(
+                    status = ModelPackStatus.Installed("1.0.0", 524_288_000L),
+                    activeEngine = AiEngineType.LITE_RT_LM
+                )
+
+                val state = uiState.value
+                assertTrue(state.isAiCapable)
+                assertNull(state.localAiPackBanner)
+                assertTrue(state.isAiModeActive)
+                assertEquals(AddExpenseStep.RECEIPT, state.currentStep)
+                assertFalse(state.isDirty)
+            }
+
+        @Test
+        fun `startObservingLocalAiPackState sets isAiCapable without step jump when trial exhausted`() =
+            runTest {
+                val packStateFlow = MutableStateFlow(eligibleState)
+                every { observeLocalAiModelPackStateUseCase() } returns packStateFlow
+                every { receiptExtractionService.capability() } returns ExtractionCapability.UNSUPPORTED
+
+                val initialState = uiState.value.copy(
+                    isConfigLoaded = true,
+                    isEditMode = false,
+                    isAiCapable = false,
+                    isAiModeActive = false,
+                    isAiGated = true,
+                    currentStep = AddExpenseStep.TITLE
+                )
+                uiState.value = initialState.copy(initialFormSnapshot = initialState.toFormSnapshot())
+
+                handler.startObservingLocalAiPackState()
+                packStateFlow.value = eligibleState.copy(
+                    status = ModelPackStatus.Installed("1.0.0", 524_288_000L),
+                    activeEngine = AiEngineType.LITE_RT_LM
+                )
+
+                val state = uiState.value
+                assertTrue(state.isAiCapable)
+                assertFalse(state.isAiModeActive)
+                assertEquals(AddExpenseStep.TITLE, state.currentStep)
+                assertNull(state.localAiPackBanner)
+            }
+
+        @Test
+        fun `startObservingLocalAiPackState does not jump steps when user has already started typing on TITLE`() =
+            runTest {
+                val packStateFlow = MutableStateFlow(eligibleState)
+                every { observeLocalAiModelPackStateUseCase() } returns packStateFlow
+                every { receiptExtractionService.capability() } returns ExtractionCapability.UNSUPPORTED
+
+                val initialState = uiState.value.copy(
+                    isConfigLoaded = true,
+                    isEditMode = false,
+                    isAiCapable = false,
+                    isAiModeActive = false,
+                    isAiGated = false,
+                    currentStep = AddExpenseStep.TITLE
+                )
+                uiState.value = initialState.copy(
+                    expenseTitle = "Lunch",
+                    initialFormSnapshot = initialState.toFormSnapshot()
+                )
+                assertTrue(uiState.value.isDirty)
+
+                handler.startObservingLocalAiPackState()
+                packStateFlow.value = eligibleState.copy(
+                    status = ModelPackStatus.Installed("1.0.0", 524_288_000L),
+                    activeEngine = AiEngineType.LITE_RT_LM
+                )
+
+                val state = uiState.value
+                assertTrue(state.isAiCapable)
+                assertFalse(state.isAiModeActive)
+                assertEquals(AddExpenseStep.TITLE, state.currentStep)
+            }
+
+        @Test
+        fun `handleReceiptAttached proceeds when isAiCapable is true despite stale capability cache`() =
+            runTest {
+                val attachment = ReceiptAttachment(
+                    localUri = "uri",
+                    mimeType = "image/webp",
+                    capturedAtMillis = 1000L
+                )
+                uiState.value = uiState.value.copy(
+                    isAiCapable = true,
+                    isAiModeActive = true
+                )
+                every { receiptExtractionService.capability() } returns ExtractionCapability.UNSUPPORTED
+                every { featureGateService.observeAiReceiptQuota() } returns flowOf(
+                    AiReceiptQuota(usedScans = 1, monthlyLimit = 3, isProTier = false)
+                )
+                coEvery { extractReceiptFieldsUseCase(attachment) } returns Result.success(
+                    ExtractedReceipt(
+                        title = "Cafe Central",
+                        amount = BigDecimal("8.50"),
+                        currency = "EUR",
+                        date = null,
+                        time = null,
+                        vendor = "Cafe Central",
+                        category = null,
+                        paymentMethod = null,
+                        notes = null,
+                        confidence = ExtractionConfidence.HIGH,
+                        source = ExtractionSource.LITE_RT_LM
+                    )
+                )
+
+                handler.handleReceiptAttached(attachment)
+
+                coVerify(exactly = 1) { extractReceiptFieldsUseCase(attachment) }
+                assertEquals("Cafe Central", uiState.value.vendor)
+            }
+
+        @Test
+        fun `handleReceiptAttached blocks with paywall when Free trial with local pack is exhausted`() =
+            runTest {
+                val attachment = ReceiptAttachment(
+                    localUri = "uri",
+                    mimeType = "image/webp",
+                    capturedAtMillis = 1000L
+                )
+                uiState.value = uiState.value.copy(
+                    isAiCapable = true,
+                    isAiModeActive = true
+                )
+                every { receiptExtractionService.capability() } returns ExtractionCapability.UNSUPPORTED
+                every { featureGateService.observeAiReceiptQuota() } returns flowOf(
+                    AiReceiptQuota(usedScans = 3, monthlyLimit = 3, isProTier = false)
+                )
+
+                handler.handleReceiptAttached(attachment)
+
+                assertEquals(
+                    listOf(
+                        AddExpenseUiAction.ShowProFeaturePreview(
+                            ProFeaturePreviewPrompt(
+                                previewType = ProFeaturePreviewType.AI_RECEIPT_SCANNING,
+                                entrySource = MonetizationTelemetry.EntrySource.AI_RECEIPT_SCANNING
+                            )
+                        )
+                    ),
+                    actions.replayCache
+                )
+                coVerify(exactly = 0) { extractReceiptFieldsUseCase(any()) }
+            }
     }
 
     @Nested

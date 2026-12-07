@@ -172,10 +172,12 @@ class CashRateDelegate(
             PayerType.GROUP
         }
         // Mirrors CurrencyEventHandler.currentPayerId():
-        // - USER/GROUP: pass currentUserId so the use case can probe personal supplements.
+        // - GROUP: pass currentUserId so the use case can probe personal supplements.
+        // - USER: pass effectivePayerMemberId so the selected payer's personal pool is probed.
         // - SUBUNIT: pass selectedContributionSubunitId so the use case can resolve the subunit pool.
         val payerId = when (payerType) {
-            PayerType.USER, PayerType.GROUP -> state.currentUserId
+            PayerType.GROUP -> state.currentUserId
+            PayerType.USER -> state.effectivePayerMemberId
             PayerType.SUBUNIT -> state.selectedContributionSubunitId
         }
 

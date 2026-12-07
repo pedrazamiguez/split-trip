@@ -17,13 +17,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import es.pedrazamiguez.splittrip.core.designsystem.extension.debouncedClickable
+import es.pedrazamiguez.splittrip.core.designsystem.foundation.isAppInDarkTheme
 
 private val SECONDARY_BUTTON_HEIGHT = 56.dp
-private val SECONDARY_BUTTON_ELEVATION = 4.dp
 private val LOADING_INDICATOR_SIZE = 24.dp
 private val LOADING_INDICATOR_STROKE_WIDTH = 2.dp
 private const val DISABLED_CONTAINER_ALPHA = 0.12f
@@ -42,13 +44,16 @@ private const val DISABLED_CONTENT_ALPHA = 0.38f
  * in the content colour and suppresses tap events — matching [GradientButton]'s
  * loading pattern.
  *
- * @param text         The label displayed on the button.
- * @param onClick      Called when the user taps the button (only fires when [enabled]).
- * @param modifier     Optional [Modifier] for width/padding. Height is managed internally.
- * @param enabled      Whether the button is interactive.
- * @param isLoading    Replaces the label with a spinner and suppresses interaction.
+ * @param text           The label displayed on the button.
+ * @param onClick        Called when the user taps the button (only fires when [enabled]).
+ * @param modifier       Optional [Modifier] for width/padding. Height is managed internally.
+ * @param enabled        Whether the button is interactive.
+ * @param isLoading      Replaces the label with a spinner and suppresses interaction.
  * @param leadingIcon    Optional icon to the left of [text].
  * @param trailingIcon   Optional icon to the right of [text].
+ * @param containerColor Optional enabled container colour override; defaults to `surfaceContainerHigh`.
+ * @param elevation      Ambient shadow elevation in light mode (suppressed in dark mode or disabled state).
+ *                       Pass [SecondaryButtonDefaults.TonalElevation] (`0.dp`) for shadow-free tonal rendering.
  * @param contentPadding Inner padding applied around the button content.
  */
 @Composable
@@ -60,12 +65,23 @@ fun SecondaryButton(
     isLoading: Boolean = false,
     leadingIcon: ImageVector? = null,
     trailingIcon: ImageVector? = null,
+    containerColor: Color = Color.Unspecified,
+    elevation: Dp = SecondaryButtonDefaults.DefaultElevation,
     contentPadding: PaddingValues = GradientButtonDefaults.ContentPadding
 ) {
     val interactable = enabled && !isLoading
+    val effectiveElevation = resolveSecondaryButtonElevation(
+        enabled = enabled,
+        elevation = elevation,
+        isDark = isAppInDarkTheme()
+    )
 
-    val containerColor = if (enabled) {
-        MaterialTheme.colorScheme.surfaceContainerHigh
+    val resolvedContainerColor = if (enabled) {
+        if (containerColor != Color.Unspecified) {
+            containerColor
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        }
     } else {
         MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_CONTAINER_ALPHA)
     }
@@ -77,17 +93,19 @@ fun SecondaryButton(
     }
 
     val interactionSource = remember { MutableInteractionSource() }
+    val shadowModifier = if (effectiveElevation > 0.dp) {
+        Modifier.shadow(elevation = effectiveElevation, shape = CircleShape)
+    } else {
+        Modifier
+    }
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .height(SECONDARY_BUTTON_HEIGHT)
-            .shadow(
-                elevation = if (enabled) SECONDARY_BUTTON_ELEVATION else 0.dp,
-                shape = CircleShape
-            )
+            .then(shadowModifier)
             .clip(CircleShape)
-            .background(color = containerColor, shape = CircleShape)
+            .background(color = resolvedContainerColor, shape = CircleShape)
             .debouncedClickable(
                 interactionSource = interactionSource,
                 indication = ripple(color = MaterialTheme.colorScheme.onSurface),

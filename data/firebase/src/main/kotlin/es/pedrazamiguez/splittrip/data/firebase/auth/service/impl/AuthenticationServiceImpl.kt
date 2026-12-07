@@ -51,7 +51,11 @@ class AuthenticationServiceImpl(
     @Volatile
     private var isInternalAuthRollback: Boolean = false
 
-    override fun isExplicitSignOut(): Boolean = explicitSignOut || isInternalAuthRollback
+    @Volatile
+    private var isAccountDeletionInProgress: Boolean = false
+
+    override fun isExplicitSignOut(): Boolean =
+        explicitSignOut || isInternalAuthRollback || isAccountDeletionInProgress
 
     override fun currentUserId(): String? = firebaseAuth.currentUser?.uid
 
@@ -274,6 +278,50 @@ class AuthenticationServiceImpl(
         }
         user.unlink(providerId).await()
         authEventTrigger.tryEmit(Unit)
+        Unit
+    }.mapAuthFailure()
+
+    override suspend fun deleteAccount(): Result<Unit> = runCatching {
+        val user = requireCurrentUser()
+        // Keep deletion flagged across delete().await() so delayed AuthStateListener(currentUser != null)
+        // emissions cannot clear explicitSignOut before the resulting null-user transition arrives.
+        isAccountDeletionInProgress = true
+        var deleted = false
+        try {
+            user.delete().await()
+            deleted = true
+            explicitSignOut = true
+        } finally {
+            isAccountDeletionInProgress = false
+            if (!deleted) {
+                explicitSignOut = false
+            }
+        }
+    }.mapAuthFailure()
+
+    override suspend fun reauthenticateWithEmailPassword(email: String, password: String): Result<Unit> =
+        runCatching {
+            val user = requireCurrentUser()
+            val cleanEmail = email.trim().lowercase()
+            try {
+                val credential = EmailAuthProvider.getCredential(cleanEmail, password)
+                user.reauthenticate(credential).await()
+            } catch (e: Exception) {
+                val canonicalEmail = User.canonicalizeEmail(cleanEmail)
+                if (cleanEmail != canonicalEmail) {
+                    val canonicalCredential = EmailAuthProvider.getCredential(canonicalEmail, password)
+                    user.reauthenticate(canonicalCredential).await()
+                } else {
+                    throw e
+                }
+            }
+            Unit
+        }.mapAuthFailure()
+
+    override suspend fun reauthenticateWithGoogle(idToken: String): Result<Unit> = runCatching {
+        val user = requireCurrentUser()
+        val credential = GoogleAuthProvider.getCredential(idToken, null)
+        user.reauthenticate(credential).await()
         Unit
     }.mapAuthFailure()
 

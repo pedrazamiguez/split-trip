@@ -5,6 +5,8 @@ import es.pedrazamiguez.splittrip.core.designsystem.icon.TablerIcons
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.ChefHat
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.sheet.ProFeaturePreviewPrompt
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.sheet.ProFeaturePreviewType
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.MemberOptionUiModel
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.model.SubunitOptionUiModel
 import es.pedrazamiguez.splittrip.core.logging.MonetizationTelemetry
 import es.pedrazamiguez.splittrip.core.logging.TelemetryTracker
 import es.pedrazamiguez.splittrip.domain.enums.ExpenseCategory
@@ -432,6 +434,110 @@ class FormEventHandlerTest {
             handler.handleFundingSourceSelected("NONEXISTENT")
 
             assertEquals(before, uiState.value.selectedFundingSource)
+            assertTrue(capturedPostActions.isEmpty())
+        }
+
+        @Test
+        fun `resets selectedPayerMemberId to currentUserId when switching away from USER funding source`() = runTest {
+            uiState.value = uiState.value.copy(
+                currentUserId = "user-1",
+                selectedPayerMemberId = "user-2",
+                selectedFundingSource = userSource
+            )
+
+            handler.handleFundingSourceSelected(PayerType.GROUP.name)
+
+            assertEquals("user-1", uiState.value.selectedPayerMemberId)
+        }
+    }
+
+    @Nested
+    inner class PayerMemberSelected {
+
+        private val twoMembers = persistentListOf(
+            MemberOptionUiModel(userId = "user-1", displayName = "Alice", isCurrentUser = true),
+            MemberOptionUiModel(userId = "user-2", displayName = "Bob", isCurrentUser = false)
+        )
+
+        @Test
+        fun `updates selectedPayerMemberId and contributionSubunitOptions and emits PayerMemberChanged`() = runTest {
+            val subB = SubunitOptionUiModel(id = "sub-b", name = "Group B")
+            uiState.value = uiState.value.copy(
+                currentUserId = "user-1",
+                selectedPayerMemberId = "user-1",
+                groupMembers = twoMembers
+            )
+
+            handler.handlePayerMemberSelected("user-2", persistentListOf(subB))
+
+            assertEquals("user-2", uiState.value.selectedPayerMemberId)
+            assertEquals(listOf(subB), uiState.value.contributionSubunitOptions)
+            assertEquals(listOf(FormPostAction.PayerMemberChanged), capturedPostActions)
+        }
+
+        @Test
+        fun `resets SUBUNIT scope to USER when newly selected member does not belong to previously selected subunit`() =
+            runTest {
+                val subB = SubunitOptionUiModel(id = "sub-b", name = "Group B")
+                uiState.value = uiState.value.copy(
+                    currentUserId = "user-1",
+                    selectedPayerMemberId = "user-1",
+                    groupMembers = twoMembers,
+                    contributionScope = PayerType.SUBUNIT,
+                    selectedContributionSubunitId = "sub-a"
+                )
+
+                handler.handlePayerMemberSelected("user-2", persistentListOf(subB))
+
+                assertEquals(PayerType.USER, uiState.value.contributionScope)
+                assertNull(uiState.value.selectedContributionSubunitId)
+            }
+
+        @Test
+        fun `preserves SUBUNIT scope when newly selected member also belongs to previously selected subunit`() =
+            runTest {
+                val subShared = SubunitOptionUiModel(id = "sub-shared", name = "Couple")
+                uiState.value = uiState.value.copy(
+                    currentUserId = "user-1",
+                    selectedPayerMemberId = "user-1",
+                    groupMembers = twoMembers,
+                    contributionScope = PayerType.SUBUNIT,
+                    selectedContributionSubunitId = "sub-shared"
+                )
+
+                handler.handlePayerMemberSelected("user-2", persistentListOf(subShared))
+
+                assertEquals(PayerType.SUBUNIT, uiState.value.contributionScope)
+                assertEquals("sub-shared", uiState.value.selectedContributionSubunitId)
+            }
+
+        @Test
+        fun `preserves GROUP scope when changing paying member`() = runTest {
+            uiState.value = uiState.value.copy(
+                currentUserId = "user-1",
+                selectedPayerMemberId = "user-1",
+                groupMembers = twoMembers,
+                contributionScope = PayerType.GROUP,
+                selectedContributionSubunitId = null
+            )
+
+            handler.handlePayerMemberSelected("user-2", persistentListOf())
+
+            assertEquals(PayerType.GROUP, uiState.value.contributionScope)
+            assertNull(uiState.value.selectedContributionSubunitId)
+        }
+
+        @Test
+        fun `ignores unknown userId not in groupMembers`() = runTest {
+            uiState.value = uiState.value.copy(
+                currentUserId = "user-1",
+                selectedPayerMemberId = "user-1",
+                groupMembers = twoMembers
+            )
+
+            handler.handlePayerMemberSelected("unknown", persistentListOf())
+
+            assertEquals("user-1", uiState.value.selectedPayerMemberId)
             assertTrue(capturedPostActions.isEmpty())
         }
     }

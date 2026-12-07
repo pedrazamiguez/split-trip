@@ -7,6 +7,7 @@ import es.pedrazamiguez.splittrip.data.repository.impl.NotificationRepositoryImp
 import es.pedrazamiguez.splittrip.domain.datasource.cloud.CloudNotificationDataSource
 import es.pedrazamiguez.splittrip.domain.repository.NotificationPreferencesRepository
 import es.pedrazamiguez.splittrip.domain.repository.NotificationRepository
+import es.pedrazamiguez.splittrip.domain.service.AuthenticationService
 import kotlinx.coroutines.Dispatchers
 import org.koin.dsl.module
 
@@ -15,6 +16,7 @@ val notificationsDataModule = module {
         NotificationRepositoryImpl(
             cloudNotificationDataSource = get<CloudNotificationDataSource>(),
             userPreferences = get<UserPreferences>(),
+            authenticationService = get<AuthenticationService>(),
             ioDispatcher = Dispatchers.IO
         )
     }

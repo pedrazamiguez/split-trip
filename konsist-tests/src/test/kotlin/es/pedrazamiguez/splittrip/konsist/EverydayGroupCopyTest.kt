@@ -162,6 +162,7 @@ class EverydayGroupCopyTest {
             "group_context_travel_description",
             "group_step_info_context_item_travel_description",
             "group_step_info_context_item_travel_title",
+            "login_editorial_headline",
             "onboarding_step_trips_description",
             "subscriptions_tier_free_description"
         )

@@ -5,15 +5,23 @@ import es.pedrazamiguez.splittrip.core.designsystem.presentation.notification.To
 import es.pedrazamiguez.splittrip.core.logging.MonetizationTelemetry
 import es.pedrazamiguez.splittrip.core.logging.TelemetryTracker
 import es.pedrazamiguez.splittrip.domain.constant.BillingConstants
+import es.pedrazamiguez.splittrip.domain.enums.AiEngineType
 import es.pedrazamiguez.splittrip.domain.enums.BillingInterval
 import es.pedrazamiguez.splittrip.domain.enums.SubscriptionTier
+import es.pedrazamiguez.splittrip.domain.model.DeviceCompatibilityResult
 import es.pedrazamiguez.splittrip.domain.model.ExtractionCapability
+import es.pedrazamiguez.splittrip.domain.model.LocalAiModelPackState
+import es.pedrazamiguez.splittrip.domain.model.ModelPackCatalogEntry
+import es.pedrazamiguez.splittrip.domain.model.ModelPackConfig
+import es.pedrazamiguez.splittrip.domain.model.ModelPackStatus
+import es.pedrazamiguez.splittrip.domain.model.ModelPackTier
 import es.pedrazamiguez.splittrip.domain.model.PurchaseStatus
 import es.pedrazamiguez.splittrip.domain.model.SubscriptionProduct
 import es.pedrazamiguez.splittrip.domain.model.User
 import es.pedrazamiguez.splittrip.domain.service.BillingService
 import es.pedrazamiguez.splittrip.domain.usecase.auth.IsUserAnonymousUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.setting.GetReceiptExtractionCapabilityUseCase
+import es.pedrazamiguez.splittrip.domain.usecase.setting.ObserveLocalAiModelPackStateUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.user.GetCurrentUserProfileUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.user.ObserveCurrentUserProfileUseCase
 import es.pedrazamiguez.splittrip.domain.usecase.user.ObserveProAllowlistAccessUseCase
@@ -64,6 +72,7 @@ class SubscriptionsViewModelTest {
     private lateinit var isUserAnonymousUseCase: IsUserAnonymousUseCase
     private lateinit var reconcileSubscriptionEntitlementsUseCase: ReconcileSubscriptionEntitlementsUseCase
     private lateinit var getReceiptExtractionCapabilityUseCase: GetReceiptExtractionCapabilityUseCase
+    private lateinit var observeLocalAiModelPackStateUseCase: ObserveLocalAiModelPackStateUseCase
     private lateinit var subscriptionsUiMapper: SubscriptionsUiMapper
     private lateinit var billingService: BillingService
     private lateinit var telemetryTracker: TelemetryTracker
@@ -72,6 +81,24 @@ class SubscriptionsViewModelTest {
     private val proAllowlistAccessFlow = MutableStateFlow(false)
     private val subscriptionProductsFlow = MutableStateFlow<List<SubscriptionProduct>>(emptyList())
     private val purchaseUpdatesFlow = MutableSharedFlow<PurchaseStatus>()
+    private val defaultCompatibility = DeviceCompatibilityResult(
+        isCompatible = true,
+        reason = null,
+        availableRamMb = 8192L,
+        requiredRamMb = 2048,
+        availableStorageBytes = 4_000_000_000L,
+        requiredStorageBytes = 1_073_741_824L,
+        supportedAbis = listOf("arm64-v8a")
+    )
+    private val defaultAiCorePackState = LocalAiModelPackState(
+        status = ModelPackStatus.NotInstalled("1.0.0", 343_490_560L),
+        compatibility = defaultCompatibility,
+        isEntitled = true,
+        isWifiOnly = true,
+        isAiCoreSupported = true,
+        activeEngine = AiEngineType.AI_CORE_GEMMA_4
+    )
+    private val localAiModelPackStateFlow = MutableStateFlow(defaultAiCorePackState)
 
     private val testUser = User(
         userId = "user_123",
@@ -134,6 +161,7 @@ class SubscriptionsViewModelTest {
         isUserAnonymousUseCase = mockk()
         reconcileSubscriptionEntitlementsUseCase = mockk()
         getReceiptExtractionCapabilityUseCase = mockk()
+        observeLocalAiModelPackStateUseCase = mockk()
         subscriptionsUiMapper = mockk()
         billingService = mockk(relaxed = true)
         telemetryTracker = mockk(relaxed = true)
@@ -141,6 +169,7 @@ class SubscriptionsViewModelTest {
         userProfileFlow.tryEmit(testUser)
         proAllowlistAccessFlow.value = false
         subscriptionProductsFlow.value = defaultTestProducts
+        localAiModelPackStateFlow.value = defaultAiCorePackState
 
         coEvery { getCurrentUserProfileUseCase() } returns testUser
         every { observeCurrentUserProfileUseCase() } returns userProfileFlow
@@ -149,6 +178,7 @@ class SubscriptionsViewModelTest {
         coEvery { reconcileSubscriptionEntitlementsUseCase() } returns Result.success(Unit)
         coEvery { updateUserTierUseCase(any(), any()) } returns Result.success(Unit)
         every { getReceiptExtractionCapabilityUseCase() } returns ExtractionCapability.ON_DEVICE_AI
+        every { observeLocalAiModelPackStateUseCase() } returns localAiModelPackStateFlow
 
         every { billingService.subscriptionProducts } returns subscriptionProductsFlow
         every { billingService.purchaseUpdates } returns purchaseUpdatesFlow
@@ -159,7 +189,7 @@ class SubscriptionsViewModelTest {
 
     private fun setupUiMapperMocks() {
         every {
-            subscriptionsUiMapper.mapPlans(any(), any(), any(), any())
+            subscriptionsUiMapper.mapPlans(any(), any(), any(), any(), any())
         } returns persistentListOf(mockFreePlan, mockProPlan)
         every { subscriptionsUiMapper.formatUpgradeSuccessMessage(any()) } returns UiText.StringResource(
             R.string.subscriptions_upgrade_success,
@@ -196,7 +226,8 @@ class SubscriptionsViewModelTest {
             updateUserTierUseCase = updateUserTierUseCase,
             isUserAnonymousUseCase = isUserAnonymousUseCase,
             reconcileSubscriptionEntitlementsUseCase = reconcileSubscriptionEntitlementsUseCase,
-            getReceiptExtractionCapabilityUseCase = getReceiptExtractionCapabilityUseCase
+            getReceiptExtractionCapabilityUseCase = getReceiptExtractionCapabilityUseCase,
+            observeLocalAiModelPackStateUseCase = observeLocalAiModelPackStateUseCase
         ),
         subscriptionsUiMapper = subscriptionsUiMapper,
         billingService = billingService,
@@ -325,7 +356,8 @@ class SubscriptionsViewModelTest {
                     currentTier = SubscriptionTier.PRO,
                     selectedInterval = BillingInterval.ANNUAL,
                     products = any(),
-                    extractionCapability = ExtractionCapability.ON_DEVICE_AI
+                    extractionCapability = ExtractionCapability.ON_DEVICE_AI,
+                    localAiModelPackState = any()
                 )
             }
         }
@@ -351,7 +383,8 @@ class SubscriptionsViewModelTest {
                     currentTier = SubscriptionTier.FREE,
                     selectedInterval = BillingInterval.ANNUAL,
                     products = listOf(product),
-                    extractionCapability = ExtractionCapability.ON_DEVICE_AI
+                    extractionCapability = ExtractionCapability.ON_DEVICE_AI,
+                    localAiModelPackState = any()
                 )
             }
         }
@@ -386,7 +419,8 @@ class SubscriptionsViewModelTest {
                     currentTier = SubscriptionTier.PRO,
                     selectedInterval = BillingInterval.ANNUAL,
                     products = any(),
-                    extractionCapability = ExtractionCapability.ON_DEVICE_AI
+                    extractionCapability = ExtractionCapability.ON_DEVICE_AI,
+                    localAiModelPackState = any()
                 )
             }
         }
@@ -411,7 +445,8 @@ class SubscriptionsViewModelTest {
                     currentTier = SubscriptionTier.FREE,
                     selectedInterval = BillingInterval.MONTHLY,
                     products = any(),
-                    extractionCapability = ExtractionCapability.ON_DEVICE_AI
+                    extractionCapability = ExtractionCapability.ON_DEVICE_AI,
+                    localAiModelPackState = any()
                 )
             }
         }
@@ -794,7 +829,8 @@ class SubscriptionsViewModelTest {
                         currentTier = SubscriptionTier.PRO,
                         selectedInterval = BillingInterval.ANNUAL,
                         products = any(),
-                        extractionCapability = ExtractionCapability.ON_DEVICE_AI
+                        extractionCapability = ExtractionCapability.ON_DEVICE_AI,
+                        localAiModelPackState = any()
                     )
                 }
             }
@@ -1215,7 +1251,8 @@ class SubscriptionsViewModelTest {
                         currentTier = SubscriptionTier.FREE,
                         selectedInterval = BillingInterval.ANNUAL,
                         products = any(),
-                        extractionCapability = ExtractionCapability.UNSUPPORTED
+                        extractionCapability = ExtractionCapability.UNSUPPORTED,
+                        localAiModelPackState = any()
                     )
                 }
             }
@@ -1236,7 +1273,8 @@ class SubscriptionsViewModelTest {
                     currentTier = SubscriptionTier.FREE,
                     selectedInterval = BillingInterval.MONTHLY,
                     products = any(),
-                    extractionCapability = ExtractionCapability.UNSUPPORTED
+                    extractionCapability = ExtractionCapability.UNSUPPORTED,
+                    localAiModelPackState = any()
                 )
             }
         }
@@ -1267,9 +1305,61 @@ class SubscriptionsViewModelTest {
                     currentTier = SubscriptionTier.PRO,
                     selectedInterval = BillingInterval.ANNUAL,
                     products = listOf(product),
-                    extractionCapability = ExtractionCapability.UNSUPPORTED
+                    extractionCapability = ExtractionCapability.UNSUPPORTED,
+                    localAiModelPackState = any()
                 )
             }
         }
+
+        @Test
+        fun `observeLocalAiModelPackState forwards packState and re-maps plans reactively`() =
+            runTest(testDispatcher) {
+                every { getReceiptExtractionCapabilityUseCase() } returns ExtractionCapability.UNSUPPORTED
+                createViewModel()
+                advanceUntilIdle()
+
+                val compatibleNonAiCoreState = LocalAiModelPackState(
+                    status = ModelPackStatus.NotInstalled("1.0.0", 343_490_560L),
+                    compatibility = defaultCompatibility,
+                    isEntitled = true,
+                    isWifiOnly = true,
+                    isAiCoreSupported = false,
+                    activeEngine = AiEngineType.AI_CORE_GEMMA_4,
+                    catalogEntries = listOf(
+                        ModelPackCatalogEntry(
+                            config = ModelPackConfig(
+                                packId = "qwen3-0.6b-litert-v1",
+                                displayName = "Compact",
+                                tier = ModelPackTier.COMPACT,
+                                priority = 10,
+                                version = "1.0.0",
+                                downloadUrl = "https://models.splittrip.eu/compact.litertlm",
+                                sha256Checksum = "a".repeat(64),
+                                sizeBytes = 343_490_560L,
+                                minRamMb = 2048,
+                                minFreeStorageBytes = 1_073_741_824L,
+                                isEnabled = true
+                            ),
+                            compatibility = defaultCompatibility,
+                            status = ModelPackStatus.NotInstalled("1.0.0", 343_490_560L, "qwen3-0.6b-litert-v1"),
+                            isRecommended = true,
+                            isInstalled = false,
+                            isActiveDownload = false
+                        )
+                    )
+                )
+                localAiModelPackStateFlow.value = compatibleNonAiCoreState
+                advanceUntilIdle()
+
+                coVerify {
+                    subscriptionsUiMapper.mapPlans(
+                        currentTier = SubscriptionTier.FREE,
+                        selectedInterval = BillingInterval.ANNUAL,
+                        products = any(),
+                        extractionCapability = ExtractionCapability.UNSUPPORTED,
+                        localAiModelPackState = compatibleNonAiCoreState
+                    )
+                }
+            }
     }
 }

@@ -397,7 +397,7 @@ jobs:
             exit "$grep_exit_code"
           fi
 
-      - name: Validate Play Store listing metadata (zero emojis, char limits, parity)
+      - name: Validate Play Store listing metadata (zero emojis, zero em-dashes, char limits, markdown sync)
         run: python3 scripts/validate_store_listing.py
 
       - name: Run store listing validator unit tests

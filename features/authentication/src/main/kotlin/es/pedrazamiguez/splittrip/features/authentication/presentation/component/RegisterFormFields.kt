@@ -9,9 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.spacing
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.input.PasswordRequirementsIndicator
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.input.PasswordTextField
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.input.StyledOutlinedTextField
 import es.pedrazamiguez.splittrip.features.authentication.R
 import es.pedrazamiguez.splittrip.features.authentication.presentation.model.RegisterUiEvent
@@ -25,7 +25,7 @@ internal fun RegisterFormFields(
     onEvent: (RegisterUiEvent) -> Unit
 ) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.Default),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.Medium),
         modifier = modifier.fillMaxWidth()
     ) {
         StyledOutlinedTextField(
@@ -48,14 +48,11 @@ internal fun RegisterFormFields(
             imeAction = ImeAction.Next,
             modifier = Modifier.fillMaxWidth()
         )
-        StyledOutlinedTextField(
+        PasswordTextField(
             label = stringResource(R.string.login_password_label),
             value = uiState.password,
             onValueChange = { onEvent(RegisterUiEvent.PasswordChanged(it)) },
-            visualTransformation = PasswordVisualTransformation(),
-            singleLine = true,
             enabled = !anyLoading,
-            keyboardType = KeyboardType.Password,
             imeAction = ImeAction.Next,
             modifier = Modifier.fillMaxWidth()
         )
@@ -63,14 +60,11 @@ internal fun RegisterFormFields(
             status = uiState.passwordRequirementStatus,
             modifier = Modifier.fillMaxWidth()
         )
-        StyledOutlinedTextField(
+        PasswordTextField(
             label = stringResource(R.string.register_confirm_password_label),
             value = uiState.confirmPassword,
             onValueChange = { onEvent(RegisterUiEvent.ConfirmPasswordChanged(it)) },
-            visualTransformation = PasswordVisualTransformation(),
-            singleLine = true,
             enabled = !anyLoading,
-            keyboardType = KeyboardType.Password,
             imeAction = ImeAction.Done,
             modifier = Modifier.fillMaxWidth()
         )

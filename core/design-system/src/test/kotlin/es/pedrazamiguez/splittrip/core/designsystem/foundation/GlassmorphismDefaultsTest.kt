@@ -1,9 +1,14 @@
 package es.pedrazamiguez.splittrip.core.designsystem.foundation
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import kotlin.math.max
+import kotlin.math.min
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class GlassmorphismDefaultsTest {
@@ -94,5 +99,65 @@ class GlassmorphismDefaultsTest {
             GlassmorphismDefaults.DarkTopAppBarStyle,
             GlassmorphismDefaults.topAppBarBlurStyle(darkTheme = true)
         )
+    }
+
+    @Test
+    fun `editorial glass blur radii are 24dp light and 28dp dark`() {
+        assertEquals(24.dp, GlassmorphismDefaults.EditorialGlassLightBlurRadius)
+        assertEquals(28.dp, GlassmorphismDefaults.EditorialGlassDarkBlurRadius)
+    }
+
+    @Test
+    fun `editorial glass styles are non-null, distinct, and resolved by editorialGlassStyle`() {
+        assertNotNull(GlassmorphismDefaults.EditorialGlassLightStyle)
+        assertNotNull(GlassmorphismDefaults.EditorialGlassDarkStyle)
+        assertNotEquals(
+            GlassmorphismDefaults.EditorialGlassLightStyle,
+            GlassmorphismDefaults.EditorialGlassDarkStyle
+        )
+        assertEquals(
+            GlassmorphismDefaults.EditorialGlassLightStyle,
+            GlassmorphismDefaults.editorialGlassStyle(darkTheme = false)
+        )
+        assertEquals(
+            GlassmorphismDefaults.EditorialGlassDarkStyle,
+            GlassmorphismDefaults.editorialGlassStyle(darkTheme = true)
+        )
+    }
+
+    @Test
+    fun `editorial glass tint alphas guarantee WCAG AA contrast over worst-case photo backgrounds`() {
+        val lightSurfaceOverBlack = compositeOver(
+            HorizonSurface.copy(alpha = GlassmorphismDefaults.EDITORIAL_GLASS_LIGHT_TINT_ALPHA),
+            Color.Black
+        )
+        listOf(HorizonOnSurface, HorizonOnSurfaceVariant, HorizonBlue).forEach { fg ->
+            assertTrue(contrastRatio(fg, lightSurfaceOverBlack) >= 4.5)
+        }
+
+        val darkSurfaceOverWhite = compositeOver(
+            HorizonSurfaceDark.copy(alpha = GlassmorphismDefaults.EDITORIAL_GLASS_DARK_TINT_ALPHA),
+            Color.White
+        )
+        listOf(HorizonOnSurfaceDark, HorizonOnSurfaceVariantDark, HorizonBlueDark).forEach { fg ->
+            assertTrue(contrastRatio(fg, darkSurfaceOverWhite) >= 4.5)
+        }
+    }
+
+    private fun compositeOver(foreground: Color, background: Color): Color {
+        val alpha = foreground.alpha
+        val invAlpha = 1f - alpha
+        return Color(
+            red = foreground.red * alpha + background.red * invAlpha,
+            green = foreground.green * alpha + background.green * invAlpha,
+            blue = foreground.blue * alpha + background.blue * invAlpha,
+            alpha = 1f
+        )
+    }
+
+    private fun contrastRatio(first: Color, second: Color): Double {
+        val l1 = first.luminance().toDouble()
+        val l2 = second.luminance().toDouble()
+        return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
     }
 }

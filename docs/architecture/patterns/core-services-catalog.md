@@ -73,12 +73,22 @@ All components are `@Composable` functions following Material 3 design. They acc
 | `SectionCard` | `layout/SectionCard.kt` | A card container with a title section header. Built on `FlatCard`. **Use for:** Grouping related content in forms or detail screens. |
 | `AnimatedAmount` | `layout/AnimatedAmount.kt` | Animates numeric text changes with a smooth counter effect. **Use for:** Balance totals, expense amounts that change dynamically. |
 | `DeferredLoadingContainer` | `layout/DeferredLoadingContainer.kt` | Delays showing loading indicator until a threshold has passed, preventing brief loading flashes. **Use for:** Wrapping content that may load quickly — avoids shimmer flicker on fast connections. |
+| `BrandWordmark` | `brand/BrandWordmark.kt` | Displays the dual-tone SplitTrip wordmark (`Split` in `onBackground`, `Trip` in Horizon Blue `primary`) using the sealed `ScreenTitleText` typography contract. Also exposes `buildBrandWordmark()`. |
+| `BrandMarkLockup` | `brand/BrandMarkLockup.kt` | Compact horizontal pre-app brand lockup pairing `ic_brand_logo` and `buildBrandWordmark()`, with `BrandMarkLockupSize` (`DEFAULT`, `COMPACT`) and optional `frostedPill = true` using Haze glass + hairline neutral ghost border (zero secondary-cyan pills). |
+| `EditorialTopBar` | `editorial/EditorialTopBar.kt` | Shared pre-app top bar pairing a frosted/translucent circular back button (Haze glass with neutral `outlineVariant` hairline border, `48.dp` touch target, `debouncedClickable`, disabled-while-loading state) with a compact `BrandMarkLockup` and optional `trailingAction`. |
+| `EditorialBackdrop` | `editorial/EditorialBackdrop.kt` | Type-safe registry of all 9 offline WebP travel photography scenes (`bg_editorial_*.webp`) mapped to `EditorialBackdropScrimTone` (`DAYLIGHT`, `DUSK`). |
+| `EditorialBackdropScrimTone` | `editorial/EditorialBackdropScrimTone.kt` | Lighting tone enum (`DAYLIGHT`, `DUSK`) controlling top readability scrim opacity in light mode (`ONBOARDING_NOTIFICATIONS` uses `DUSK`). |
+| `EditorialBackdropScaffold` | `editorial/EditorialBackdropScaffold.kt` | Full-bleed edge-to-edge pre-app scaffold with `ContentScale.Crop` imagery, `450ms` `Crossfade`, `hazeSource` + `LocalHazeState`, theme-aware top/bottom readability scrims, `EditorialSheetPlacement` (`BOTTOM_ANCHORED`, `TOP_FLOW`), `widthIn(max = 420.dp)`, and `safeDrawing.exclude(ime)` + `.imePadding()`. |
+| `EditorialBackdropDefaults` | `editorial/EditorialBackdropDefaults.kt` | Tokens (`MaxContentWidth`, `ContentPadding`, `SheetContentPadding`), `EditorialScrimStop` factories, contrast-calibrated top/bottom scrim brushes, specular border brush, and glass fallback color helpers. |
+| `EditorialSheetPlacement` | `editorial/EditorialSheetPlacement.kt` | Placement strategy enum (`BOTTOM_ANCHORED`, `TOP_FLOW`) for foreground content inside `EditorialBackdropScaffold`. |
+| `GlassmorphicSheet` | `editorial/GlassmorphicSheet.kt` | Frosted glass sheet backed by `horizonGlassEffect` with `GlassmorphismDefaults.editorialGlassStyle(isDark)` (`80%`/`24dp` light, `74%`/`28dp` dark), specular ghost border, fallback translucency when `hazeState == null`, and `LocalIsInsideGlassSheet provides true`. |
 
 ### A.3 Input
 
 | Component | File | Purpose |
 |---|---|---|
-| `StyledOutlinedTextField` | `input/StyledOutlinedTextField.kt` | App-standard "Soft Field" text field (Horizon §5): `surfaceContainerLow` background, no border at rest, ghost indicator on focus. Also provides `softFieldColors()`. **Use for:** All text inputs across the app. |
+| `StyledOutlinedTextField` | `input/StyledOutlinedTextField.kt` | App-standard "Soft Field" text field (Horizon §5): `surfaceContainerLow` background, no border at rest, ghost indicator on focus. Also provides `softFieldColors()` (which automatically delegates to `glassSoftFieldColors()` when `LocalIsInsideGlassSheet.current == true`) and `glassSoftFieldColors()`. **Use for:** All text inputs across the app. |
+| `PasswordTextField` | `input/PasswordTextField.kt` | Reusable Horizon password field wrapping `StyledOutlinedTextField` with a built-in `TablerIcons.Outline.Eye` / `EyeOff` visibility toggle icon button and optional `colors: TextFieldColors = softFieldColors()`. **Use for:** All password inputs across auth and security sheets. |
 | `SegmentedPillSelector<T>` | `input/SegmentedPillSelector.kt` | Horizon pill-shaped segmented control with tonal layering (no `1px` borders), spring-animated sliding indicator, slot-width-aware compact typography, `selectableGroup()` semantics, and `debouncedClickable`. Use `SegmentedPillSelectorDefaults.nestedColors()` when hosted inside an elevated `FlatCard`. **Use instead of:** Stock Material 3 `SingleChoiceSegmentedButtonRow` / `SegmentedButton`. |
 | `SearchableChipSelector<T>` | `input/SearchableChipSelector.kt` | A searchable dropdown that displays selected items as chips. Generic type `T` for any selectable item. **Use for:** Selecting members, categories, or other enumerable items from a local list. |
 | `AsyncSearchableChipSelector<T>` | `input/AsyncSearchableChipSelector.kt` | Like `SearchableChipSelector` but with async search support (debounced query → results callback). **Use for:** Searching users by email (remote lookup). |
@@ -118,8 +128,9 @@ All components are `@Composable` functions following Material 3 design. They acc
 
 | Component | File | Purpose |
 |---|---|---|
-| `GradientButton` | `form/GradientButton.kt` | Gradient CTA button with Box-based shadow and loading state. Parameterised via `GradientButtonColors` — use `GradientButtonDefaults.primaryColors()` (default), `.secondaryColors()`, or `.tertiaryColors()` to switch tiers. Supports `leadingIcon` and `trailingIcon`. |
-| `SecondaryButton` | `form/SecondaryButton.kt` | Flat neutral button with `surfaceContainerHigh` fill, Box-based shadow, same height as `GradientButton`. Supports `isLoading` (replaces label with spinner), `leadingIcon`, and `trailingIcon`. **Use for:** Non-gradient secondary actions (Back, Cancel, Google Sign-In). |
+| `GradientButton` | `form/GradientButton.kt` | Gradient CTA button with Box-based tinted ambient shadow (`GradientButtonDefaults.DefaultElevation = 4.dp`, `FlatElevation = 0.dp`, dark mode shadow automatically suppressed) and loading state. Parameterised via `GradientButtonColors` — use `GradientButtonDefaults.primaryColors()` (default), `.secondaryColors()`, or `.tertiaryColors()` to switch tiers. Supports `leadingIcon` and `trailingIcon`. |
+| `SecondaryButton` | `form/SecondaryButton.kt` | Flat neutral button with `surfaceContainerHigh` fill (or custom `containerColor`), configurable `elevation` (`SecondaryButtonDefaults.DefaultElevation = 4.dp` or `SecondaryButtonDefaults.TonalElevation = 0.dp` for shadow-free tonal rendering inside glass sheets; dark mode shadow automatically suppressed), same height as `GradientButton`. Supports `isLoading` (replaces label with spinner), `leadingIcon`, and `trailingIcon`. **Use for:** Non-gradient secondary actions (Back, Cancel, Continue with email). |
+| `TertiaryButton` | `form/TertiaryButton.kt` | Ghost tertiary button completing the 3-tier button hierarchy (`GradientButton` > `SecondaryButton` > `TertiaryButton`) with `TertiaryButtonStyle.OUTLINED` (subtle `outlineVariant` border, default) and `TertiaryButtonStyle.BORDERLESS` (drops `1.dp` pill border and wide pill padding while retaining `48.dp` accessible tap target). Supports `isLoading`, `leadingIcon`, `trailingIcon`, and `contentColor`. **Use for:** Low-emphasis actions such as "Continue as Guest" or "Skip". |
 | `DestructiveButton` | `form/DestructiveButton.kt` | Destructive-action button with `errorContainer` fill, Box-based shadow, and loading state. **Use for:** Dangerous actions (Logout, Delete). |
 | `FormErrorBanner` | `form/FormErrorBanner.kt` | Animated error banner displayed at the top of a form. **Use for:** Showing validation errors that apply to the form as a whole (not a specific field). |
 | `FormSubmitButton` | `form/FormSubmitButton.kt` | Full-width submit button with loading state. Delegates to `GradientButton`. **Use for:** Form submission buttons (Create Group, Save Expense, etc.). |
@@ -128,7 +139,7 @@ All components are `@Composable` functions following Material 3 design. They acc
 
 | Component | File | Purpose |
 |---|---|---|
-| `HorizonModalBottomSheet` | `sheet/HorizonModalBottomSheet.kt` | Standardized Material 3 `ModalBottomSheet` wrapper with `dragHandle = null`, `surface` container color, bottom-only `WindowInsets.safeDrawing` insets, and `rememberHorizonBottomSheetState` (no `PartiallyExpanded` anchor). **Use instead of:** raw `ModalBottomSheet`. |
+| `HorizonModalBottomSheet` | `sheet/HorizonModalBottomSheet.kt` | Standardized Material 3 `ModalBottomSheet` wrapper with `dragHandle = null`, `surface` container color, bottom-only `WindowInsets.safeDrawing` insets, `rememberHorizonBottomSheetState` (no `PartiallyExpanded` anchor), and synchronized status/navigation bar icon contrast via `LocalDarkTheme` and `LocalStatusBarAppearanceController`. **Use instead of:** raw `ModalBottomSheet`. |
 | `rememberHorizonBottomSheetState` | `sheet/HorizonModalBottomSheet.kt` | State helper returning `SheetState` with `initialValue = SheetValue.Hidden` and `enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)`. |
 | `DestructiveConfirmationDialog` | `dialog/DestructiveConfirmationDialog.kt` | Confirmation dialog with a destructive (red) action button. **Use for:** Delete confirmations (Delete Group, Delete Expense). |
 | `ActionBottomSheet` | `sheet/ActionBottomSheet.kt` | Bottom sheet displaying a list of `SheetAction` items with icons. **Use for:** Contextual action menus (long-press on expense, group options). |
@@ -160,7 +171,7 @@ All components are `@Composable` functions following Material 3 design. They acc
 
 | Utility | File | Purpose |
 |---|---|---|
-| `GlassmorphismDefaults` | `foundation/GlassmorphismDefaults.kt` | Constants, top app bar gradient brushes (`LightTopAppBarGradient`, `DarkTopAppBarGradient`), and `Modifier.horizonGlassEffect()` extension for the Horizon Narrative glass-blur recipe. Light mode: surface at 70% opacity + 20dp blur. Dark mode: surface at 60% opacity + 24dp blur. Accepts optional `HazeBlurStyleScope` block for per-site customisation (e.g., gradient mask). **Use for:** Any floating UI element that needs frosted-glass depth (nav bars, top bars, modal sheets). Powered by `dev.chrisbanes.haze` (`haze` + `haze-blur`, Haze 2.0). |
+| `GlassmorphismDefaults` | `foundation/GlassmorphismDefaults.kt` | Constants, top app bar gradient brushes (`LightTopAppBarGradient`, `DarkTopAppBarGradient`), editorial photography glass styles (`editorialGlassStyle(darkTheme)`: `80%`/`24dp` light, `74%`/`28dp` dark), and `Modifier.horizonGlassEffect()` extension for the Horizon Narrative glass-blur recipe. Light mode: surface at 70% opacity + 20dp blur. Dark mode: surface at 60% opacity + 24dp blur. Accepts optional `HazeBlurStyleScope` block for per-site customisation (e.g., gradient mask). **Use for:** Any floating UI element that needs frosted-glass depth (nav bars, top bars, modal sheets, editorial glass sheets). Powered by `dev.chrisbanes.haze` (`haze` + `haze-blur`, Haze 2.0). |
 
 ---
 
@@ -175,7 +186,8 @@ All components are `@Composable` functions following Material 3 design. They acc
 | `LocalBottomPadding` | `navigation/LocalBottomPadding.kt` | Dynamic bottom padding value to account for floating bottom nav bar. **Must be applied** by all tab screens to prevent content from being hidden. |
 | `LocalTopPadding` | `navigation/LocalTopPadding.kt` | Dynamic top padding value for screens inside a floating or translucent top bar layout to allow scroll-under while keeping initial content offset. |
 | `LocalHazeState` | `foundation/LocalHazeState.kt` | Ambient `HazeState` for coordinating top app bars, navigation bars, and overlays with `Modifier.hazeSource`. |
-| `LocalStatusBarAppearanceController` | `foundation/StatusBarAppearanceController.kt` | Ambient `StatusBarAppearanceController` coordinating status bar icon contrast with active dark top-of-screen surfaces (e.g. `DynamicTopAppBar`). |
+| `LocalIsInsideGlassSheet` | `foundation/LocalIsInsideGlassSheet.kt` | Ambient `Boolean` (`false` by default; `true` inside `GlassmorphicSheet`) so `softFieldColors()` automatically resolves `glassSoftFieldColors()` for nested inputs. |
+| `LocalStatusBarAppearanceController` | `foundation/StatusBarAppearanceController.kt` | Ambient `StatusBarAppearanceController` coordinating status bar icon contrast with active dark top-of-screen surfaces (e.g. `DynamicTopAppBar`) across both `MainActivity` and `HorizonModalBottomSheet` dialog windows. |
 | `LocalTopPillController` | `notification/TopPillNotification.kt` | Global top-pill notification controller that survives navigation. Consumed in Feature layer. |
 | `LocalSharedTransitionScope` | `transition/SharedElements.kt` | Shared-element transition scope for container-transform animations. |
 | `LocalAnimatedVisibilityScope` | `transition/SharedElements.kt` | Animated visibility scope for shared-element transitions. |
@@ -189,6 +201,9 @@ All components are `@Composable` functions following Material 3 design. They acc
 | `ScreenUiProvider` | `screen/ScreenUiProvider.kt` | Allows tab screens to declare their own TopAppBar title/actions and FAB without owning a Scaffold. **Implement in:** Each tab feature's DI setup. |
 | `IntentProvider` | `provider/IntentProvider.kt` | Abstraction for creating Android intents (e.g., share, email). Keeps features free of direct `Intent` references. |
 | `SharedViewModel` | `viewmodel/SharedViewModel.kt` | Shared ViewModel for cross-feature data passing within the Activity scope. Injected in Feature composables using `viewModelStoreOwner = LocalContext.current as ViewModelStoreOwner`. |
+| `GoogleSignInCredentialHelper` | `auth/GoogleSignInCredentialHelper.kt` | Shared Credential Manager helper (`resolveWebClientId`, `acquireGoogleIdToken`) for Google Sign-In and account linking/reauth, centralizing diagnostic exception reporting and cancellation classification. |
+| `GoogleSignInCredentialResult` | `auth/GoogleSignInCredentialResult.kt` | Sealed result (`Success`, `UserCancelled`, `Failure`) returned by `GoogleSignInCredentialHelper.acquireGoogleIdToken`. |
+| `GoogleCredentialCancellationClassifier` | `auth/GoogleCredentialCancellationClassifier.kt` | Distinguishes genuine user dismissals of the Credential Manager sheet from Play Services / platform aborts (e.g., `[16] Account reauth failed.`) so failures are surfaced and recorded. |
 
 ### B.3 Top Bar
 

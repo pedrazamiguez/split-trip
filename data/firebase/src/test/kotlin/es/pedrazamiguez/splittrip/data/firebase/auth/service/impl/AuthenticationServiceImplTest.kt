@@ -12,6 +12,7 @@ import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
@@ -28,7 +29,9 @@ import es.pedrazamiguez.splittrip.domain.exception.CredentialAlreadyInUseExcepti
 import es.pedrazamiguez.splittrip.domain.exception.EmailAlreadyInUseException
 import es.pedrazamiguez.splittrip.domain.exception.GoogleCollisionWithEmailPasswordException
 import es.pedrazamiguez.splittrip.domain.exception.InvalidCredentialsException
+import es.pedrazamiguez.splittrip.domain.exception.RecentLoginRequiredException
 import es.pedrazamiguez.splittrip.domain.exception.TooManyAuthAttemptsException
+import es.pedrazamiguez.splittrip.domain.exception.UserMismatchException
 import es.pedrazamiguez.splittrip.domain.model.User
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -1605,6 +1608,139 @@ class AuthenticationServiceImplTest {
 
             assertTrue(result.isSuccess)
             assertFalse(service.isExplicitSignOut())
+        }
+    }
+
+    @Nested
+    inner class DeleteAccount {
+
+        @Test
+        fun `deleteAccount deletes current FirebaseUser and sets explicitSignOut true during and after deletion`() =
+            runTest {
+                val firebaseUser = mockk<FirebaseUser>()
+                every { firebaseAuth.currentUser } returns firebaseUser
+                every { firebaseUser.delete() } answers {
+                    assertTrue(service.isExplicitSignOut())
+                    Tasks.forResult(null)
+                }
+
+                val result = service.deleteAccount()
+
+                assertTrue(result.isSuccess)
+                assertTrue(service.isExplicitSignOut())
+                verify(exactly = 1) { firebaseUser.delete() }
+            }
+
+        @Test
+        fun `deleteAccount resets explicitSignOut and maps RecentLoginRequiredException on failure`() = runTest {
+            val firebaseUser = mockk<FirebaseUser>()
+            val recentLoginException = mockk<FirebaseAuthRecentLoginRequiredException>(relaxed = true)
+            every { firebaseAuth.currentUser } returns firebaseUser
+            every { firebaseUser.delete() } returns Tasks.forException(recentLoginException)
+
+            val result = service.deleteAccount()
+
+            assertTrue(result.isFailure)
+            assertTrue(result.exceptionOrNull() is RecentLoginRequiredException)
+            assertFalse(service.isExplicitSignOut())
+        }
+
+        @Test
+        fun `deleteAccount returns failure when no active user exists`() = runTest {
+            every { firebaseAuth.currentUser } returns null
+
+            val result = service.deleteAccount()
+
+            assertTrue(result.isFailure)
+            assertFalse(service.isExplicitSignOut())
+        }
+    }
+
+    @Nested
+    inner class ReauthenticateWithEmailPassword {
+
+        @Test
+        fun `reauthenticateWithEmailPassword reauthenticates current user with trimmed lowercase email`() = runTest {
+            val firebaseUser = mockk<FirebaseUser>()
+            val credential = mockk<AuthCredential>()
+            every { firebaseAuth.currentUser } returns firebaseUser
+            every { EmailAuthProvider.getCredential("alice@example.com", "secret123") } returns credential
+            every { firebaseUser.reauthenticate(credential) } returns Tasks.forResult(null)
+
+            val result = service.reauthenticateWithEmailPassword("  Alice@Example.COM ", "secret123")
+
+            assertTrue(result.isSuccess)
+            verify(exactly = 1) { firebaseUser.reauthenticate(credential) }
+        }
+
+        @Test
+        fun `reauthenticateWithEmailPassword retries with canonical Gmail address on failure`() = runTest {
+            val firebaseUser = mockk<FirebaseUser>()
+            val dottedCredential = mockk<AuthCredential>()
+            val canonicalCredential = mockk<AuthCredential>()
+            every { firebaseAuth.currentUser } returns firebaseUser
+            every { EmailAuthProvider.getCredential("a.lice@gmail.com", "secret123") } returns dottedCredential
+            every { EmailAuthProvider.getCredential("alice@gmail.com", "secret123") } returns canonicalCredential
+            every {
+                firebaseUser.reauthenticate(dottedCredential)
+            } returns Tasks.forException(mockk<FirebaseAuthInvalidCredentialsException>(relaxed = true))
+            every { firebaseUser.reauthenticate(canonicalCredential) } returns Tasks.forResult(null)
+
+            val result = service.reauthenticateWithEmailPassword("a.lice@gmail.com", "secret123")
+
+            assertTrue(result.isSuccess)
+            verify(exactly = 1) { firebaseUser.reauthenticate(dottedCredential) }
+            verify(exactly = 1) { firebaseUser.reauthenticate(canonicalCredential) }
+        }
+
+        @Test
+        fun `reauthenticateWithEmailPassword maps invalid credentials to InvalidCredentialsException`() = runTest {
+            val firebaseUser = mockk<FirebaseUser>()
+            val credential = mockk<AuthCredential>()
+            val invalidCreds = mockk<FirebaseAuthInvalidCredentialsException>(relaxed = true)
+            every { firebaseAuth.currentUser } returns firebaseUser
+            every { EmailAuthProvider.getCredential("alice@example.com", "wrong") } returns credential
+            every { firebaseUser.reauthenticate(credential) } returns Tasks.forException(invalidCreds)
+
+            val result = service.reauthenticateWithEmailPassword("alice@example.com", "wrong")
+
+            assertTrue(result.isFailure)
+            assertTrue(result.exceptionOrNull() is InvalidCredentialsException)
+        }
+    }
+
+    @Nested
+    inner class ReauthenticateWithGoogle {
+
+        @Test
+        fun `reauthenticateWithGoogle reauthenticates current user with GoogleAuthProvider credential`() = runTest {
+            val firebaseUser = mockk<FirebaseUser>()
+            val credential = mockk<AuthCredential>()
+            every { firebaseAuth.currentUser } returns firebaseUser
+            every { GoogleAuthProvider.getCredential(testIdToken, null) } returns credential
+            every { firebaseUser.reauthenticate(credential) } returns Tasks.forResult(null)
+
+            val result = service.reauthenticateWithGoogle(testIdToken)
+
+            assertTrue(result.isSuccess)
+            verify(exactly = 1) { firebaseUser.reauthenticate(credential) }
+        }
+
+        @Test
+        fun `reauthenticateWithGoogle maps ERROR_USER_MISMATCH to UserMismatchException`() = runTest {
+            val firebaseUser = mockk<FirebaseUser>()
+            val credential = mockk<AuthCredential>()
+            val mismatchException = mockk<FirebaseAuthException>(relaxed = true) {
+                every { errorCode } returns "ERROR_USER_MISMATCH"
+            }
+            every { firebaseAuth.currentUser } returns firebaseUser
+            every { GoogleAuthProvider.getCredential(testIdToken, null) } returns credential
+            every { firebaseUser.reauthenticate(credential) } returns Tasks.forException(mismatchException)
+
+            val result = service.reauthenticateWithGoogle(testIdToken)
+
+            assertTrue(result.isFailure)
+            assertTrue(result.exceptionOrNull() is UserMismatchException)
         }
     }
 }

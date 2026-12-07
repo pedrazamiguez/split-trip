@@ -669,4 +669,32 @@ class UserPreferencesTest {
         prefsAForClear.clearAll()
         assertEquals(0, prefsAForClear.getMonthlyReportExportCount(november).first())
     }
+
+    @Test
+    fun `clearForUser removes only target user keys when currentUserId is null`() = runTest {
+        every { authenticationService.authState } returns flowOf(true)
+        val prefs = UserPreferences(context, authenticationService, appConfigRepository)
+
+        every { authenticationService.currentUserId() } returns USER_A_ID
+        prefs.setOnboardingComplete()
+        prefs.setSelectedGroup("groupA", "Group A", "EUR")
+        prefs.setDefaultCurrency("USD")
+
+        every { authenticationService.currentUserId() } returns USER_B_ID
+        prefs.setSelectedGroup("groupB", "Group B", "GBP")
+        prefs.setDefaultCurrency("GBP")
+
+        every { authenticationService.currentUserId() } returns null
+        prefs.clearForUser(USER_A_ID)
+
+        assertTrue(prefs.isOnboardingComplete.first())
+
+        every { authenticationService.currentUserId() } returns USER_A_ID
+        assertNull(prefs.selectedGroupId.first())
+        assertEquals("EUR", prefs.defaultCurrency.first())
+
+        every { authenticationService.currentUserId() } returns USER_B_ID
+        assertEquals("groupB", prefs.selectedGroupId.first())
+        assertEquals("GBP", prefs.defaultCurrency.first())
+    }
 }

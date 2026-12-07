@@ -48,13 +48,21 @@ Only **one** active `.litertlm` pack is stored on disk at a time under `files/ai
 
 ## 3. Production Catalog Roster & Source Traceability
 
-All three production tiers are Apache 2.0, ungated official `litert-community` `.litertlm` artifacts served from Cloudflare R2 (`splittrip-ai-models`) at `https://models.splittrip.eu/`:
+All three production tiers are Apache 2.0, ungated official `litert-community` `.litertlm` artifacts served primarily from Cloudflare R2 (`splittrip-ai-models`) at `https://models.splittrip.eu/` with verified non-Cloudflare fallback mirrors (`fallback_download_urls`) on Hugging Face (AWS CloudFront):
 
 | Tier (`tier`) | `pack_id` | Display Name | Hugging Face Repo & Artifact | License | `size_bytes` | `sha256_checksum` | `min_ram_mb` | `min_free_storage_bytes` | `priority` |
 |---|---|---|---|---|---:|---|---:|---:|---:|
 | `compact` | `qwen3-0.6b-litert-v1` | `Compact (Qwen 3 0.6B)` | [`litert-community/Qwen3-0.6B`](https://huggingface.co/litert-community/Qwen3-0.6B) → `Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm` | Apache 2.0 | `343490560` (~328 MiB) | `bf1aba9ce8d963124407353c6aa4cbf72eba78db21ae133de983eac672ce83e0` | `2048` | `1073741824` (1 GiB) | `10` |
 | `balanced` | `qwen2.5-1.5b-litert-v1` | `Balanced (Qwen 2.5 1.5B)` | [`litert-community/Qwen2.5-1.5B-Instruct`](https://huggingface.co/litert-community/Qwen2.5-1.5B-Instruct) → `Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.litertlm` | Apache 2.0 | `1597922856` (~1.49 GiB) | `c4a9b7289365ab80fe599b844b77ad253eb3c53fb0e5d963d699146a6f01255e` | `3072` | `3221225472` (3 GiB) | `20` |
 | `high_quality` | `gemma4-e2b-litert-v1` | `High Quality (Gemma 4 E2B)` | [`litert-community/gemma-4-E2B-it-litert-lm`](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm) → `gemma-4-E2B-it.litertlm` | Apache 2.0 | `2588147712` (~2.41 GiB) | `181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c` | `6144` | `5368709120` (5 GiB) | `30` |
+
+**Failover Resilience Rationale & Verified Mirror Endpoints:** Cloudflare R2 remains the zero-egress primary host, while `fallback_download_urls` mitigate regional Cloudflare Anycast IP blackholing (such as Spanish ISP LaLiga dynamic blocking windows) by failing over within `8s` connect timeout to AWS CloudFront-backed Hugging Face resolve URLs serving bit-identical artifacts:
+
+| `pack_id` | Primary URL (`download_url`) | Fallback Mirror URL (`fallback_download_urls[0]`) |
+|---|---|---|
+| `qwen3-0.6b-litert-v1` | `https://models.splittrip.eu/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm` | `https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm` |
+| `qwen2.5-1.5b-litert-v1` | `https://models.splittrip.eu/Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.litertlm` | `https://huggingface.co/litert-community/Qwen2.5-1.5B-Instruct/resolve/main/Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.litertlm` |
+| `gemma4-e2b-litert-v1` | `https://models.splittrip.eu/gemma-4-E2B-it.litertlm` | `https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm` |
 
 **R2 Free-Tier Budget:** `0.34 GB + 1.60 GB + 2.59 GB = 4.53 GB` out of R2's **10 GB/month** free storage tier (~5.47 GB headroom for rolling updates).
 
@@ -110,6 +118,7 @@ Exact per-pack fields inside `packs[]`:
 | `priority` | Integer display/ranking priority (e.g., `10`, `20`, `30`). |
 | `version` | SemVer string; bumping triggers `isUpdateAvailable` on clients running the old version of that `pack_id`. |
 | `download_url` | `https://models.splittrip.eu/<new-immutable-filename>.litertlm` |
+| `fallback_download_urls` | *(Optional)* Ordered list of non-Cloudflare HTTPS fallback mirror URLs. Every fallback mirror **must** serve the bit-identical artifact matching `size_bytes` and `sha256_checksum`. |
 | `sha256_checksum` | Lowercase 64-char hex SHA-256 digest. |
 | `size_bytes` | Exact byte count (`Long`). |
 | `min_ram_mb` | Minimum device RAM in MiB (`Int`). |
