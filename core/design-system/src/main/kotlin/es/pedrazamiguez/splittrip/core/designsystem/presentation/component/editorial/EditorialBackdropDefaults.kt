@@ -24,6 +24,16 @@ object EditorialBackdropDefaults {
 
     val SpecularBorderWidth: Dp = 1.dp
 
+    val BackButtonSize: Dp = 40.dp
+
+    val BackButtonIconSize: Dp = 20.dp
+
+    const val BACK_BUTTON_BORDER_ALPHA_LIGHT: Float = 0.22f
+
+    const val BACK_BUTTON_BORDER_ALPHA_DARK: Float = 0.26f
+
+    const val BACK_BUTTON_DISABLED_CONTENT_ALPHA: Float = 0.38f
+
     const val BACKDROP_CROSSFADE_DURATION_MS: Int = 450
 
     const val DARK_PHOTO_VEIL_ALPHA: Float = 0.28f
@@ -174,5 +184,23 @@ object EditorialBackdropDefaults {
         darkContainerColor.copy(alpha = GLASS_FALLBACK_ALPHA_DARK)
     } else {
         surfaceColor.copy(alpha = GLASS_FALLBACK_ALPHA_LIGHT)
+    }
+
+    /**
+     * Returns the neutral hairline border alpha for the frosted circular back button in [EditorialTopBar].
+     */
+    fun backButtonBorderAlpha(darkTheme: Boolean): Float =
+        if (darkTheme) BACK_BUTTON_BORDER_ALPHA_DARK else BACK_BUTTON_BORDER_ALPHA_LIGHT
+
+    /**
+     * Resolves the icon tint for the circular back button in [EditorialTopBar] across enabled/disabled states.
+     */
+    fun backButtonIconTint(
+        enabled: Boolean,
+        onSurfaceColor: Color
+    ): Color = if (enabled) {
+        onSurfaceColor
+    } else {
+        onSurfaceColor.copy(alpha = BACK_BUTTON_DISABLED_CONTENT_ALPHA)
     }
 }
