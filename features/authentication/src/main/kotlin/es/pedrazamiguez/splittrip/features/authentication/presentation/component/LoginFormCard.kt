@@ -45,10 +45,7 @@ internal fun LoginFormCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.ExtraSmall)
             ) {
-                SheetTitleText(
-                    text = stringResource(R.string.login_sheet_title),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                SheetTitleText(text = stringResource(R.string.login_sheet_title), modifier = Modifier.fillMaxWidth())
                 BodyText(
                     text = stringResource(R.string.login_welcome),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -62,9 +59,7 @@ internal fun LoginFormCard(
                     onClick = onGoogleSignInClick,
                     enabled = !anyLoading,
                     isLoading = uiState.isGoogleLoading,
-                    leadingIcon = ImageVector.vectorResource(
-                        id = DesignSystemR.drawable.ic_google_logo
-                    ),
+                    leadingIcon = ImageVector.vectorResource(DesignSystemR.drawable.ic_google_logo),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -89,6 +84,7 @@ internal fun LoginFormCard(
                 onClick = onContinueAsGuestClick,
                 enabled = !anyLoading,
                 isLoading = uiState.isGuestLoading,
+                contentColor = MaterialTheme.colorScheme.primary,
                 style = TertiaryButtonStyle.BORDERLESS,
                 modifier = Modifier.padding(top = MaterialTheme.spacing.ExtraSmall)
             )

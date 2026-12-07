@@ -93,6 +93,12 @@ class ButtonHierarchyRefinementsTest {
     }
 
     @Test
+    fun `resolveTertiaryButtonHasRipple returns true only for OUTLINED style`() {
+        assertTrue(resolveTertiaryButtonHasRipple(TertiaryButtonStyle.OUTLINED))
+        assertFalse(resolveTertiaryButtonHasRipple(TertiaryButtonStyle.BORDERLESS))
+    }
+
+    @Test
     fun `resolveTertiaryButtonDefaultPadding uses compact padding for BORDERLESS and standard for OUTLINED`() {
         assertEquals(
             GradientButtonDefaults.ContentPadding,

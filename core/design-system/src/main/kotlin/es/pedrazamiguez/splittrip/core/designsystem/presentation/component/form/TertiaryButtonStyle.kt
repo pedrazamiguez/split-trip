@@ -14,6 +14,9 @@ enum class TertiaryButtonStyle {
 internal fun resolveTertiaryButtonHasBorder(style: TertiaryButtonStyle): Boolean =
     style == TertiaryButtonStyle.OUTLINED
 
+internal fun resolveTertiaryButtonHasRipple(style: TertiaryButtonStyle): Boolean =
+    style == TertiaryButtonStyle.OUTLINED
+
 internal fun resolveTertiaryButtonDefaultPadding(style: TertiaryButtonStyle): PaddingValues =
     when (style) {
         TertiaryButtonStyle.OUTLINED -> GradientButtonDefaults.ContentPadding

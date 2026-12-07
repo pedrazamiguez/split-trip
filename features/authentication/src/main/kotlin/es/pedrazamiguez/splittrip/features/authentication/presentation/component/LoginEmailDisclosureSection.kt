@@ -47,6 +47,7 @@ internal fun LoginEmailDisclosureSection(
                 uiState = uiState,
                 anyLoading = anyLoading,
                 showCollapseAction = true,
+                autoFocusEmail = true,
                 onEvent = onEvent,
                 onForgotPasswordClick = onForgotPasswordClick
             )

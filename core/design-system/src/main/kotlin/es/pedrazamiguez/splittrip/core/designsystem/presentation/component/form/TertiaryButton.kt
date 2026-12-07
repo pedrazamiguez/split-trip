@@ -49,6 +49,8 @@ private const val DISABLED_CONTENT_ALPHA = 0.38f
  * @param trailingIcon   Optional icon to the right of [text].
  * @param contentColor   Optional enabled foreground colour override; defaults to `onSurfaceVariant`.
  * @param style          Visual variant ([TertiaryButtonStyle.OUTLINED] or [TertiaryButtonStyle.BORDERLESS]).
+ * @param showRipple     Whether press ripple indication is shown; defaults to `true` for [TertiaryButtonStyle.OUTLINED]
+ *                       and `false` for [TertiaryButtonStyle.BORDERLESS].
  * @param contentPadding Optional inner padding override; defaults to style-specific padding.
  */
 @Composable
@@ -62,6 +64,7 @@ fun TertiaryButton(
     trailingIcon: ImageVector? = null,
     contentColor: Color = Color.Unspecified,
     style: TertiaryButtonStyle = TertiaryButtonStyle.OUTLINED,
+    showRipple: Boolean = resolveTertiaryButtonHasRipple(style),
     contentPadding: PaddingValues? = null
 ) {
     val interactable = enabled && !isLoading
@@ -80,6 +83,7 @@ fun TertiaryButton(
         onSurface = MaterialTheme.colorScheme.onSurface
     )
     val interactionSource = remember { MutableInteractionSource() }
+    val indication = if (showRipple) ripple(color = resolvedContentColor) else null
 
     Box(
         contentAlignment = Alignment.Center,
@@ -89,7 +93,7 @@ fun TertiaryButton(
             .clip(CircleShape)
             .debouncedClickable(
                 interactionSource = interactionSource,
-                indication = ripple(color = resolvedContentColor),
+                indication = indication,
                 enabled = interactable,
                 role = Role.Button,
                 onClick = onClick

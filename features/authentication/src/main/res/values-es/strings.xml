@@ -9,7 +9,7 @@
     <string name="login_password_label">Contraseña</string>
     <string name="login_button">Iniciar sesión</string>
     <string name="login_continue_with_email">Continuar con email</string>
-    <string name="login_welcome">Gastos compartidos, organizados sin esfuerzo</string>
+    <string name="login_welcome">Gastos compartidos, organizados sin esfuerzo.</string>
     <string name="login_error_invalid">Mmm, algo no cuadra. ¿Lo intentas otra vez?</string>
     <string name="login_google_button">Continuar con Google</string>
     <string name="login_google_error">Error al iniciar sesión con Google. Inténtalo de nuevo.</string>

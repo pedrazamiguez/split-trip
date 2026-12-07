@@ -9,7 +9,7 @@
     <string name="login_password_label">Contraçeña</string>
     <string name="login_button">Iniçiâh çeçión</string>
     <string name="login_continue_with_email">Continuâh con emaîh</string>
-    <string name="login_welcome">Gâttô compartíô, organiçáô çin êffuerço</string>
+    <string name="login_welcome">Gâttô compartíô, organiçáô çin êffuerço.</string>
     <string name="login_error_invalid">Mmm, argo no cuadra. ¿Lo intentâ otra bêh?</string>
     <string name="login_google_button">Continuâh con Google</string>
     <string name="login_google_error">Errôh al iniçiâh çeçión con Google. Inténtalo de nuebo.</string>
