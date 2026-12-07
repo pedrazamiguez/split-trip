@@ -48,7 +48,8 @@ private const val DISABLED_CONTENT_ALPHA = 0.38f
  * @param leadingIcon    Optional icon to the left of [text].
  * @param trailingIcon   Optional icon to the right of [text].
  * @param contentColor   Optional enabled foreground colour override; defaults to `onSurfaceVariant`.
- * @param contentPadding Inner padding applied around the button content.
+ * @param style          Visual variant ([TertiaryButtonStyle.OUTLINED] or [TertiaryButtonStyle.BORDERLESS]).
+ * @param contentPadding Optional inner padding override; defaults to style-specific padding.
  */
 @Composable
 fun TertiaryButton(
@@ -60,41 +61,31 @@ fun TertiaryButton(
     leadingIcon: ImageVector? = null,
     trailingIcon: ImageVector? = null,
     contentColor: Color = Color.Unspecified,
-    contentPadding: PaddingValues = GradientButtonDefaults.ContentPadding
+    style: TertiaryButtonStyle = TertiaryButtonStyle.OUTLINED,
+    contentPadding: PaddingValues? = null
 ) {
     val interactable = enabled && !isLoading
     val isDark = isAppInDarkTheme()
-
-    val borderColor = if (enabled) {
-        val borderAlpha = if (isDark) BORDER_ALPHA_DARK else BORDER_ALPHA_LIGHT
-        MaterialTheme.colorScheme.outlineVariant.copy(alpha = borderAlpha)
-    } else {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_BORDER_ALPHA)
-    }
-
-    val baseContentColor = if (contentColor != Color.Unspecified) {
-        contentColor
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
-    val resolvedContentColor = if (enabled) {
-        baseContentColor
-    } else {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_CONTENT_ALPHA)
-    }
-
+    val resolvedPadding = contentPadding ?: resolveTertiaryButtonDefaultPadding(style)
+    val borderColor = resolveTertiaryBorderColor(
+        enabled = enabled,
+        isDark = isDark,
+        outlineVariant = MaterialTheme.colorScheme.outlineVariant,
+        onSurface = MaterialTheme.colorScheme.onSurface
+    )
+    val resolvedContentColor = resolveTertiaryContentColor(
+        enabled = enabled,
+        contentColor = contentColor,
+        onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant,
+        onSurface = MaterialTheme.colorScheme.onSurface
+    )
     val interactionSource = remember { MutableInteractionSource() }
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .heightIn(min = TERTIARY_BUTTON_HEIGHT)
-            .border(
-                width = TERTIARY_BORDER_WIDTH,
-                color = borderColor,
-                shape = CircleShape
-            )
+            .then(buildTertiaryBorderModifier(style, borderColor))
             .clip(CircleShape)
             .debouncedClickable(
                 interactionSource = interactionSource,
@@ -105,7 +96,7 @@ fun TertiaryButton(
             )
     ) {
         Box(
-            modifier = Modifier.padding(contentPadding),
+            modifier = Modifier.padding(resolvedPadding),
             contentAlignment = Alignment.Center
         ) {
             if (isLoading) {
@@ -119,4 +110,35 @@ fun TertiaryButton(
             }
         }
     }
+}
+
+private fun resolveTertiaryBorderColor(
+    enabled: Boolean,
+    isDark: Boolean,
+    outlineVariant: Color,
+    onSurface: Color
+): Color = if (enabled) {
+    val borderAlpha = if (isDark) BORDER_ALPHA_DARK else BORDER_ALPHA_LIGHT
+    outlineVariant.copy(alpha = borderAlpha)
+} else {
+    onSurface.copy(alpha = DISABLED_BORDER_ALPHA)
+}
+
+private fun resolveTertiaryContentColor(
+    enabled: Boolean,
+    contentColor: Color,
+    onSurfaceVariant: Color,
+    onSurface: Color
+): Color {
+    val baseContentColor = if (contentColor != Color.Unspecified) contentColor else onSurfaceVariant
+    return if (enabled) baseContentColor else onSurface.copy(alpha = DISABLED_CONTENT_ALPHA)
+}
+
+private fun buildTertiaryBorderModifier(
+    style: TertiaryButtonStyle,
+    borderColor: Color
+): Modifier = if (resolveTertiaryButtonHasBorder(style)) {
+    Modifier.border(width = TERTIARY_BORDER_WIDTH, color = borderColor, shape = CircleShape)
+} else {
+    Modifier
 }

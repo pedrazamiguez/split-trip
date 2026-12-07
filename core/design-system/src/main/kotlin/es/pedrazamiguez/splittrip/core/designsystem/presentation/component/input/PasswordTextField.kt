@@ -3,6 +3,7 @@ package es.pedrazamiguez.splittrip.core.designsystem.presentation.component.inpu
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.EyeOff
  * Reusable Horizon password text field wrapping [StyledOutlinedTextField] with a
  * show/hide password visibility toggle icon button.
  */
+@Suppress("LongParameterList")
 @Composable
 fun PasswordTextField(
     value: String,
@@ -38,6 +40,7 @@ fun PasswordTextField(
     imeAction: ImeAction = ImeAction.Done,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     focusRequester: FocusRequester? = null,
+    colors: TextFieldColors = softFieldColors(),
     showPasswordContentDescription: String = stringResource(R.string.content_description_show_password),
     hidePasswordContentDescription: String = stringResource(R.string.content_description_hide_password)
 ) {
@@ -63,6 +66,7 @@ fun PasswordTextField(
         imeAction = imeAction,
         keyboardActions = keyboardActions,
         focusRequester = focusRequester,
+        colors = colors,
         trailingIcon = {
             IconButton(
                 onClick = { isPasswordVisible = !isPasswordVisible },
