@@ -2,13 +2,14 @@ package es.pedrazamiguez.splittrip.features.onboarding.presentation.preview
 
 import androidx.compose.runtime.Composable
 import es.pedrazamiguez.splittrip.core.designsystem.preview.PreviewComplete
+import es.pedrazamiguez.splittrip.core.designsystem.preview.PreviewNarrowThemes
 import es.pedrazamiguez.splittrip.core.designsystem.preview.PreviewThemeWrapper
 import es.pedrazamiguez.splittrip.features.onboarding.presentation.screen.ReconciliationScreen
 import es.pedrazamiguez.splittrip.features.onboarding.presentation.viewmodel.state.ReconciliationUiState
 
 @PreviewComplete
 @Composable
-fun ReconciliationScreenLoadingPreview() {
+private fun ReconciliationScreenLoadingPreview() {
     PreviewThemeWrapper {
         ReconciliationScreen(
             uiState = ReconciliationUiState.Migrating,
@@ -20,7 +21,7 @@ fun ReconciliationScreenLoadingPreview() {
 
 @PreviewComplete
 @Composable
-fun ReconciliationScreenWithDataPreview() {
+private fun ReconciliationScreenWithDataPreview() {
     PreviewThemeWrapper {
         ReconciliationScreen(
             uiState = ReconciliationUiState.WaitingForYou,
@@ -32,10 +33,22 @@ fun ReconciliationScreenWithDataPreview() {
 
 @PreviewComplete
 @Composable
-fun ReconciliationScreenEmptyPreview() {
+private fun ReconciliationScreenEmptyPreview() {
     PreviewThemeWrapper {
         ReconciliationScreen(
             uiState = ReconciliationUiState.Success,
+            email = "user@example.com",
+            onMigrateClick = {}
+        )
+    }
+}
+
+@PreviewNarrowThemes
+@Composable
+private fun ReconciliationScreenNarrowPreview() {
+    PreviewThemeWrapper {
+        ReconciliationScreen(
+            uiState = ReconciliationUiState.WaitingForYou,
             email = "user@example.com",
             onMigrateClick = {}
         )
