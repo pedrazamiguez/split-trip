@@ -3,6 +3,7 @@ package es.pedrazamiguez.splittrip.screens
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -13,9 +14,11 @@ import es.pedrazamiguez.splittrip.core.common.presentation.UiText
 import es.pedrazamiguez.splittrip.core.designsystem.R as DesignSystemR
 import es.pedrazamiguez.splittrip.core.designsystem.foundation.SplitTripTheme
 import es.pedrazamiguez.splittrip.features.authentication.R
+import es.pedrazamiguez.splittrip.features.authentication.presentation.model.AuthenticationUiEvent
 import es.pedrazamiguez.splittrip.features.authentication.presentation.model.AuthenticationUiState
 import es.pedrazamiguez.splittrip.features.authentication.presentation.screen.LoginScreen
 import es.pedrazamiguez.splittrip.helpers.ScreenshotRule
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -45,6 +48,9 @@ class LoginScreenTest {
 
     @Test
     fun rendersLoginForm_inDefaultState() {
+        val editorialHeadline = context.getString(R.string.login_editorial_headline)
+        val sheetTitle = context.getString(R.string.login_sheet_title)
+        val hideEmailForm = context.getString(R.string.login_hide_email_form)
         val emailLabel = context.getString(R.string.login_email_label)
         val passwordLabel = context.getString(R.string.login_password_label)
         val googleButton = context.getString(R.string.login_google_button)
@@ -60,10 +66,13 @@ class LoginScreenTest {
 
         composeRule.waitForIdle()
 
+        composeRule.onNodeWithText(editorialHeadline).assertIsDisplayed()
+        composeRule.onNodeWithText(sheetTitle).assertIsDisplayed()
         composeRule.onNodeWithText(googleButton).assertIsDisplayed().assertIsEnabled()
         composeRule.onNodeWithText(emailDisclosureButton).assertIsDisplayed().assertIsEnabled()
         composeRule.onNodeWithText(guestButton).assertIsDisplayed().assertIsEnabled()
         composeRule.onNodeWithText(startJourney).assertIsDisplayed().assertIsEnabled()
+        composeRule.onNodeWithText(hideEmailForm).assertDoesNotExist()
         composeRule.onNodeWithText(emailLabel).assertDoesNotExist()
         composeRule.onNodeWithText(passwordLabel).assertDoesNotExist()
     }
@@ -74,6 +83,9 @@ class LoginScreenTest {
 
     @Test
     fun rendersLoginForm_whenEmailExpanded() {
+        val emailSectionLabel = context.getString(R.string.login_email_section_label)
+        val hideEmailForm = context.getString(R.string.login_hide_email_form)
+        val emailDisclosureButton = context.getString(R.string.login_continue_with_email)
         val emailLabel = context.getString(R.string.login_email_label)
         val passwordLabel = context.getString(R.string.login_password_label)
         val loginButton = context.getString(R.string.login_button)
@@ -88,6 +100,9 @@ class LoginScreenTest {
 
         composeRule.waitForIdle()
 
+        composeRule.onNodeWithText(emailSectionLabel).assertIsDisplayed()
+        composeRule.onNodeWithText(hideEmailForm).assertIsDisplayed().assertIsEnabled()
+        composeRule.onNodeWithText(emailDisclosureButton).assertDoesNotExist()
         composeRule.onNodeWithText(emailLabel).assertIsDisplayed()
         composeRule.onNodeWithText(passwordLabel).assertIsDisplayed()
         composeRule.onNodeWithText(loginButton).assertIsDisplayed().assertIsEnabled()
@@ -150,6 +165,7 @@ class LoginScreenTest {
     fun hidesGoogleSignIn_whenNotAvailable() {
         val googleButton = context.getString(R.string.login_google_button)
         val emailDisclosureButton = context.getString(R.string.login_continue_with_email)
+        val hideEmailForm = context.getString(R.string.login_hide_email_form)
         val emailLabel = context.getString(R.string.login_email_label)
         val passwordLabel = context.getString(R.string.login_password_label)
 
@@ -166,6 +182,7 @@ class LoginScreenTest {
 
         composeRule.onNodeWithText(googleButton).assertDoesNotExist()
         composeRule.onNodeWithText(emailDisclosureButton).assertDoesNotExist()
+        composeRule.onNodeWithText(hideEmailForm).assertDoesNotExist()
         composeRule.onNodeWithText(emailLabel).assertIsDisplayed()
         composeRule.onNodeWithText(passwordLabel).assertIsDisplayed()
     }
@@ -177,6 +194,8 @@ class LoginScreenTest {
     @Test
     fun rendersBrandWordmarkAndWelcomeSubtitle_inDefaultState() {
         val appName = context.getString(DesignSystemR.string.app_name)
+        val editorialHeadline = context.getString(R.string.login_editorial_headline)
+        val sheetTitle = context.getString(R.string.login_sheet_title)
         val welcomeSubtitle = context.getString(R.string.login_welcome)
 
         composeRule.setContent {
@@ -188,6 +207,8 @@ class LoginScreenTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText(appName).assertIsDisplayed()
+        composeRule.onNodeWithText(editorialHeadline).assertIsDisplayed()
+        composeRule.onNodeWithText(sheetTitle).assertIsDisplayed()
         composeRule.onNodeWithText(welcomeSubtitle).assertIsDisplayed()
     }
 
@@ -287,5 +308,85 @@ class LoginScreenTest {
         composeRule.onNodeWithText(guestButton).performClick()
 
         assertTrue(guestClicked)
+    }
+
+    // ═════════════════════════════════════════════════════════════════════
+    //  Email disclosure toggle & footer separation
+    // ═════════════════════════════════════════════════════════════════════
+
+    @Test
+    fun dispatchesToggleEmailForm_whenContinueWithEmailClicked() {
+        val emailDisclosureButton = context.getString(R.string.login_continue_with_email)
+        val events = mutableListOf<AuthenticationUiEvent>()
+
+        composeRule.setContent {
+            SplitTripTheme {
+                LoginScreen(
+                    uiState = AuthenticationUiState(),
+                    onEvent = { events.add(it) }
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(emailDisclosureButton).performClick()
+
+        assertEquals(listOf(AuthenticationUiEvent.ToggleEmailForm), events)
+    }
+
+    @Test
+    fun dispatchesToggleEmailForm_whenHideEmailFormClicked() {
+        val hideEmailForm = context.getString(R.string.login_hide_email_form)
+        val events = mutableListOf<AuthenticationUiEvent>()
+
+        composeRule.setContent {
+            SplitTripTheme {
+                LoginScreen(
+                    uiState = AuthenticationUiState(isEmailFormExpanded = true),
+                    onEvent = { events.add(it) }
+                )
+            }
+        }
+
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(hideEmailForm).performClick()
+
+        assertEquals(listOf(AuthenticationUiEvent.ToggleEmailForm), events)
+    }
+
+    @Test
+    fun separatesGuestActionFromCreateAccountFooter_inDefaultState() {
+        val guestButton = context.getString(R.string.login_guest_button)
+        val startJourney = context.getString(R.string.login_start_journey)
+
+        composeRule.setContent {
+            SplitTripTheme {
+                LoginScreen(uiState = AuthenticationUiState())
+            }
+        }
+
+        composeRule.waitForIdle()
+
+        val guestBounds = composeRule.onNodeWithText(guestButton).getUnclippedBoundsInRoot()
+        val createAccountBounds = composeRule.onNodeWithText(startJourney).getUnclippedBoundsInRoot()
+
+        assertTrue(createAccountBounds.top > guestBounds.bottom)
+    }
+
+    @Test
+    fun disablesCreateAccountFooter_whenLoading() {
+        val startJourney = context.getString(R.string.login_start_journey)
+
+        composeRule.setContent {
+            SplitTripTheme {
+                LoginScreen(uiState = AuthenticationUiState(isGoogleLoading = true))
+            }
+        }
+
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(startJourney).assertIsNotEnabled()
     }
 }

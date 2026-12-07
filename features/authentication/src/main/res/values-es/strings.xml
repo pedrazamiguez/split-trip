@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Login Screen -->
+    <string name="login_editorial_headline">En casa o de viaje, cuentas claras.</string>
+    <string name="login_sheet_title">Inicia sesión en SplitTrip</string>
+    <string name="login_email_section_label">Entrar con email</string>
+    <string name="login_hide_email_form">Ocultar</string>
     <string name="login_email_label">Email</string>
     <string name="login_password_label">Contraseña</string>
     <string name="login_button">Iniciar sesión</string>
     <string name="login_continue_with_email">Continuar con email</string>
     <string name="login_welcome">Gastos compartidos, organizados sin esfuerzo</string>
     <string name="login_error_invalid">Mmm, algo no cuadra. ¿Lo intentas otra vez?</string>
-    <string name="login_or_divider">o</string>
     <string name="login_google_button">Continuar con Google</string>
     <string name="login_google_error">Error al iniciar sesión con Google. Inténtalo de nuevo.</string>
     <string name="login_forgot_password">¿Olvidaste tu contraseña?</string>
