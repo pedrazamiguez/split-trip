@@ -21,6 +21,8 @@ import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CircleCheck
 import es.pedrazamiguez.splittrip.core.designsystem.icon.outline.CircleDotted
 import es.pedrazamiguez.splittrip.domain.model.PasswordRequirementStatus
 
+private const val UNSATISFIED_ICON_ALPHA = 0.72f
+
 @Composable
 fun PasswordRequirementsIndicator(
     status: PasswordRequirementStatus,
@@ -68,7 +70,7 @@ private fun RequirementRow(
         targetValue = if (satisfied) {
             MaterialTheme.colorScheme.secondary
         } else {
-            MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = UNSATISFIED_ICON_ALPHA)
         },
         label = "RequirementIconColor"
     )
@@ -77,7 +79,7 @@ private fun RequirementRow(
         targetValue = if (satisfied) {
             MaterialTheme.colorScheme.onSurface
         } else {
-            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+            MaterialTheme.colorScheme.onSurfaceVariant
         },
         label = "RequirementTextColor"
     )

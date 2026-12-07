@@ -188,6 +188,88 @@ class EditorialBackdropDefaultsTest {
         )
     }
 
+    @Test
+    fun `BackButtonSize and BackButtonIconSize match editorial back control tokens`() {
+        assertEquals(40.dp, EditorialBackdropDefaults.BackButtonSize)
+        assertEquals(20.dp, EditorialBackdropDefaults.BackButtonIconSize)
+    }
+
+    @Test
+    fun `backButtonBorderAlpha returns distinct light and dark alphas`() {
+        assertEquals(
+            EditorialBackdropDefaults.BACK_BUTTON_BORDER_ALPHA_LIGHT,
+            EditorialBackdropDefaults.backButtonBorderAlpha(darkTheme = false)
+        )
+        assertEquals(
+            EditorialBackdropDefaults.BACK_BUTTON_BORDER_ALPHA_DARK,
+            EditorialBackdropDefaults.backButtonBorderAlpha(darkTheme = true)
+        )
+    }
+
+    @Test
+    fun `backButtonIconTint returns full onSurface when enabled and dimmed alpha when disabled`() {
+        assertEquals(
+            HorizonOnSurface,
+            EditorialBackdropDefaults.backButtonIconTint(
+                enabled = true,
+                onSurfaceColor = HorizonOnSurface
+            )
+        )
+        assertEquals(
+            HorizonOnSurface.copy(alpha = EditorialBackdropDefaults.BACK_BUTTON_DISABLED_CONTENT_ALPHA),
+            EditorialBackdropDefaults.backButtonIconTint(
+                enabled = false,
+                onSurfaceColor = HorizonOnSurface
+            )
+        )
+        assertEquals(
+            HorizonOnSurfaceDark,
+            EditorialBackdropDefaults.backButtonIconTint(
+                enabled = true,
+                onSurfaceColor = HorizonOnSurfaceDark
+            )
+        )
+        assertEquals(
+            HorizonOnSurfaceDark.copy(alpha = EditorialBackdropDefaults.BACK_BUTTON_DISABLED_CONTENT_ALPHA),
+            EditorialBackdropDefaults.backButtonIconTint(
+                enabled = false,
+                onSurfaceColor = HorizonOnSurfaceDark
+            )
+        )
+    }
+
+    @Test
+    fun `backButtonIconTint on glass fallback container meets WCAG AA contrast in light and dark modes`() {
+        val daylightSky = Color(0xFF8FA8C8)
+        val lightFallback = EditorialBackdropDefaults.glassFallbackContainerColor(
+            darkTheme = false,
+            surfaceColor = HorizonSurface,
+            darkContainerColor = HorizonSurfaceContainerDark
+        )
+        val lightOverSky = compositeOver(lightFallback, daylightSky)
+        val lightOverWhite = compositeOver(lightFallback, Color.White)
+
+        val darkFallback = EditorialBackdropDefaults.glassFallbackContainerColor(
+            darkTheme = true,
+            surfaceColor = HorizonSurface,
+            darkContainerColor = HorizonSurfaceContainerDark
+        )
+        val darkOverWhite = compositeOver(darkFallback, Color.White)
+
+        val lightTint = EditorialBackdropDefaults.backButtonIconTint(
+            enabled = true,
+            onSurfaceColor = HorizonOnSurface
+        )
+        val darkTint = EditorialBackdropDefaults.backButtonIconTint(
+            enabled = true,
+            onSurfaceColor = HorizonOnSurfaceDark
+        )
+
+        assertTrue(contrastRatio(lightTint, lightOverSky) >= 4.5)
+        assertTrue(contrastRatio(lightTint, lightOverWhite) >= 4.5)
+        assertTrue(contrastRatio(darkTint, darkOverWhite) >= 4.5)
+    }
+
     private fun compositeOver(foreground: Color, background: Color): Color {
         val alpha = foreground.alpha
         val invAlpha = 1f - alpha

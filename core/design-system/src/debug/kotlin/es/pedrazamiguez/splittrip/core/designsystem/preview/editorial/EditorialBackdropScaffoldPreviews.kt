@@ -13,6 +13,7 @@ import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.brand
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.brand.BrandMarkLockupSize
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.editorial.EditorialBackdrop
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.editorial.EditorialBackdropScaffold
+import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.editorial.EditorialTopBar
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.editorial.GlassmorphicSheet
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.form.GradientButton
 import es.pedrazamiguez.splittrip.core.designsystem.presentation.component.form.SecondaryButton
@@ -72,6 +73,44 @@ private fun EditorialBackdropScaffoldDuskStepPreview() {
                     BodyText(text = "Only expense updates and settlement nudges — never spam.")
                     GradientButton(
                         text = "Enable notifications",
+                        onClick = {},
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+    }
+}
+
+@PreviewThemes
+@Composable
+private fun EditorialBackdropScaffoldWithBackTopBarPreview() {
+    PreviewThemeWrapper {
+        EditorialBackdropScaffold(
+            backdrop = EditorialBackdrop.FORGOT_PASSWORD,
+            topBar = {
+                EditorialTopBar(onBackClick = {})
+            },
+            headline = {
+                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.Small)) {
+                    ScreenTitleText(text = "Reset Password")
+                    BodyText(
+                        text = "Enter your email address to receive a password reset link.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        ) {
+            GlassmorphicSheet(modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.Default)) {
+                    StyledOutlinedTextField(
+                        value = "alex@splittrip.app",
+                        onValueChange = {},
+                        label = "Email",
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    GradientButton(
+                        text = "Send Reset Link",
                         onClick = {},
                         modifier = Modifier.fillMaxWidth()
                     )

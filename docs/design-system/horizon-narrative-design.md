@@ -333,8 +333,8 @@ SelectedGroupCard(
 - Pass `elevation = SecondaryButtonDefaults.TonalElevation` (`0.dp`) on `SecondaryButton` when hosted inside a `GlassmorphicSheet` for clean shadow-free tonal layering.
 - Pass `style = TertiaryButtonStyle.BORDERLESS` on `TertiaryButton` for quiet ghost text actions without a `1.dp` pill border while keeping `48.dp` accessible tap height and `debouncedClickable`.
 
-**Pre-App Brand Lockup (`BrandMarkLockup`):**
-- For pre-app editorial headers (`EditorialBackdropScaffold`), prefer `BrandMarkLockup` (`DEFAULT` `28.dp`/`24.sp` or `COMPACT` `22.dp`/`20.sp`) pairing `ic_brand_logo` and the dual-tone `buildBrandWordmark()` (`Split` in `onSurface` / `Trip` in `primary`) over the shadowed squircle `BrandLogoBadge`. Supports `frostedPill = true` with Haze glass and a neutral `outlineVariant` hairline border (strictly excluding secondary-cyan badge tokens).
+**Pre-App Brand Lockup (`BrandMarkLockup` & `EditorialTopBar`):**
+- For pre-app editorial headers (`EditorialBackdropScaffold`), use `BrandMarkLockup` (`DEFAULT` `28.dp`/`24.sp` or `COMPACT` `22.dp`/`20.sp`) pairing `ic_brand_logo` and the dual-tone `buildBrandWordmark()` (`Split` in `onSurface` / `Trip` in `primary`). Supports `frostedPill = true` with Haze glass and a neutral `outlineVariant` hairline border (strictly excluding secondary-cyan badge tokens). When a back action is needed (e.g., `RegisterScreen`, `ForgotPasswordScreen`), use `EditorialTopBar`, which pairs a frosted circular back button (`48.dp` accessible target, `debouncedClickable`) with `BrandMarkLockup` and an optional `trailingAction`.
 
 **`FormSubmitButton`** delegates to `GradientButton` and handles keyboard-aware bottom padding.
 
@@ -475,9 +475,10 @@ Pre-app screens (`:features:authentication`, `:features:onboarding`) use `Editor
   - **Bottom Grounding Scrim:** Automatically rendered when `footer != null` (`showBottomScrim = footer != null`) so footer links remain legible over dark bottom photography.
 - **Glass-Adapted Soft Fields (`LocalIsInsideGlassSheet` + `glassSoftFieldColors()`):**
   - `GlassmorphicSheet` provides `LocalIsInsideGlassSheet provides true`. `softFieldColors()` checks this local and delegates to `glassSoftFieldColors()` (`92%` `surfaceContainerLowest` in light mode, `88%` `surfaceContainerHigh` in dark mode, with a `40%` `outlineVariant` ghost border at rest) so `StyledOutlinedTextField` and `PasswordTextField` lift cleanly off frosted glass without nesting-blur artifacts or call-site boilerplate.
+- **Top Bar (`EditorialTopBar`):** Pre-app sub-screens requiring back navigation use `EditorialTopBar` to render a frosted circular back button (`40.dp` visual circle inside a `48.dp` `minimumInteractiveComponentSize()` target, neutral `outlineVariant` hairline border, loading-aware `backEnabled`) alongside `BrandMarkLockup`.
 - **Insets & Responsive Placement:** `EditorialBackdropScaffold` applies `WindowInsets.safeDrawing.exclude(WindowInsets.ime)` on the outer frame and `.imePadding()` on the scrollable viewport, constrains foreground width to `420.dp` (`MaxContentWidth`), and supports `EditorialSheetPlacement.BOTTOM_ANCHORED` and `TOP_FLOW`.
 
-> **Implementation:** `GlassmorphismDefaults.kt`, `LocalHazeState.kt`, `LocalIsInsideGlassSheet.kt` in `core/design-system/.../foundation/`, `DynamicTopAppBar.kt` in `core/design-system/.../presentation/topbar/`, and `EditorialBackdrop*.kt`, `GlassmorphicSheet.kt` in `core/design-system/.../presentation/component/editorial/`
+> **Implementation:** `GlassmorphismDefaults.kt`, `LocalHazeState.kt`, `LocalIsInsideGlassSheet.kt` in `core/design-system/.../foundation/`, `DynamicTopAppBar.kt` in `core/design-system/.../presentation/topbar/`, and `EditorialBackdrop*.kt`, `EditorialTopBar.kt`, `GlassmorphicSheet.kt` in `core/design-system/.../presentation/component/editorial/`
 
 ### 5.6 Top Notification Pills & In-App Update Banners
 
