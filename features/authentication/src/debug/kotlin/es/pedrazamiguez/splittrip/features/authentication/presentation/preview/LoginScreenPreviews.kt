@@ -110,3 +110,14 @@ private fun LoginScreenGuestLoadingPreview() {
         )
     }
 }
+
+@PreviewThemes
+@Composable
+private fun LoginScreenEmailOnlyPreview() {
+    PreviewThemeWrapper {
+        LoginScreen(
+            uiState = AuthenticationUiState(),
+            isGoogleSignInAvailable = false
+        )
+    }
+}

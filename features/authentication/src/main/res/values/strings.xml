@@ -1,12 +1,15 @@
 <resources>
     <!-- Login Screen -->
+    <string name="login_editorial_headline">At home or abroad, split fairly.</string>
+    <string name="login_sheet_title">Sign in to SplitTrip</string>
+    <string name="login_email_section_label">Sign in with email</string>
+    <string name="login_hide_email_form">Hide</string>
     <string name="login_email_label">Email</string>
     <string name="login_password_label">Password</string>
     <string name="login_button">Log in</string>
     <string name="login_continue_with_email">Continue with email</string>
-    <string name="login_welcome">Shared expenses, effortlessly organised</string>
+    <string name="login_welcome">Shared expenses, effortlessly organised.</string>
     <string name="login_error_invalid">Hmm, that doesn\'t look right. Try again?</string>
-    <string name="login_or_divider">or</string>
     <string name="login_google_button">Continue with Google</string>
     <string name="login_google_error">Google sign-in failed. Please try again.</string>
     <string name="login_forgot_password">Forgot password?</string>
